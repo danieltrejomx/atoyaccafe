@@ -5,10 +5,10 @@
 	import { crearStream } from '$lib/stream.svelte';
 	import { CATEGORIAS, type Opcion, type PagoMetodo, type Pedido, type Producto } from '$lib/types';
 	import { carrito } from '$lib/kiosco/carrito.svelte';
-	import { cobro, enviarTicket } from '$lib/kiosco/cliente';
+	import { cobro } from '$lib/kiosco/cliente';
+	import { desbloquearAudio } from '$lib/turnos/anuncios';
 	import HojaProducto from '$lib/kiosco/HojaProducto.svelte';
 	import Pago from '$lib/kiosco/Pago.svelte';
-import Ticket from '$lib/kiosco/Ticket.svelte';
 	import Turno from '$lib/kiosco/Turno.svelte';
 	import Boton from '$lib/ui/Boton.svelte';
 	import CajonCarrito from '$lib/ui/CajonCarrito.svelte';
@@ -129,7 +129,7 @@ import Ticket from '$lib/kiosco/Ticket.svelte';
 </script>
 
 <svelte:head><title>Kiosco | Atoyac Café</title></svelte:head>
-<svelte:window onpointerdown={() => (inactivo = 0)} oncontextmenu={(e) => e.preventDefault()} />
+<svelte:window onpointerdown={() => { inactivo = 0; desbloquearAudio(); }} oncontextmenu={(e) => e.preventDefault()} />
 
 <main>
 	{#if paso === 'menu'}
