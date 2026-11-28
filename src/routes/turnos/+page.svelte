@@ -145,17 +145,12 @@
 	}
 
 	let clienteLlamado = $state<string | null>(null);
-	let videoListo: HTMLVideoElement;
 
 	let fin: ReturnType<typeof setTimeout>;
 	const cola = crearCola<{ turno: number; cliente: string | null }>((item) => {
 		llamado = item.turno;
 		clienteLlamado = item.cliente;
 		campana();
-		if (videoListo) {
-			videoListo.currentTime = 0;
-			videoListo.play().catch(() => {});
-		}
 		clearTimeout(fin);
 	}, 20000);
 
@@ -218,8 +213,8 @@
 				<!-- Video de celebración -->
 				<!-- svelte-ignore a11y_media_has_caption -->
 				<video
-					bind:this={videoListo}
 					src="/video/turno-listo.mp4"
+					autoplay
 					playsinline
 					onended={alTerminarVideo}
 					class="video-listo"
