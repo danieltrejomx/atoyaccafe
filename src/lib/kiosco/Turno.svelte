@@ -3,8 +3,12 @@
 	import Boton from '$lib/ui/Boton.svelte';
 	import { hablar } from '$lib/turnos/anuncios';
 
+	const VIDEOS = ['/video/turno-listo.mp4', '/video/turno-listo-2.mp4'];
+	let contador = Math.floor(Math.random() * VIDEOS.length);
+
 	let { pedido, clabe, alTerminar }: { pedido: Pedido; clabe: string; alTerminar: () => void } = $props();
 	let videoTerminado = $state(false);
+	const videoSrc = VIDEOS[contador++ % VIDEOS.length];
 
 	function alTerminarVideo() {
 		videoTerminado = true;
@@ -14,7 +18,7 @@
 
 <div class="turno">
 	<!-- svelte-ignore a11y_media_has_caption -->
-	<video src="/video/turno-listo.mp4" autoplay playsinline muted onended={alTerminarVideo} class="video-celebra"></video>
+	<video src={videoSrc} autoplay playsinline muted onended={alTerminarVideo} class="video-celebra"></video>
 	<div class="franja">
 		<span class="ft-etq">TU TURNO ES EL</span>
 		<span class="ft-num">{pedido.turno}</span>
