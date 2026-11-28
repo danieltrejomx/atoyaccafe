@@ -200,6 +200,7 @@
 </script>
 
 <svelte:head><title>Turnos | Atoyac Café</title></svelte:head>
+<svelte:window onpointerdown={() => desbloquearAudio()} />
 
 <div class="ventana">
 	<main class="tv">
@@ -235,7 +236,6 @@
 		{/if}
 
 		{#if !stream.conectado}<span class="chip">Reconectando…</span>{/if}
-		{#if !sonidoActivo}<button class="btn-sonido" onclick={activarSonido}>Activar sonido</button>{/if}
 	</main>
 </div>
 

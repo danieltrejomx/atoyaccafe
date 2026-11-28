@@ -26,7 +26,7 @@
 <div class="turno">
 	{#if fase === 'video'}
 		<!-- svelte-ignore a11y_media_has_caption -->
-		<video src={videoSrc} autoplay playsinline muted onended={alTerminarVideo} class="video-celebra"></video>
+		<video src={videoSrc} autoplay playsinline onended={alTerminarVideo} class="video-celebra"></video>
 		<div class="franja">
 			<span class="ft-nombre">{pedido.cliente || ''}</span>
 			<span class="ft-etq">TURNO</span>
