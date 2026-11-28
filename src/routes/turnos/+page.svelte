@@ -127,9 +127,17 @@
 		<!-- Video fullscreen -->
 		<video src="/video/menu.mp4" muted loop autoplay playsinline></video>
 
-		<!-- Frase motivadora flotante -->
+		<!-- Lower-third dato curioso -->
 		{#if fraseActual && !llamado}
-			<p class="frase-flotante">{fraseActual}</p>
+			{#key fraseActual}
+				<div class="lower-third">
+					<div class="lt-icono">💡</div>
+					<div class="lt-contenido">
+						<span class="lt-etiqueta">Dato curioso</span>
+						<p class="lt-texto">{fraseActual}</p>
+					</div>
+				</div>
+			{/key}
 		{/if}
 
 		<!-- Overlay de turno cuando se llama -->
@@ -190,21 +198,43 @@
 		display: block;
 	}
 
-	/* === FRASE FLOTANTE (abajo, sobre el video) === */
-	.frase-flotante {
+	/* === LOWER-THIRD DATO CURIOSO === */
+	.lower-third {
 		position: absolute;
-		bottom: 24px;
-		left: 32px;
-		right: 32px;
-		margin: 0;
-		text-align: center;
-		font: italic 600 24px/1.3 var(--f-titulo);
-		color: #fff;
-		text-shadow: 0 2px 12px rgba(0,0,0,0.7);
+		bottom: 0;
+		left: 0;
+		right: 0;
+		display: flex;
+		align-items: flex-start;
+		gap: 16px;
+		padding: 20px 32px 24px;
+		background: linear-gradient(0deg, rgba(31, 45, 36, 0.92) 0%, rgba(31, 45, 36, 0.8) 85%, transparent 100%);
 		z-index: 2;
-		animation: fadeUp 0.6s ease-out;
+		animation: slideUp 0.6s ease-out;
 	}
-	@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+	@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+	.lt-icono {
+		font-size: 32px;
+		flex-shrink: 0;
+		margin-top: 2px;
+	}
+	.lt-contenido {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+	.lt-etiqueta {
+		font: 700 14px var(--f-titulo);
+		text-transform: uppercase;
+		letter-spacing: 0.12em;
+		color: var(--c-menta-tv, #6ee7a0);
+	}
+	.lt-texto {
+		margin: 0;
+		font: 500 20px/1.4 var(--f-titulo);
+		color: #fff;
+	}
 
 	/* === OVERLAY TURNO (video + franja) === */
 	.overlay-turno {
