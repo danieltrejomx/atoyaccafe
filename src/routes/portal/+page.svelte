@@ -108,6 +108,7 @@
 		ctx ??= new AudioContext();
 		void ctx.resume();
 		cargarVoces();
+		pitar();
 	}
 
 	const abierto = (e: string) => e !== 'entregado' && e !== 'cancelado';
