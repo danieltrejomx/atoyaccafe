@@ -152,8 +152,6 @@
 		llamado = item.turno;
 		clienteLlamado = item.cliente;
 		campana();
-		fraseActual = obtenerFrase();
-		// El video se reproduce automáticamente; al terminar, anuncia por voz
 		if (videoListo) {
 			videoListo.currentTime = 0;
 			videoListo.play().catch(() => {});
@@ -163,7 +161,7 @@
 
 	function alTerminarVideo() {
 		const nombre = clienteLlamado ? `${clienteLlamado}, tu` : 'Tu';
-		hablar(`${nombre} pedido número ${llamado} está listo. ${fraseActual}`);
+		hablar(`${nombre} pedido número ${llamado} está listo.`);
 		fin = setTimeout(() => (llamado = null, clienteLlamado = null), 6000);
 	}
 
@@ -185,11 +183,6 @@
 		desbloquearAudio();
 		fraseActual = obtenerFrase();
 		const fraseInterval = setInterval(() => (fraseActual = obtenerFrase()), 20_000);
-		const fraseVozInterval = setInterval(() => {
-			const frase = obtenerFrase();
-			fraseActual = frase;
-			hablar(frase);
-		}, 20 * 60_000);
 		stream.abrir();
 		let lock: WakeLockSentinel | undefined;
 		const pedirLock = () => navigator.wakeLock?.request('screen').then((l) => (lock = l)).catch(() => {});
@@ -200,7 +193,6 @@
 			document.removeEventListener('visibilitychange', pedirLock);
 			clearInterval(refresco);
 			clearInterval(fraseInterval);
-			clearInterval(fraseVozInterval);
 			clearTimeout(fin);
 			stream.cerrar();
 			lock?.release();
