@@ -5,11 +5,10 @@
 	import { hablar } from '$lib/turnos/anuncios';
 
 	const VIDEOS = ['/video/turno-listo.mp4', '/video/turno-listo-2.mp4'];
-	let contador = Math.floor(Math.random() * VIDEOS.length);
 
 	let { pedido, clabe, alTerminar }: { pedido: Pedido; clabe: string; alTerminar: () => void } = $props();
 	let fase = $state<'video' | 'resultado'>('video');
-	const videoSrc = VIDEOS[contador++ % VIDEOS.length];
+	const videoSrc = VIDEOS[pedido.turno % VIDEOS.length];
 	let videoEl: HTMLVideoElement;
 
 	onMount(() => {
