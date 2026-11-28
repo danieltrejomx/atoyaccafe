@@ -101,7 +101,7 @@
 	onMount(() => {
 		desbloquearAudio();
 		fraseActual = obtenerFrase();
-		const fraseInterval = setInterval(() => (fraseActual = obtenerFrase()), 20_000);
+		const fraseInterval = setInterval(() => (fraseActual = obtenerFrase()), 2 * 60_000);
 		stream.abrir();
 		let lock: WakeLockSentinel | undefined;
 		const pedirLock = () => navigator.wakeLock?.request('screen').then((l) => (lock = l)).catch(() => {});
@@ -215,24 +215,24 @@
 	@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
 
 	.lt-icono {
-		font-size: 32px;
+		font-size: 48px;
 		flex-shrink: 0;
-		margin-top: 2px;
+		margin-top: 4px;
 	}
 	.lt-contenido {
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
+		gap: 6px;
 	}
 	.lt-etiqueta {
-		font: 700 14px var(--f-titulo);
+		font: 700 20px var(--f-titulo);
 		text-transform: uppercase;
 		letter-spacing: 0.12em;
 		color: var(--c-menta-tv, #6ee7a0);
 	}
 	.lt-texto {
 		margin: 0;
-		font: 500 20px/1.4 var(--f-titulo);
+		font: 500 28px/1.4 var(--f-titulo);
 		color: #fff;
 	}
 
