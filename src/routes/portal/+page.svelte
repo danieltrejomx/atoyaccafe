@@ -72,26 +72,26 @@
 		if (voz) u.voice = voz;
 		speechSynthesis.speak(u);
 	}
-	const FRASES_MEGAFONO = [
-		'Buen provecho, disfruta tu comida.',
-		'Gracias por visitarnos, vuelve pronto.',
-		'Hecho con amor, servido con cariño.',
-		'Tu lugar favorito para comer sano.',
-		'Comer bien es quererte mucho.',
-		'Lo fresco siempre sabe mejor.',
-		'Frescura que se nota en cada bocado.',
-		'Comida que te hace sentir bien.',
-		'Simple, fresco, delicioso.',
-		'Santa Cruz Atoyac tiene sabor.',
-		'La vida es mejor con chilaquiles.',
-		'Que bonito es darse un gusto.',
-		'Alimenta tu cuerpo, alimenta tu alma.',
-		'Cocina real, ingredientes de verdad.',
-		'Donde lo healthy se vuelve tu favorito.',
+	const DATOS_CURIOSOS = [
+		'¿Sabías que México tiene 35 sitios declarados Patrimonio de la Humanidad por la UNESCO? Es el país con más en toda América.',
+		'El aguacate es originario de México. Su nombre viene del náhuatl ahuácatl. México produce el 30% del aguacate mundial.',
+		'El chocolate viene de México. Los aztecas preparaban una bebida amarga con cacao llamada xocolātl que significa agua amarga.',
+		'El chile es originario de México y se cultiva aquí desde hace más de 6,000 años. Existen más de 60 variedades de chile en el país.',
+		'Chichén Itzá fue elegida como una de las Nuevas 7 Maravillas del Mundo. La pirámide de Kukulcán tiene 365 escalones, uno por cada día del año.',
+		'El ajolote puede regenerar sus extremidades, corazón e incluso partes de su cerebro. Vive en los canales de Xochimilco.',
+		'El maíz fue domesticado en México hace unos 9,000 años. Hoy existen más de 60 razas de maíz nativo en el país.',
+		'México es el cuarto país con mayor biodiversidad del planeta. Tiene el 10% de todas las especies del mundo.',
+		'La tortilla de maíz es el alimento más consumido en México. Se estima que comemos más de 300 tortillas por persona al año.',
+		'La vainilla es originaria de México. Los totonacas de Veracruz fueron los primeros en cultivarla hace más de 1,000 años.',
+		'El mariachi fue declarado Patrimonio Cultural Inmaterial de la Humanidad por la UNESCO en 2011.',
+		'La gastronomía mexicana fue declarada Patrimonio Inmaterial de la Humanidad por la UNESCO en 2010.',
+		'México es el mayor productor de plata del mundo.',
+		'El jitomate es originario de México. Su nombre viene del náhuatl xītomatl. Italia lo adoptó para hacer sus famosas salsas.',
+		'Frida Kahlo es la artista latinoamericana más reconocida en el mundo. Su casa azul en Coyoacán recibe más de 800,000 visitantes al año.',
 	];
 
 	function fraseAleatoria() {
-		return FRASES_MEGAFONO[Math.floor(Math.random() * FRASES_MEGAFONO.length)];
+		return DATOS_CURIOSOS[Math.floor(Math.random() * DATOS_CURIOSOS.length)];
 	}
 
 	function megafono() {
@@ -108,7 +108,6 @@
 		ctx ??= new AudioContext();
 		void ctx.resume();
 		cargarVoces();
-		pitar();
 	}
 
 	const abierto = (e: string) => e !== 'entregado' && e !== 'cancelado';

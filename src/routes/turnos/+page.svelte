@@ -9,125 +9,45 @@
 	let datos = $state<TurnosRespuesta>({ actual: null, proximos: [], listos: [] });
 	let llamado = $state<number | null>(null);
 	let sonidoActivo = $state(false);
+	let iniciado = $state(false);
 	let fraseActual = $state('');
 
-	// ── 100 frases por horario ──
-	const FRASES_MANANA = [
-		'Buenos días, que este día te traiga cosas bonitas.',
-		'El café de la mañana sabe mejor aquí.',
-		'Arranca tu día con energía y algo rico.',
-		'Hoy es un gran día para comer sano.',
-		'Que tu mañana sea tan fresca como nuestras ensaladas.',
-		'Despierta con sabor, despierta en Atoyac.',
-		'Un buen desayuno cambia todo el día.',
-		'Empieza el día con lo que te hace feliz.',
-		'La vida es mejor con chilaquiles.',
-		'Hoy mereces un desayuno de campeón.',
-		'Cada mañana es una oportunidad nueva.',
-		'El sol salió y tu desayuno te espera.',
-		'Nada como un café recién hecho para empezar.',
-		'Buenos días, hoy todo va a salir bien.',
-		'Que tu café sea fuerte y tu día tranquilo.',
-		'Arriba esos ánimos, hoy es tu día.',
-		'El mejor momento del día es el desayuno.',
-		'Fresco, saludable y hecho con cariño.',
-		'Tu cuerpo te agradece comer bien desde temprano.',
-		'Hoy todo lo bueno empieza aquí.',
-	];
-	const FRASES_MEDIODIA = [
-		'Buen provecho, disfruta tu comida.',
-		'A medio día, recarga energía.',
-		'Lo mejor del día está en tu plato.',
-		'Comer bien es quererte mucho.',
-		'Date una pausa y disfruta cada bocado.',
-		'Healthy no tiene que ser aburrido.',
-		'Tu cuerpo merece lo mejor, dáselo.',
-		'Mitad del día, toda la energía.',
-		'Come rico, vive mejor.',
-		'El mediodía perfecto tiene tu nombre.',
-		'Relájate, tu comida está lista.',
-		'Lo fresco siempre sabe mejor.',
-		'Hecho al momento, solo para ti.',
-		'Alimenta tu cuerpo, alimenta tu alma.',
-		'El balance perfecto entre sabor y salud.',
-		'Cada plato tiene una historia, esta es la tuya.',
-		'Disfruta el momento, disfruta tu comida.',
-		'Comer sano nunca fue tan rico.',
-		'Tu pausa del día merece algo especial.',
-		'De aquí sales con la pila recargada.',
-	];
-	const FRASES_TARDE = [
-		'Buenas tardes, un café para cerrar bien el día.',
-		'La tarde perfecta viene con un postre.',
-		'Todavía hay mucho día por disfrutar.',
-		'Un cappuccino para la tarde, ¿se antoja?',
-		'Cierra tu día con algo dulce.',
-		'Las mejores pláticas son con un café.',
-		'La tarde es para consentirte.',
-		'Un momento de paz con tu bebida favorita.',
-		'Que tu tarde sea tan dulce como nuestros postres.',
-		'Relájate, ya casi termina el día.',
-		'Mereces este descanso, disfrútalo.',
-		'Las tardes en Atoyac siempre son buenas.',
-		'Un café y buena compañía, ¿qué más pides?',
-		'El atardecer sabe mejor con un latte.',
-		'Consiente a tu paladar esta tarde.',
-		'Respira, relájate, disfruta.',
-		'La vida es corta, come postre primero.',
-		'Tu café de la tarde te lo has ganado.',
-		'Qué bonito es darse un gusto.',
-		'Cierra con broche de oro tu día.',
-	];
-	const FRASES_LUNES = [
-		'Feliz lunes, esta semana va a ser increíble.',
-		'Inicio de semana con toda la actitud.',
-		'Lunes con energía, arrancamos fuerte.',
-		'Nuevo lunes, nuevas oportunidades.',
-		'Que este inicio de semana sea muy bonito.',
-	];
-	const FRASES_VIERNES = [
-		'¡Es viernes! Te lo mereces.',
-		'Viernes de antojitos, ¿qué se te antoja?',
-		'Feliz viernes, ya casi es fin de semana.',
-		'Viernes, el mejor día de la semana.',
-		'Arranca tu fin de semana aquí.',
-	];
-	const FRASES_SABADO = [
-		'Feliz sábado, disfruta tu día libre.',
-		'Sábado para consentirte con algo rico.',
-		'Fin de semana = comer sin prisas.',
-		'Sábado tranquilo con buen café.',
-		'El mejor plan del sábado: comer aquí.',
-	];
-	const FRASES_GENERAL = [
-		'Gracias por visitarnos, vuelve pronto.',
-		'Hecho con amor, servido con cariño.',
-		'Tu lugar favorito para comer sano.',
-		'Atoyac, donde lo saludable es delicioso.',
-		'Cada día es una oportunidad de comer bien.',
-		'Frescura que se nota en cada bocado.',
-		'Cocina real, ingredientes de verdad.',
-		'Tu bienestar empieza en tu plato.',
-		'Comida que te hace sentir bien.',
-		'Simple, fresco, delicioso.',
-		'Alimentamos tu día con lo mejor.',
-		'Santa Cruz Atoyac tiene sabor.',
-		'Calidad en cada ingrediente.',
-		'Donde lo healthy se vuelve tu favorito.',
-		'Ven por uno, repite por dos.',
+	// ── Datos curiosos de México y cultura general ──
+	const DATOS_CURIOSOS = [
+		'¿Sabías que México tiene 35 sitios declarados Patrimonio de la Humanidad por la UNESCO? Es el país con más en toda América.',
+		'El aguacate es originario de México. Su nombre viene del náhuatl "ahuácatl". México produce el 30% del aguacate mundial.',
+		'La UNAM, fundada en 1551, es la universidad más antigua de América del Norte y una de las más grandes del mundo con más de 350,000 estudiantes.',
+		'El chocolate viene de México. Los aztecas preparaban una bebida amarga con cacao llamada "xocolātl" que significa agua amarga.',
+		'México tiene la cueva de cristales más grande del mundo, en Naica, Chihuahua. Los cristales miden hasta 12 metros de largo.',
+		'El chile es originario de México y se cultiva aquí desde hace más de 6,000 años. Existen más de 60 variedades de chile en el país.',
+		'Chichén Itzá fue elegida como una de las Nuevas 7 Maravillas del Mundo en 2007. La pirámide de Kukulcán tiene 365 escalones, uno por cada día del año.',
+		'El ajolote, ese animalito sonriente que vive en Xochimilco, puede regenerar sus extremidades, corazón e incluso partes de su cerebro.',
+		'México es el país con más hablantes de español en el mundo, con más de 130 millones de personas.',
+		'La Ciudad de México fue construida sobre un lago. Los aztecas fundaron Tenochtitlán en 1325 sobre el lago de Texcoco.',
+		'El maíz fue domesticado en México hace unos 9,000 años. Hoy existen más de 60 razas de maíz nativo en el país.',
+		'La Biblioteca Vasconcelos en la Ciudad de México es considerada una de las bibliotecas más impresionantes del mundo por su diseño.',
+		'México es el cuarto país con mayor biodiversidad del planeta. Tiene el 10% de todas las especies del mundo.',
+		'El Día de Muertos fue declarado Patrimonio Cultural Inmaterial de la Humanidad por la UNESCO en 2003.',
+		'El volcán Popocatépetl significa "montaña que humea" en náhuatl. Es el segundo volcán más alto de México con 5,426 metros.',
+		'La tortilla de maíz es el alimento más consumido en México. Se estima que los mexicanos comen más de 300 tortillas por persona al año.',
+		'El cenote sagrado de Chichén Itzá tiene 60 metros de diámetro y 35 metros de profundidad. Los mayas lo consideraban una entrada al inframundo.',
+		'México tiene el sistema de cuevas submarinas más grande del mundo en la Península de Yucatán, con más de 370 kilómetros explorados.',
+		'La vainilla es originaria de México. Los totonacas de Veracruz fueron los primeros en cultivarla hace más de 1,000 años.',
+		'El Ángel de la Independencia en la Ciudad de México mide 36 metros de altura y la estatua del ángel pesa 7 toneladas.',
+		'El mariachi fue declarado Patrimonio Cultural Inmaterial de la Humanidad por la UNESCO en 2011.',
+		'México tiene más de 11,000 kilómetros de costa. Es uno de los destinos de playa más visitados del mundo.',
+		'El peso mexicano fue la primera moneda en usar el símbolo $, que después adoptó el dólar estadounidense.',
+		'La gastronomía mexicana fue declarada Patrimonio Inmaterial de la Humanidad por la UNESCO en 2010, junto con la francesa.',
+		'El Cañón del Sumidero en Chiapas tiene paredes de hasta 1,000 metros de altura. Es más profundo que el Gran Cañón en algunos puntos.',
+		'México es el mayor productor de plata del mundo. La ciudad de Taxco en Guerrero es famosa por su platería artesanal.',
+		'El árbol del Tule en Oaxaca tiene el tronco más grueso del mundo con 14 metros de diámetro. Tiene más de 2,000 años de edad.',
+		'La charrería es el deporte nacional de México y fue declarada Patrimonio Cultural Inmaterial de la Humanidad por la UNESCO.',
+		'El jitomate es originario de México. Su nombre viene del náhuatl "xītomatl". Italia lo adoptó para hacer sus famosas salsas.',
+		'Frida Kahlo es la artista latinoamericana más reconocida en el mundo. Su casa azul en Coyoacán recibe más de 800,000 visitantes al año.',
 	];
 
 	function obtenerFrase(): string {
-		const h = new Date().getHours();
-		const dia = new Date().getDay(); // 0=dom, 1=lun...
-		let pool: string[];
-		if (dia === 1) pool = [...FRASES_LUNES, ...(h < 12 ? FRASES_MANANA : h < 16 ? FRASES_MEDIODIA : FRASES_TARDE)];
-		else if (dia === 5) pool = [...FRASES_VIERNES, ...(h < 12 ? FRASES_MANANA : h < 16 ? FRASES_MEDIODIA : FRASES_TARDE)];
-		else if (dia === 6) pool = [...FRASES_SABADO, ...(h < 12 ? FRASES_MANANA : h < 16 ? FRASES_MEDIODIA : FRASES_TARDE)];
-		else if (h < 12) pool = [...FRASES_MANANA, ...FRASES_GENERAL];
-		else if (h < 16) pool = [...FRASES_MEDIODIA, ...FRASES_GENERAL];
-		else pool = [...FRASES_TARDE, ...FRASES_GENERAL];
-		return pool[Math.floor(Math.random() * pool.length)];
+		return DATOS_CURIOSOS[Math.floor(Math.random() * DATOS_CURIOSOS.length)];
 	}
 
 	function activarSonido() {
@@ -236,6 +156,11 @@
 		{/if}
 
 		{#if !stream.conectado}<span class="chip">Reconectando…</span>{/if}
+		{#if !iniciado}
+			<button class="btn-iniciar" onclick={() => { desbloquearAudio(); iniciado = true; }}>
+				Toca para iniciar pantalla
+			</button>
+		{/if}
 	</main>
 </div>
 
@@ -360,6 +285,21 @@
 		cursor: pointer;
 		z-index: 20;
 		animation: parpadeo 1.5s ease-in-out infinite alternate;
+	}
+
+	.btn-iniciar {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		border: 0;
+		background: rgba(31, 45, 36, 0.85);
+		color: #fff;
+		font: 700 48px var(--f-titulo);
+		cursor: pointer;
+		z-index: 50;
+		display: grid;
+		place-items: center;
 	}
 
 	@keyframes parpadeo { from { opacity: 1; } to { opacity: 0.4; } }
