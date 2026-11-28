@@ -28,12 +28,34 @@ export function campana() {
 	}
 }
 
+/** Elige la voz más natural en español mexicano disponible. */
+function mejorVoz(): SpeechSynthesisVoice | undefined {
+	const voces = speechSynthesis.getVoices();
+	const es = voces.filter((v) => v.lang.replace('_', '-').startsWith('es'));
+	// Prioridad: voces de Google (más naturales), luego Microsoft, luego cualquier es-MX
+	const prioridad = [
+		(v: SpeechSynthesisVoice) => /google/i.test(v.name) && v.lang.replace('_', '-') === 'es-MX',
+		(v: SpeechSynthesisVoice) => /google/i.test(v.name) && v.lang.replace('_', '-').startsWith('es'),
+		(v: SpeechSynthesisVoice) => /microsoft.*sabina|microsoft.*dalia/i.test(v.name),
+		(v: SpeechSynthesisVoice) => v.lang.replace('_', '-') === 'es-MX',
+		(v: SpeechSynthesisVoice) => v.lang.replace('_', '-').startsWith('es'),
+	];
+	for (const filtro of prioridad) {
+		const encontrada = es.find(filtro);
+		if (encontrada) return encontrada;
+	}
+	return es[0];
+}
+
 export function hablar(texto: string) {
 	if (typeof speechSynthesis === 'undefined') return;
+	speechSynthesis.cancel();
 	const u = new SpeechSynthesisUtterance(texto);
 	u.lang = 'es-MX';
-	u.rate = 0.9;
-	const voz = speechSynthesis.getVoices().find((v) => v.lang.replace('_', '-') === 'es-MX');
+	u.rate = 0.95;
+	u.pitch = 1.05;
+	u.volume = 1;
+	const voz = mejorVoz();
 	if (voz) u.voice = voz;
 	speechSynthesis.speak(u);
 }

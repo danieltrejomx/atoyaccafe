@@ -220,8 +220,6 @@
 				<video
 					bind:this={videoListo}
 					src="/video/turno-listo.mp4"
-					muted
-					autoplay
 					playsinline
 					onended={alTerminarVideo}
 					class="video-listo"
