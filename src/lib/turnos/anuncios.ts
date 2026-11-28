@@ -28,15 +28,21 @@ export function campana() {
 	}
 }
 
-/** Elige la voz más natural en español mexicano disponible. */
+/** Elige la voz más natural en español mexicano disponible (preferencia mujer). */
 function mejorVoz(): SpeechSynthesisVoice | undefined {
 	const voces = speechSynthesis.getVoices();
 	const es = voces.filter((v) => v.lang.replace('_', '-').startsWith('es'));
-	// Prioridad: voces de Google (más naturales), luego Microsoft, luego cualquier es-MX
+	// Prioridad: voces femeninas naturales de Google/Microsoft, luego cualquier es-MX
 	const prioridad = [
-		(v: SpeechSynthesisVoice) => /google/i.test(v.name) && v.lang.replace('_', '-') === 'es-MX',
-		(v: SpeechSynthesisVoice) => /google/i.test(v.name) && v.lang.replace('_', '-').startsWith('es'),
-		(v: SpeechSynthesisVoice) => /microsoft.*sabina|microsoft.*dalia/i.test(v.name),
+		// Google español MX (voz femenina por defecto)
+		(v: SpeechSynthesisVoice) => /google.*español/i.test(v.name) && v.lang.replace('_', '-') === 'es-MX',
+		(v: SpeechSynthesisVoice) => /google.*español/i.test(v.name),
+		// Microsoft voces femeninas mexicanas
+		(v: SpeechSynthesisVoice) => /dalia|sabina|larissa|nuria/i.test(v.name) && v.lang.replace('_', '-') === 'es-MX',
+		(v: SpeechSynthesisVoice) => /dalia|sabina|larissa|nuria|elvira|abril/i.test(v.name),
+		// macOS voces femeninas
+		(v: SpeechSynthesisVoice) => /paulina|angelica|mónica/i.test(v.name),
+		// Cualquier es-MX
 		(v: SpeechSynthesisVoice) => v.lang.replace('_', '-') === 'es-MX',
 		(v: SpeechSynthesisVoice) => v.lang.replace('_', '-').startsWith('es'),
 	];
