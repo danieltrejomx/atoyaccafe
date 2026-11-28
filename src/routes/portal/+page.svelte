@@ -102,15 +102,12 @@
 		});
 	}
 
-	function alternarSonido() {
-		sonido = !sonido;
-		if (sonido) {
-			ctx ??= new AudioContext();
-			void ctx.resume();
-			cargarVoces();
-			pitar();
-			setTimeout(() => anunciar('Sonido activado'), 500);
-		}
+	function activarAudio() {
+		if (sonido) return;
+		sonido = true;
+		ctx ??= new AudioContext();
+		void ctx.resume();
+		cargarVoces();
 	}
 
 	const abierto = (e: string) => e !== 'entregado' && e !== 'cancelado';
@@ -124,6 +121,8 @@
 	const COLUMNAS = [['nuevo', 'Nuevos'], ['preparando', 'Preparando'], ['listo', 'Listos']] as const;
 	const cerrados = $derived(visibles.filter((p) => !abierto(p.estado)));
 </script>
+
+<svelte:window onpointerdown={activarAudio} />
 
 <div class="monitor" class:flash={destello}>
 	<section class="pedidos">
@@ -139,9 +138,6 @@
 				{/each}
 			</div>
 			<label class="fila ver"><input type="checkbox" bind:checked={verCerrados} /> Ver cerrados</label>
-			<button class="btn quieto" onclick={alternarSonido} aria-pressed={sonido}>
-				<Icono nombre={sonido ? 'volumen' : 'silencio'} /> {sonido ? 'Sonido activo' : 'Activar sonido'}
-			</button>
 			<button class="btn sec megafono" onclick={megafono} title="Decir frase motivadora">
 				<Icono nombre="megafono" /> Frase
 			</button>
