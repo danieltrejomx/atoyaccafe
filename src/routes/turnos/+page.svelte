@@ -213,7 +213,7 @@
 				<!-- Video de celebración -->
 				<!-- svelte-ignore a11y_media_has_caption -->
 				<video
-					src="/video/turno-listo.mp4"
+					src="/video/turno-listo-tv.mp4"
 					autoplay
 					playsinline
 					onended={alTerminarVideo}
