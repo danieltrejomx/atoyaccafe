@@ -21,7 +21,7 @@ import Ticket from '$lib/kiosco/Ticket.svelte';
 	const IDLE_CUENTA = 15;
 
 	let { data }: PageProps = $props();
-	type Paso = 'menu' | 'pago' | 'tarjeta' | 'ticket' | 'turno';
+	type Paso = 'menu' | 'pago' | 'tarjeta' | 'turno';
 	let paso = $state<Paso>('menu');
 	let categoria = $state<string>(CATEGORIAS[0]);
 	let elegido = $state<Producto | null>(null);
@@ -80,7 +80,7 @@ import Ticket from '$lib/kiosco/Ticket.svelte';
 			});
 			if (cupon && pedido.pagoEstado === 'pagado') paso = 'turno';
 			else if (metodo === 'tarjeta') await cobrar(pedido);
-			else paso = 'ticket';
+			else paso = 'turno';
 		} catch (e) {
 			error = (e as Error).message;
 		} finally {
@@ -101,7 +101,7 @@ import Ticket from '$lib/kiosco/Ticket.svelte';
 			await new Promise((r) => setTimeout(r, 2000));
 			if (mio !== intento) return;
 			const { estado } = await cobro.estado(ordenId).catch(() => ({ estado: 'pendiente' as const }));
-			if (estado === 'aprobado') return void (paso = 'ticket');
+			if (estado === 'aprobado') return void (paso = 'turno');
 			if (estado !== 'pendiente') return fallo(RECHAZO);
 		}
 	}
@@ -170,8 +170,6 @@ import Ticket from '$lib/kiosco/Ticket.svelte';
 			<p>Esperando el pago…</p>
 			<Boton variante="quieto" tamano="xl" onclick={cancelarCobro}>Cancelar cobro</Boton>
 		</div>
-	{:else if paso === 'ticket'}
-		<Ticket alEnviar={ticket} alOmitir={() => (paso = 'turno')} />
 	{:else if pedido}
 		<Turno {pedido} clabe={data.clabe} alTerminar={reposo} />
 	{/if}
