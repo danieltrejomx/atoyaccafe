@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import type { Pedido } from '$lib/types';
 	import Boton from '$lib/ui/Boton.svelte';
 	import { hablar } from '$lib/turnos/anuncios';
@@ -9,6 +10,17 @@
 	let { pedido, clabe, alTerminar }: { pedido: Pedido; clabe: string; alTerminar: () => void } = $props();
 	let fase = $state<'video' | 'resultado'>('video');
 	const videoSrc = VIDEOS[contador++ % VIDEOS.length];
+	let videoEl: HTMLVideoElement;
+
+	onMount(() => {
+		if (!videoEl) return;
+		// Intentar con sonido primero, si falla poner muted
+		videoEl.muted = false;
+		videoEl.play().catch(() => {
+			videoEl.muted = true;
+			videoEl.play().catch(() => {});
+		});
+	});
 
 	function alTerminarVideo() {
 		fase = 'resultado';
@@ -26,7 +38,7 @@
 <div class="turno">
 	{#if fase === 'video'}
 		<!-- svelte-ignore a11y_media_has_caption -->
-		<video src={videoSrc} autoplay playsinline onended={alTerminarVideo} class="video-celebra"></video>
+		<video bind:this={videoEl} src={videoSrc} playsinline onended={alTerminarVideo} class="video-celebra"></video>
 		<div class="franja">
 			<span class="ft-nombre">{pedido.cliente || ''}</span>
 			<span class="ft-etq">TURNO</span>
