@@ -145,11 +145,15 @@
 	}
 
 	let clienteLlamado = $state<string | null>(null);
+	const VIDEOS_TV = ['/video/turno-listo-tv.mp4', '/video/turno-listo-tv-2.mp4'];
+	let videoIdx = 0;
+	let videoSrc = $state(VIDEOS_TV[0]);
 
 	let fin: ReturnType<typeof setTimeout>;
 	const cola = crearCola<{ turno: number; cliente: string | null }>((item) => {
 		llamado = item.turno;
 		clienteLlamado = item.cliente;
+		videoSrc = VIDEOS_TV[videoIdx++ % VIDEOS_TV.length];
 		campana();
 		clearTimeout(fin);
 	}, 20000);
@@ -213,7 +217,7 @@
 				<!-- Video de celebración -->
 				<!-- svelte-ignore a11y_media_has_caption -->
 				<video
-					src="/video/turno-listo-tv.mp4"
+					src={videoSrc}
 					autoplay
 					playsinline
 					onended={alTerminarVideo}
