@@ -3,7 +3,7 @@ import { suscribir } from '$lib/server/sse';
 import type { RequestHandler } from './$types';
 
 // Sin sesión (TV, kiosco) solo se ve lo mínimo: turno, estado y "listo". Los datos de clientes y el stock, no.
-const PUBLICOS: NombreEvento[] = ['pedido.creado', 'pedido.actualizado', 'turno.listo'];
+const PUBLICOS: NombreEvento[] = ['pedido.creado', 'pedido.actualizado', 'turno.listo', 'frase.hablar'];
 
 export const GET: RequestHandler = ({ locals, request }) => {
 	const interno = !!locals.usuario;

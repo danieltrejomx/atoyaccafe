@@ -144,17 +144,28 @@
 		}
 	}
 
+	let clienteLlamado = $state<string | null>(null);
+	let videoListo: HTMLVideoElement;
+
 	let fin: ReturnType<typeof setTimeout>;
 	const cola = crearCola<{ turno: number; cliente: string | null }>((item) => {
 		llamado = item.turno;
+		clienteLlamado = item.cliente;
 		campana();
-		const nombre = item.cliente ? `${item.cliente}, tu` : 'Tu';
-		const frase = obtenerFrase();
-		hablar(`${nombre} pedido número ${item.turno} está listo. ${frase}`);
-		fraseActual = frase;
+		fraseActual = obtenerFrase();
+		// El video se reproduce automáticamente; al terminar, anuncia por voz
+		if (videoListo) {
+			videoListo.currentTime = 0;
+			videoListo.play().catch(() => {});
+		}
 		clearTimeout(fin);
-		fin = setTimeout(() => (llamado = null), 8000);
-	}, 12000);
+	}, 20000);
+
+	function alTerminarVideo() {
+		const nombre = clienteLlamado ? `${clienteLlamado}, tu` : 'Tu';
+		hablar(`${nombre} pedido número ${llamado} está listo. ${fraseActual}`);
+		fin = setTimeout(() => (llamado = null, clienteLlamado = null), 6000);
+	}
 
 	const stream = crearStream(
 		{
@@ -212,13 +223,22 @@
 		<!-- Overlay de turno cuando se llama -->
 		{#if llamado !== null}
 			<div class="overlay-turno">
-				<div class="overlay-contenido">
-					<span class="ov-etq">TURNO</span>
+				<!-- Video de celebración -->
+				<!-- svelte-ignore a11y_media_has_caption -->
+				<video
+					bind:this={videoListo}
+					src="/video/turno-listo.mp4"
+					playsinline
+					onended={alTerminarVideo}
+					class="video-listo"
+				></video>
+				<!-- Franja superior con turno -->
+				<div class="franja-turno">
 					{#key llamado}
-						<span class="ov-num">{llamado}</span>
+						<span class="ft-etq">TURNO</span>
+						<span class="ft-num">{llamado}</span>
+						{#if clienteLlamado}<span class="ft-nombre">{clienteLlamado}</span>{/if}
 					{/key}
-					<span class="ov-listo">Tu pedido está listo</span>
-					{#if fraseActual}<p class="ov-frase">{fraseActual}</p>{/if}
 				</div>
 			</div>
 		{/if}
@@ -270,50 +290,57 @@
 	}
 	@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
 
-	/* === OVERLAY TURNO (animación grande sobre el video) === */
+	/* === OVERLAY TURNO (video + franja) === */
 	.overlay-turno {
 		position: absolute;
 		inset: 0;
-		background: rgba(31, 45, 36, 0.88);
-		display: grid;
-		place-items: center;
 		z-index: 10;
-		animation: overlayIn 0.4s ease-out;
+		background: #000;
+		animation: overlayIn 0.3s ease-out;
 	}
 	@keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
 
-	.overlay-contenido {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 8px;
-		text-align: center;
+	.video-listo {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
 	}
 
-	.ov-etq {
-		font: 700 40px var(--f-titulo);
+	.franja-turno {
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 20px;
+		padding: 20px 40px;
+		background: linear-gradient(180deg, rgba(31, 45, 36, 0.92) 0%, rgba(31, 45, 36, 0.7) 80%, transparent 100%);
+		z-index: 11;
+		animation: franjaIn 0.5s ease-out;
+	}
+	@keyframes franjaIn { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+
+	.ft-etq {
+		font: 700 28px var(--f-titulo);
 		letter-spacing: 0.12em;
 		color: rgba(255,255,255,0.7);
 		text-transform: uppercase;
 	}
-	.ov-num {
-		font: 700 280px/0.9 var(--f-titulo);
+	.ft-num {
+		font: 700 80px/1 var(--f-titulo);
 		font-variant-numeric: tabular-nums;
 		color: #fff;
 		animation: numEntra 0.5s var(--ease-rebote);
 	}
 	@keyframes numEntra { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
-	.ov-listo {
-		font: 700 48px var(--f-titulo);
+	.ft-nombre {
+		font: 600 36px var(--f-titulo);
 		color: var(--c-menta-tv, #6ee7a0);
-		animation: parpadeo 1s ease-in-out infinite alternate;
-	}
-	.ov-frase {
-		margin: 24px 0 0;
-		max-width: 80%;
-		font: italic 500 28px/1.3 var(--f-titulo);
-		color: rgba(255,255,255,0.7);
 	}
 
 	/* === UTILIDADES === */

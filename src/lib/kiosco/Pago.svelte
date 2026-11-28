@@ -40,15 +40,15 @@
 			<button role="radio" aria-checked={!paraLlevar} class:on={!paraLlevar} onclick={() => (paraLlevar = false)}>Comer aquí</button>
 			<button role="radio" aria-checked={paraLlevar} class:on={paraLlevar} onclick={() => (paraLlevar = true)}>Para llevar</button>
 		</div>
-		<label>
-			<span>¿A nombre de quién? <small>(opcional)</small></span>
-			<input bind:value={cliente} maxlength="60" autocomplete="off" />
+		<label class="nombre-label">
+			<span>¿A nombre de quién?</span>
+			<input class="nombre-input" bind:value={cliente} maxlength="60" autocomplete="off" placeholder="Escribe tu nombre" required />
 		</label>
 		<h2>¿Cómo quieres pagar?</h2>
 		{#if error}<p class="error" role="alert"><Icono nombre="alerta" tam={20} /> {error}</p>{/if}
 		<div class="metodos">
 			{#each metodos as m (m.id)}
-				<button class="metodo" disabled={ocupado} onclick={() => onpagar(m.id, cliente.trim(), paraLlevar)}>
+				<button class="metodo" disabled={ocupado || !cliente.trim()} onclick={() => onpagar(m.id, cliente.trim(), paraLlevar)}>
 					<Icono nombre={m.icono} tam={48} />
 					<span>{m.nombre}</span>
 				</button>
@@ -60,7 +60,7 @@
 					<span>Clave de dueño</span>
 					<input bind:value={cupon} maxlength="30" autocomplete="off" placeholder="Ingresa tu clave" />
 				</label>
-				<Boton tamano="lg" disabled={!cupon.trim() || ocupado} onclick={() => onpagar('efectivo', cliente.trim(), paraLlevar, cupon.trim())}>Aplicar cupón</Boton>
+				<Boton tamano="lg" disabled={!cupon.trim() || !cliente.trim() || ocupado} onclick={() => onpagar('efectivo', cliente.trim(), paraLlevar, cupon.trim())}>Aplicar cupón</Boton>
 			</div>
 		{:else}
 			<button class="link-cupon" onclick={() => (mostrarCupon = true)}>Tengo un cupón</button>
@@ -91,6 +91,9 @@
 	.metodo:active { transform: scale(0.97); }
 	.metodo:disabled { opacity: 0.45; }
 	button:focus-visible { outline: none; box-shadow: var(--foco); }
+	.nombre-label { font: 600 var(--fs-24) var(--f-titulo); }
+	.nombre-input { height: 80px !important; font-size: var(--fs-32) !important; text-align: center; border: 2.5px solid var(--c-hoja-fuerte) !important; }
+	.nombre-input::placeholder { color: var(--c-texto-suave); font-size: var(--fs-24); }
 	.link-cupon { border: 0; background: none; color: var(--c-texto-suave); font: 400 var(--fs-16) var(--f-texto); text-decoration: underline; cursor: pointer; align-self: center; }
 	.cupon-zona { display: flex; gap: var(--sp-3); align-items: flex-end; }
 	.cupon-zona label { flex: 1; }
