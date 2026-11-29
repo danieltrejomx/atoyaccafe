@@ -228,12 +228,15 @@
 		'5 mini donas': '/img/dishes/mini-donas.jpg',
 		'Pastel de zanahoria': '/img/dishes/pastel-zanahoria.jpg',
 		'Cheesecake': '/img/dishes/cheesecake.jpg',
-		'Café del día': '/img/dishes/cafe.jpg',
-		'Americano': '/img/dishes/cafe.jpg',
-		'Café de olla': '/img/dishes/cafe.jpg',
-		'Espresso': '/img/dishes/cafe.jpg',
-		'Latte': '/img/dishes/cafe.jpg',
-		'Cappuccino': '/img/dishes/cafe.jpg',
+		'Café del día': '/img/dishes/cafe-dia.jpg',
+		'Americano': '/img/dishes/americano.jpg',
+		'Café de olla': '/img/dishes/cafe-olla.jpg',
+		'Espresso': '/img/dishes/espresso.jpg',
+		'Latte': '/img/dishes/latte.jpg',
+		'Cappuccino': '/img/dishes/cappuccino.jpg',
+		'Tisana 500 ml': '/img/dishes/tisana.jpg',
+		'Agua de horchata 500 ml': '/img/dishes/horchata.jpg',
+		'Agua de jamaica 500 ml': '/img/dishes/jamaica.jpg',
 	};
 
 	// --- Emojis para opciones ---
