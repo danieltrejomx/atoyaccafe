@@ -4,7 +4,7 @@
 	import { api } from '$lib/api';
 	import { crearStream } from '$lib/stream.svelte';
 	import { CATEGORIAS, type Opcion, type PagoMetodo, type Pedido, type Producto } from '$lib/types';
-	import { carrito } from '$lib/kiosco/carrito.svelte';
+	import { carrito, precioUnit } from '$lib/kiosco/carrito.svelte';
 	import { cobro, enviarTicket } from '$lib/kiosco/cliente';
 	import { desbloquearAudio } from '$lib/turnos/anuncios';
 	import HojaProducto from '$lib/kiosco/HojaProducto.svelte';
@@ -159,21 +159,29 @@
 			</section>
 			{#if carrito.cantidad}
 				{#key carrito.cantidad}
-					<button class="flotante" onclick={() => ((error = ''), (paso = 'pago'))} aria-label="Pagar ahora">
-						<span class="flot-fotos">
-							{#each carrito.lineas.slice(0, 4) as l (l.clave)}
-								{#if l.producto.foto}
-									<img src={l.producto.foto} alt={l.producto.nombre} class="flot-foto" />
-								{:else}
-									<span class="flot-foto flot-foto-vacia"><Icono nombre="cubiertos" tam={16} /></span>
-								{/if}
+					<div class="flotante-panel">
+						<ul class="flot-lista">
+							{#each carrito.lineas as l (l.clave)}
+								<li>
+									<span class="flot-img">
+										{#if l.producto.foto}
+											<img src={l.producto.foto} alt={l.producto.nombre} />
+										{:else}
+											<Icono nombre="cubiertos" tam={18} />
+										{/if}
+									</span>
+									<span class="flot-info">
+										<span class="flot-nombre">{l.cantidad}× {l.producto.nombre}</span>
+										<span class="flot-precio">${precioUnit(l) * l.cantidad}</span>
+									</span>
+								</li>
 							{/each}
-							{#if carrito.lineas.length > 4}
-								<span class="flot-foto flot-foto-mas">+{carrito.lineas.length - 4}</span>
-							{/if}
-						</span>
-						<span>{carrito.cantidad} · ${carrito.total} — Pagar</span>
-					</button>
+						</ul>
+						<button class="flotante-btn" onclick={() => ((error = ''), (paso = 'pago'))}>
+							<Icono nombre="carrito" tam={28} />
+							<span>Pagar · ${carrito.total}</span>
+						</button>
+					</div>
 				{/key}
 			{/if}
 		</div>
@@ -223,36 +231,74 @@
 	nav :global(.riel) { margin: auto 0; }
 	section { padding: var(--sp-6); overflow-y: auto; }
 	h1 { margin: 0 0 var(--sp-5); font: 600 var(--fs-40) var(--f-titulo); }
-	.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--sp-5); padding-bottom: 120px; }
+	.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--sp-5); padding-bottom: 420px; }
 	.entra { animation: entra var(--dur-3) var(--ease-salida) backwards; animation-delay: calc(var(--i) * 40ms); display: contents; }
 	.entra > :global(*) { animation: inherit; animation-delay: inherit; }
 	@keyframes entra { from { opacity: 0; transform: translateY(12px); } }
 	.vacio { color: var(--c-texto-suave); font-size: var(--fs-20); }
-	.flotante {
+	.flotante-panel {
 		position: absolute;
 		right: var(--sp-5);
 		bottom: var(--sp-5);
-		height: var(--toque-kiosco-xl);
-		padding: 0 var(--sp-6);
+		width: 340px;
+		max-height: 400px;
+		border-radius: var(--r-lg);
+		background: var(--c-papel);
+		box-shadow: var(--sh-3);
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		animation: sube var(--dur-3) var(--ease-salida);
+	}
+	@keyframes sube { from { opacity: 0; transform: translateY(16px); } }
+	.flot-lista {
+		list-style: none;
+		margin: 0;
+		padding: var(--sp-3);
+		display: flex;
+		flex-direction: column;
+		gap: var(--sp-2);
+		overflow-y: auto;
+		flex: 1;
+	}
+	.flot-lista li {
 		display: flex;
 		align-items: center;
-		gap: var(--sp-3);
+		gap: var(--sp-2);
+	}
+	.flot-img {
+		width: 44px;
+		height: 44px;
+		border-radius: 50%;
+		background: var(--c-arena);
+		color: var(--c-salvia);
+		display: grid;
+		place-items: center;
+		overflow: hidden;
+		flex-shrink: 0;
+		box-shadow: var(--sh-1);
+	}
+	.flot-img img { width: 100%; height: 100%; object-fit: cover; }
+	.flot-info { flex: 1; display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); }
+	.flot-nombre { font: 600 var(--fs-14) var(--f-titulo); color: var(--c-texto); }
+	.flot-precio { font: 600 var(--fs-14) var(--f-titulo); color: var(--c-bosque); font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.flotante-btn {
 		border: 0;
-		border-radius: var(--r-pill);
 		background: var(--c-bosque);
 		color: var(--c-texto-inverso);
-		font: 600 var(--fs-24) var(--f-titulo);
+		font: 700 var(--fs-20) var(--f-titulo);
 		font-variant-numeric: tabular-nums;
-		box-shadow: var(--sh-3);
+		height: 56px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--sp-2);
 		cursor: pointer;
-		animation: rebote var(--dur-2) var(--ease-rebote);
+		touch-action: manipulation;
+		transition: background var(--dur-1);
 	}
-	.flotante:focus-visible { outline: none; box-shadow: var(--foco); }
-	.flot-fotos { display: flex; align-items: center; margin-left: calc(var(--sp-2) * -1); }
-	.flot-foto { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--c-bosque); margin-left: -8px; flex-shrink: 0; }
-	.flot-foto-vacia { background: var(--c-arena); color: var(--c-salvia); display: grid; place-items: center; }
-	.flot-foto-mas { background: var(--c-hoja-fuerte); font: 600 var(--fs-14) var(--f-titulo); display: grid; place-items: center; }
-	@keyframes rebote { 50% { transform: scale(1.08); } }
+	.flotante-btn:active { background: var(--c-hoja-fuerte); }
+	.flotante-btn:focus-visible { outline: none; box-shadow: var(--foco); }
 	.espera { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-4); background: var(--c-arena); color: var(--c-hoja); text-align: center; padding: var(--sp-6); }
 	.espera h1 { margin: 0; color: var(--c-bosque); font-size: var(--fs-56); }
 	.espera p { margin: 0; font-size: var(--fs-24); color: var(--c-texto-suave); }
@@ -268,7 +314,7 @@
 		section { padding: var(--sp-4); }
 		h1 { font-size: var(--fs-24); margin-bottom: var(--sp-3); }
 		.rejilla { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--sp-3); padding-bottom: 80px; }
-		.flotante { right: var(--sp-3); bottom: var(--sp-3); font-size: var(--fs-18); padding: 0 var(--sp-4); height: 56px; }
+		.flotante-panel { right: var(--sp-3); bottom: var(--sp-3); width: calc(100% - var(--sp-6)); }
 	}
 	@media (prefers-reduced-motion: reduce) { .entra, .flotante { animation: none; } }
 </style>
