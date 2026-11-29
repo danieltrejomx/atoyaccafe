@@ -23,15 +23,21 @@
 </script>
 
 <div class="pago">
-	<!-- Barra superior: volver + resumen + total -->
-	<div class="barra">
-		<Boton variante="quieto" tamano="lg" icono="flecha-izq" onclick={onvolver}>Volver</Boton>
-		<div class="items">
-			{#each carrito.lineas as l (l.clave)}
-				<span class="chip">{l.cantidad}× {l.producto.nombre}</span>
-			{/each}
+	<!-- Resumen del pedido -->
+	<div class="resumen">
+		<div class="res-header">
+			<Boton variante="quieto" tamano="lg" icono="flecha-izq" onclick={onvolver}>Agregar más</Boton>
+			<strong class="res-total">Total: ${carrito.total}</strong>
 		</div>
-		<strong class="total">${carrito.total}</strong>
+		<ul class="res-lista">
+			{#each carrito.lineas as l (l.clave)}
+				<li>
+					<span class="res-cant">{l.cantidad}×</span>
+					<span class="res-nombre">{l.producto.nombre}{l.opciones.length ? ` (${l.opciones.map((o) => o.nombre).join(', ')})` : ''}</span>
+					<span class="res-precio">${precioUnit(l) * l.cantidad}</span>
+				</li>
+			{/each}
+		</ul>
 	</div>
 
 	<!-- Contenido central -->
@@ -84,19 +90,36 @@
 <style>
 	.pago { display: flex; flex-direction: column; height: 100%; background: var(--c-arena); overflow: hidden; }
 
-	/* Barra superior compacta */
-	.barra {
-		display: flex;
-		align-items: center;
-		gap: var(--sp-2);
-		padding: var(--sp-2) var(--sp-4);
+	/* Resumen del pedido */
+	.resumen {
 		background: var(--c-papel);
 		border-bottom: 1px solid var(--c-linea);
 		flex-shrink: 0;
+		padding: var(--sp-2) var(--sp-4);
 	}
-	.items { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; overflow: hidden; }
-	.chip { font: 400 var(--fs-12) var(--f-texto); color: var(--c-texto-suave); background: var(--c-arena); padding: 2px 8px; border-radius: var(--r-pill); white-space: nowrap; }
-	.total { font: 700 var(--fs-24) var(--f-titulo); font-variant-numeric: tabular-nums; color: var(--c-bosque); flex-shrink: 0; }
+	.res-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+	.res-total { font: 700 var(--fs-24) var(--f-titulo); font-variant-numeric: tabular-nums; color: var(--c-bosque); }
+	.res-lista {
+		list-style: none;
+		margin: var(--sp-2) 0 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+	.res-lista li {
+		display: flex;
+		align-items: baseline;
+		gap: var(--sp-2);
+		font-size: var(--fs-14);
+	}
+	.res-cant { font-weight: 700; color: var(--c-bosque); min-width: 24px; }
+	.res-nombre { flex: 1; color: var(--c-texto); }
+	.res-precio { font: 600 var(--fs-14) var(--f-titulo); font-variant-numeric: tabular-nums; color: var(--c-texto-suave); }
 
 	/* Contenido central */
 	.centro {
