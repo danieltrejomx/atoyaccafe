@@ -1,5 +1,4 @@
-// Ticket por WhatsApp Cloud API (Meta). Credenciales solo de env (WA_TOKEN, WA_PHONE_ID).
-// Sin credenciales solo deja el texto en el log: nunca llama a Meta.
+// Ticket por WhatsApp via whatsapp-multi (Baileys). Credenciales en env.
 import { env } from './env';
 import type { Pedido } from '../types';
 
@@ -11,27 +10,36 @@ export function textoTicket(p: Pedido): string {
 	const pago =
 		p.pagoEstado === 'pagado' ? 'Pagado' : p.pagoMetodo === 'transferencia' ? 'Pendiente: pasa a caja con tu comprobante' : 'Pendiente: pasa a caja';
 	return [
-		'Atoyac Café',
-		`Tu turno es el ${p.turno}`,
+		'☕ *Atoyac Café*',
+		'',
+		`Tu turno es el *${p.turno}*`,
+		'',
 		...lineas,
-		`Total: $${p.total} MXN`,
+		'',
+		`*Total: $${p.total} MXN*`,
 		pago,
-		'Te avisamos en la pantalla cuando esté listo.'
+		'',
+		'Te avisamos en la pantalla cuando esté listo. 🙌'
 	].join('\n');
 }
 
-/** Manda el ticket del pedido al teléfono (solo dígitos con lada). Devuelve true si Meta lo aceptó. */
+/** Manda el ticket del pedido al teléfono via whatsapp-multi. */
 export async function enviarTicket(telefono: string, pedido: Pedido): Promise<boolean> {
 	const texto = textoTicket(pedido);
-	if (!env.waToken || !env.waPhoneId) {
+	if (!env.waMultiUrl || !env.waMultiToken) {
 		console.log(`[whatsapp simulado] a ${telefono}:\n${texto}`);
 		return true;
 	}
 	try {
-		const r = await fetch(`https://graph.facebook.com/v21.0/${env.waPhoneId}/messages`, {
+		const jid = `${telefono}@s.whatsapp.net`;
+		const r = await fetch(`${env.waMultiUrl}/api/accounts/${env.waMultiAccount}/send`, {
 			method: 'POST',
-			headers: { Authorization: `Bearer ${env.waToken}`, 'Content-Type': 'application/json' },
-			body: JSON.stringify({ messaging_product: 'whatsapp', to: telefono, type: 'text', text: { body: texto } }),
+			headers: {
+				'X-Service-Token': env.waMultiToken,
+				'X-Act-As': env.waMultiUser,
+				'Content-Type': 'application/json'
+			},
+			body: JSON.stringify({ jid, text: texto }),
 			signal: AbortSignal.timeout(10_000)
 		});
 		if (!r.ok) console.error('WhatsApp', r.status, (await r.text()).slice(0, 300));

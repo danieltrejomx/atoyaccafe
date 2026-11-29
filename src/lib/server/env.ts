@@ -22,8 +22,10 @@ export const env = {
 	// Integraciones: solo se leen aquí, nunca se escriben en código.
 	mpToken: process.env.MP_TOKEN ?? '',
 	mpTerminal: process.env.MP_TERMINAL ?? '',
-	waToken: process.env.WA_TOKEN ?? '',
-	waPhoneId: process.env.WA_PHONE_ID ?? '',
+	waMultiUrl: process.env.WA_MULTI_URL ?? '',
+	waMultiToken: process.env.WA_MULTI_TOKEN ?? '',
+	waMultiAccount: process.env.WA_MULTI_ACCOUNT ?? '1',
+	waMultiUser: process.env.WA_MULTI_USER ?? 'admin',
 	cuponesDueno: (process.env.CUPONES_DUENO || (prod ? '' : 'aldo,fer')).split(',').filter(Boolean)
 };
 
