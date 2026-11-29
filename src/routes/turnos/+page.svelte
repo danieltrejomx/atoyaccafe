@@ -65,7 +65,7 @@
 	}
 
 	let clienteLlamado = $state<string | null>(null);
-	const VIDEOS_TV = ['/video/turno-listo-tv.mp4', '/video/turno-listo-tv-2.mp4'];
+	const VIDEOS_TV = ['/video/turno-listo-tv.mp4'];
 	let videoIdx = 0;
 	let videoSrc = $state(VIDEOS_TV[0]);
 
