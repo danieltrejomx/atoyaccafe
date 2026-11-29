@@ -4,7 +4,7 @@
 	import Boton from '$lib/ui/Boton.svelte';
 	import { hablar } from '$lib/turnos/anuncios';
 
-	const VIDEOS = ['/video/turno-listo.mp4'];
+	const VIDEOS = ['/video/turno-listo.mp4', '/video/turno-listo-2.mp4'];
 
 	let { pedido, clabe, alTerminar }: { pedido: Pedido; clabe: string; alTerminar: () => void } = $props();
 	let videoTerminado = $state(false);

@@ -83,7 +83,7 @@
 	let clienteLlamado = $state<string | null>(null);
 	let ultimoListo = $state<{ turno: number; cliente: string | null } | null>(null);
 	let ultimoTimer: ReturnType<typeof setTimeout>;
-	const VIDEOS_TV = ['/video/turno-listo-tv.mp4'];
+	const VIDEOS_TV = ['/video/turno-listo-tv.mp4', '/video/turno-listo-tv-2.mp4'];
 	let videoIdx = 0;
 	let videoSrc = $state(VIDEOS_TV[0]);
 
