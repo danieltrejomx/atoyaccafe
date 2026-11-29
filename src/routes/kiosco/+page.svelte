@@ -160,7 +160,18 @@
 			{#if carrito.cantidad}
 				{#key carrito.cantidad}
 					<button class="flotante" onclick={() => ((error = ''), (paso = 'pago'))} aria-label="Pagar ahora">
-						<Icono nombre="carrito" tam={32} />
+						<span class="flot-fotos">
+							{#each carrito.lineas.slice(0, 4) as l (l.clave)}
+								{#if l.producto.foto}
+									<img src={l.producto.foto} alt={l.producto.nombre} class="flot-foto" />
+								{:else}
+									<span class="flot-foto flot-foto-vacia"><Icono nombre="cubiertos" tam={16} /></span>
+								{/if}
+							{/each}
+							{#if carrito.lineas.length > 4}
+								<span class="flot-foto flot-foto-mas">+{carrito.lineas.length - 4}</span>
+							{/if}
+						</span>
 						<span>{carrito.cantidad} · ${carrito.total} — Pagar</span>
 					</button>
 				{/key}
@@ -237,6 +248,10 @@
 		animation: rebote var(--dur-2) var(--ease-rebote);
 	}
 	.flotante:focus-visible { outline: none; box-shadow: var(--foco); }
+	.flot-fotos { display: flex; align-items: center; margin-left: calc(var(--sp-2) * -1); }
+	.flot-foto { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--c-bosque); margin-left: -8px; flex-shrink: 0; }
+	.flot-foto-vacia { background: var(--c-arena); color: var(--c-salvia); display: grid; place-items: center; }
+	.flot-foto-mas { background: var(--c-hoja-fuerte); font: 600 var(--fs-14) var(--f-titulo); display: grid; place-items: center; }
 	@keyframes rebote { 50% { transform: scale(1.08); } }
 	.espera { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-4); background: var(--c-arena); color: var(--c-hoja); text-align: center; padding: var(--sp-6); }
 	.espera h1 { margin: 0; color: var(--c-bosque); font-size: var(--fs-56); }
