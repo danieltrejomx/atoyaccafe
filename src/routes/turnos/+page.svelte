@@ -44,6 +44,22 @@
 		'La charrería es el deporte nacional de México y fue declarada Patrimonio Cultural Inmaterial de la Humanidad por la UNESCO.',
 		'El jitomate es originario de México. Su nombre viene del náhuatl "xītomatl". Italia lo adoptó para hacer sus famosas salsas.',
 		'Frida Kahlo es la artista latinoamericana más reconocida en el mundo. Su casa azul en Coyoacán recibe más de 800,000 visitantes al año.',
+		// Datos de alimentación sana
+		'El aguacate es una de las frutas con más nutrientes del mundo. Contiene más potasio que el plátano y grasas saludables para el corazón.',
+		'Comer ensalada antes del plato fuerte ayuda a la digestión y te hace sentir satisfecho con menos calorías.',
+		'La espinaca es un superalimento: tiene hierro, calcio, vitamina K y antioxidantes. Popeye tenía razón.',
+		'Desayunar bien activa tu metabolismo. Las personas que desayunan tienen mejor concentración y energía durante el día.',
+		'El nopal tiene más fibra que la avena y ayuda a regular los niveles de azúcar en la sangre. Es un superalimento mexicano.',
+		'Tomar agua antes de comer ayuda a comer la cantidad justa. A veces el cuerpo confunde sed con hambre.',
+		'Las nueces y semillas como el girasol son ricas en omega 3 y vitamina E. Con un puñado al día cuidas tu corazón y tu piel.',
+		'El frijol es una de las mejores fuentes de proteína vegetal y fibra. Los mexicanos lo hemos comido por más de 8,000 años.',
+		'Los tomates cherry tienen más vitamina C que los tomates grandes. Son un snack perfecto y bajo en calorías.',
+		'El yogurt natural tiene probióticos que fortalecen tu sistema digestivo e inmunológico. Es mejor sin azúcar añadida.',
+		'Masticar bien la comida mejora la digestión y te ayuda a disfrutar más cada bocado. Intenta masticar al menos 20 veces.',
+		'La zanahoria es rica en betacaroteno que tu cuerpo convierte en vitamina A. Mejora tu vista y protege tu piel del sol.',
+		'Comer frutas y verduras de diferentes colores te asegura obtener distintas vitaminas. Mientras más colorido tu plato, más nutritivo.',
+		'El café en cantidades moderadas tiene antioxidantes y puede mejorar la concentración y el estado de ánimo.',
+		'La granola casera con avena y miel es una excelente fuente de energía. La fibra de la avena te mantiene satisfecho por más tiempo.',
 	];
 
 	function obtenerFrase(): string {
@@ -81,7 +97,7 @@
 	function alTerminarVideo() {
 		const nombre = clienteLlamado ? `${clienteLlamado}, tu` : 'Tu';
 		hablar(`${nombre} pedido número ${llamado} está listo.`);
-		fin = setTimeout(() => (llamado = null, clienteLlamado = null), 6000);
+		fin = setTimeout(() => (llamado = null, clienteLlamado = null), 3000);
 	}
 
 	const stream = crearStream(
