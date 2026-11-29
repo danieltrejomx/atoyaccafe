@@ -15,7 +15,7 @@ export const POST: RequestHandler = ({ request }) =>
 			throw new ErrorNegocio('Pedido no encontrado', 404);
 		if (enviados.has(pedidoId)) throw new ErrorNegocio('El ticket ya se envió', 409);
 		enviados.add(pedidoId);
-		const ok = await enviarTicket(`52${telefono}`, p);
+		const ok = await enviarTicket(`521${telefono}`, p);
 		if (!ok) {
 			enviados.delete(pedidoId);
 			throw new ErrorNegocio('No pudimos enviar el ticket. Tu turno sigue siendo el ' + p.turno, 502);
