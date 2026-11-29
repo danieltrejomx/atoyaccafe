@@ -40,9 +40,9 @@
 		if (yaAviso || typeof speechSynthesis === 'undefined') return;
 		yaAviso = true;
 		const productos = pedido.items.map(i => i.nombre).join(', ');
-		const u = new SpeechSynthesisUtterance(`Atención, el turno ${pedido.turno} se pasó del tiempo. Apúrale con: ${productos}`);
+		const u = new SpeechSynthesisUtterance(`¡Ojo! El turno ${pedido.turno} ya se pasó del tiempo. Métanle velocidad con: ${productos}`);
 		u.lang = 'es-MX';
-		u.rate = 1;
+		u.rate = 1.1;
 		u.volume = 1;
 		const voz = speechSynthesis.getVoices().find(v => v.lang.replace('_','-') === 'es-MX') ?? speechSynthesis.getVoices().find(v => v.lang.startsWith('es'));
 		if (voz) u.voice = voz;
@@ -271,6 +271,7 @@
 		<div class="cab-der">
 			{#if countdownTexto !== null}
 				<span class="countdown" class:vencido={restante !== null && restante <= 0}>
+					<span class="countdown-icon">⏱️</span>
 					<span class="countdown-txt">{countdownTexto}</span>
 				</span>
 			{/if}
@@ -371,8 +372,9 @@
 	.cancelar { color: var(--c-cancelado) !important; padding-inline: var(--sp-2) !important; font-size: var(--fs-14) !important; }
 
 	/* Countdown timer */
-	.countdown { display: inline-flex; align-items: center; gap: var(--sp-1); font-variant-numeric: tabular-nums; font-weight: 700; font-size: var(--fs-16); color: var(--c-hoja-fuerte); }
-	.countdown.vencido { color: var(--c-peligro); animation: pulso-timer 1s infinite alternate; }
+	.countdown { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; font-weight: 700; font-size: var(--fs-16); color: var(--c-bosque); background: #fff; padding: 4px 12px; border-radius: var(--r-pill); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+	.countdown.vencido { color: var(--c-peligro); background: #fff0f0; animation: pulso-timer 1s infinite alternate; }
+	.countdown-icon { font-size: 18px; }
 	.countdown-txt { min-width: 3ch; }
 	@keyframes pulso-timer { from { opacity: 1; } to { opacity: 0.5; } }
 
