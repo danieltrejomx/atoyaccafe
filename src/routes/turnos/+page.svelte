@@ -81,6 +81,8 @@
 	}
 
 	let clienteLlamado = $state<string | null>(null);
+	let ultimoListo = $state<{ turno: number; cliente: string | null } | null>(null);
+	let ultimoTimer: ReturnType<typeof setTimeout>;
 	const VIDEOS_TV = ['/video/turno-listo-tv.mp4'];
 	let videoIdx = 0;
 	let videoSrc = $state(VIDEOS_TV[0]);
@@ -92,12 +94,20 @@
 		videoSrc = VIDEOS_TV[videoIdx++ % VIDEOS_TV.length];
 		campana();
 		clearTimeout(fin);
+		clearTimeout(ultimoTimer);
+		ultimoListo = null;
 	}, 20000);
 
 	function alTerminarVideo() {
 		const nombre = clienteLlamado ? `${clienteLlamado}, tu` : 'Tu';
 		hablar(`${nombre} pedido número ${llamado} está listo.`);
-		fin = setTimeout(() => (llamado = null, clienteLlamado = null), 3000);
+		const turnoInfo = { turno: llamado!, cliente: clienteLlamado };
+		fin = setTimeout(() => {
+			llamado = null;
+			clienteLlamado = null;
+			ultimoListo = turnoInfo;
+			ultimoTimer = setTimeout(() => (ultimoListo = null), 5000);
+		}, 3000);
 	}
 
 	const stream = crearStream(
@@ -144,6 +154,15 @@
 	<main class="tv">
 		<!-- Video fullscreen -->
 		<video src="/video/menu.mp4" muted loop autoplay playsinline></video>
+
+		<!-- Badge último turno listo -->
+		{#if ultimoListo && !llamado}
+			<div class="badge-listo">
+				<span class="bl-etq">LISTO</span>
+				<span class="bl-turno">{ultimoListo.turno}</span>
+				{#if ultimoListo.cliente}<span class="bl-nombre">{ultimoListo.cliente}</span>{/if}
+			</div>
+		{/if}
 
 		<!-- Lower-third dato curioso -->
 		{#if fraseActual && !llamado}
@@ -215,6 +234,38 @@
 		object-fit: cover;
 		display: block;
 	}
+
+	/* === BADGE ÚLTIMO TURNO LISTO === */
+	.badge-listo {
+		position: absolute;
+		top: 20px;
+		right: 20px;
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 12px 24px;
+		background: rgba(31, 45, 36, 0.9);
+		border-radius: 16px;
+		z-index: 3;
+		animation: badgeIn 0.4s ease-out, badgeOut 0.4s ease-in 4.6s forwards;
+	}
+	.bl-etq {
+		font: 700 14px var(--f-titulo);
+		letter-spacing: 0.1em;
+		color: var(--c-menta-tv, #6ee7a0);
+		text-transform: uppercase;
+	}
+	.bl-turno {
+		font: 700 48px/1 var(--f-titulo);
+		color: #fff;
+		font-variant-numeric: tabular-nums;
+	}
+	.bl-nombre {
+		font: 600 20px var(--f-titulo);
+		color: rgba(255,255,255,0.8);
+	}
+	@keyframes badgeIn { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+	@keyframes badgeOut { from { opacity: 1; } to { opacity: 0; } }
 
 	/* === LOWER-THIRD DATO CURIOSO === */
 	.lower-third {
