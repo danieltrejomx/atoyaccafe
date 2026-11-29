@@ -4,17 +4,34 @@
 
 	let { producto, onelegir }: { producto: Producto; onelegir: (p: Producto) => void } = $props();
 	const bebida = $derived(esBebida(producto.categoria));
+
+	const PROMO_FOTOS: Record<string, [string, string]> = {
+		'Promo Chilaquiles con pollo': ['/img/dishes/chilaquiles-pollo.jpg', '/img/dishes/americano.jpg'],
+		'Promo Ensalada': ['/img/dishes/ensalada-pollo.jpg', '/img/dishes/horchata.jpg'],
+		'Promo Pastel de jamón': ['/img/dishes/chapata-jamon.jpg', '/img/dishes/horchata.jpg'],
+		'Promo Cafetera': ['/img/dishes/cafe-dia.jpg', '/img/dishes/mini-donas.jpg'],
+		'Promo Pareja': ['/img/dishes/cappuccino.jpg', '/img/dishes/pastel-zanahoria.jpg'],
+	};
+	const promoFotos = $derived(PROMO_FOTOS[producto.nombre]);
 </script>
 
 <button class="tarjeta" aria-disabled={!producto.disponible} onclick={() => producto.disponible && onelegir(producto)}>
-	<span class="foto" class:agotado={!producto.disponible}>
-		{#if producto.foto}
-			<img src={producto.foto} alt="" />
-		{:else}
-			<Icono nombre={bebida ? 'taza' : 'cubiertos'} tam={48} />
-		{/if}
-	</span>
-	{#if producto.nombre.startsWith('Combo')}<span class="sello">Promo</span>{/if}
+	{#if promoFotos}
+		<span class="foto-promo" class:agotado={!producto.disponible}>
+			<img src={promoFotos[0]} alt="" class="promo-img" />
+			<span class="promo-mas">+</span>
+			<img src={promoFotos[1]} alt="" class="promo-img" />
+		</span>
+		<span class="sello">Promo</span>
+	{:else}
+		<span class="foto" class:agotado={!producto.disponible}>
+			{#if producto.foto}
+				<img src={producto.foto} alt="" />
+			{:else}
+				<Icono nombre={bebida ? 'taza' : 'cubiertos'} tam={48} />
+			{/if}
+		</span>
+	{/if}
 	<span class="nombre">{producto.nombre}</span>
 	<span class="desc">{producto.descripcion}</span>
 	<span class="pie">
@@ -63,6 +80,24 @@
 	}
 	.foto img { width: 100%; height: 100%; object-fit: cover; }
 	.foto.agotado { filter: grayscale(1); opacity: 0.6; }
+	.foto-promo {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		transition: transform var(--dur-2) var(--ease-salida);
+	}
+	.foto-promo.agotado { filter: grayscale(1); opacity: 0.6; }
+	.promo-img {
+		width: 90px;
+		height: 90px;
+		border-radius: 50%;
+		object-fit: cover;
+		box-shadow: var(--sh-1);
+	}
+	.promo-mas {
+		font: 700 28px var(--f-titulo);
+		color: var(--c-hoja-fuerte);
+	}
 	.sello {
 		position: absolute;
 		top: var(--sp-4);
