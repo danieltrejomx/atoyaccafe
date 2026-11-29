@@ -201,11 +201,7 @@
 		{/if}
 
 		{#if !stream.conectado}<span class="chip">Reconectando…</span>{/if}
-		{#if !iniciado}
-			<button class="btn-iniciar" onclick={() => { desbloquearAudio(); iniciado = true; }}>
-				Toca para iniciar pantalla
-			</button>
-		{/if}
+		{#if !sonidoActivo}<button class="btn-sonido" onclick={() => { desbloquearAudio(); sonidoActivo = true; }}>Activar sonido</button>{/if}
 	</main>
 </div>
 
@@ -386,19 +382,19 @@
 		animation: parpadeo 1.5s ease-in-out infinite alternate;
 	}
 
-	.btn-iniciar {
+	.btn-sonido {
 		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
+		left: 24px;
+		top: 24px;
+		padding: 10px 24px;
 		border: 0;
-		background: rgba(31, 45, 36, 0.85);
+		border-radius: 24px;
+		background: rgba(31, 45, 36, 0.8);
 		color: #fff;
-		font: 700 48px var(--f-titulo);
+		font: 600 18px var(--f-titulo);
 		cursor: pointer;
-		z-index: 50;
-		display: grid;
-		place-items: center;
+		z-index: 20;
+		animation: parpadeo 1.5s ease-in-out infinite alternate;
 	}
 
 	@keyframes parpadeo { from { opacity: 1; } to { opacity: 0.4; } }
