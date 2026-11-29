@@ -159,15 +159,14 @@
 			</section>
 			{#if carrito.cantidad}
 				{#key carrito.cantidad}
-					<button class="flotante" onclick={() => (cajon = true)} aria-label="Ver tu pedido">
+					<button class="flotante" onclick={() => ((error = ''), (paso = 'pago'))} aria-label="Pagar ahora">
 						<Icono nombre="carrito" tam={32} />
-						<span>{carrito.cantidad} · ${carrito.total}</span>
+						<span>{carrito.cantidad} · ${carrito.total} — Pagar</span>
 					</button>
 				{/key}
 			{/if}
 		</div>
 		<HojaProducto producto={elegido} onagregar={agregar} oncerrar={() => (elegido = null)} />
-		<CajonCarrito abierto={cajon} oncerrar={() => (cajon = false)} onpagar={() => ((cajon = false), (error = ''), (paso = 'pago'))} />
 	{:else if paso === 'pago'}
 		<Pago {error} {ocupado} onpagar={pagar} onvolver={() => (paso = 'menu')} />
 	{:else if paso === 'tarjeta'}
