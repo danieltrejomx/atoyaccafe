@@ -237,6 +237,8 @@
 		'Tisana 500 ml': '/img/dishes/tisana.jpg',
 		'Agua de horchata 500 ml': '/img/dishes/horchata.jpg',
 		'Agua de jamaica 500 ml': '/img/dishes/jamaica.jpg',
+		'Coca-Cola 355 ml': '/img/dishes/coca-cola.png',
+		'Coca-Cola Light 355 ml': '/img/dishes/coca-light.png',
 	};
 
 	// --- Emojis para opciones ---
