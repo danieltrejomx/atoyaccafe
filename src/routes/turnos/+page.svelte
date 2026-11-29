@@ -109,15 +109,17 @@
 				const texto = d.texto || obtenerFrase();
 				fraseActual = texto;
 				hablar(texto);
+				clearTimeout(fraseTimer);
+				fraseTimer = setTimeout(() => (fraseActual = ''), 30_000);
 			}
 		},
 		{ alAbrir: recargar }
 	);
 
+	let fraseTimer: ReturnType<typeof setTimeout>;
+
 	onMount(() => {
 		desbloquearAudio();
-		fraseActual = obtenerFrase();
-		const fraseInterval = setInterval(() => (fraseActual = obtenerFrase()), 2 * 60_000);
 		stream.abrir();
 		let lock: WakeLockSentinel | undefined;
 		const pedirLock = () => navigator.wakeLock?.request('screen').then((l) => (lock = l)).catch(() => {});
@@ -127,8 +129,8 @@
 		return () => {
 			document.removeEventListener('visibilitychange', pedirLock);
 			clearInterval(refresco);
-			clearInterval(fraseInterval);
 			clearTimeout(fin);
+			clearTimeout(fraseTimer);
 			stream.cerrar();
 			lock?.release();
 		};
