@@ -6,7 +6,7 @@
 	import { hablar } from '$lib/turnos/anuncios';
 	import { enviarTicket } from '$lib/kiosco/cliente';
 
-	const VIDEOS = ['/video/turno-listo.mp4'];
+	const VIDEOS = ['/video/turno-listo.mp4', '/video/turno-listo-2.mp4'];
 
 	let { pedido, clabe, alTerminar }: { pedido: Pedido; clabe: string; alTerminar: () => void } = $props();
 	let fase = $state<'video' | 'resultado'>('video');
