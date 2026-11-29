@@ -107,21 +107,19 @@ async function enviarWA(jid: string, texto: string): Promise<boolean> {
 async function enviarDocWA(jid: string, file: Buffer, filename: string, caption: string): Promise<boolean> {
 	if (!env.waMultiUrl || !env.waMultiToken) return false;
 	try {
+		const form = new FormData();
+		form.append('jid', jid);
+		form.append('kind', 'document');
+		form.append('caption', caption);
+		form.append('file', new Blob([file], { type: 'application/pdf' }), filename);
+
 		const r = await fetch(`${env.waMultiUrl}/api/accounts/${env.waMultiAccount}/send-media`, {
 			method: 'POST',
 			headers: {
 				'X-Service-Token': env.waMultiToken,
-				'X-Act-As': env.waMultiUser,
-				'Content-Type': 'application/json'
+				'X-Act-As': env.waMultiUser
 			},
-			body: JSON.stringify({
-				jid,
-				kind: 'document',
-				mimetype: 'application/pdf',
-				fileName: filename,
-				caption,
-				file: file.toString('base64')
-			}),
+			body: form,
 			signal: AbortSignal.timeout(15_000)
 		});
 		if (!r.ok) console.error('WhatsApp PDF', r.status, (await r.text()).slice(0, 300));
