@@ -238,6 +238,15 @@ export const horarios = sqliteTable(
 	]
 );
 
+/* ── Contactos WhatsApp (para promos) ── */
+
+export const contactosWa = sqliteTable('contactos_wa', {
+	jid: text('jid').primaryKey(),
+	nombre: text('nombre'),
+	creadoEn: integer('creado_en').notNull().$defaultFn(ahora),
+	ultimoMensaje: integer('ultimo_mensaje').notNull().$defaultFn(ahora)
+});
+
 /* ── Checklist diario de empleados ── */
 
 export const checklist = sqliteTable(

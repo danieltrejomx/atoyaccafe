@@ -74,8 +74,8 @@ export async function enviarPromo(texto: string): Promise<number> {
 	const { getContacts } = await import('./wacontacts');
 	const contactos = getContacts();
 	let enviados = 0;
-	for (const jid of contactos) {
-		const ok = await enviarWA(jid, texto);
+	for (const c of contactos) {
+		const ok = await enviarWA(c.jid, texto);
 		if (ok) enviados++;
 		// Esperar 2 segundos entre mensajes para no ser bloqueado
 		await new Promise(r => setTimeout(r, 2000));

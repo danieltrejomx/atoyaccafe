@@ -8,7 +8,8 @@ export const NAV: { href: string; texto: string; roles: Rol[] }[] = [
 	{ href: '/portal/horarios', texto: 'Horarios', roles: ['admin', 'caja', 'cocina'] },
 	{ href: '/portal/tareas', texto: 'Tareas', roles: ['admin', 'caja', 'cocina'] },
 	{ href: '/portal/avisos', texto: 'Avisos', roles: ['admin', 'caja', 'cocina'] },
-	{ href: '/portal/resumen', texto: 'Resumen', roles: ['admin'] }
+	{ href: '/portal/resumen', texto: 'Resumen', roles: ['admin'] },
+	{ href: '/portal/whatsapp', texto: 'WhatsApp', roles: ['admin'] }
 ];
 
 export const permitido = (rol: Rol, ruta: string) => {
