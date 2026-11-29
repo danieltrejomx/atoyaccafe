@@ -66,9 +66,12 @@
 		carrito.agregar(p, o, n, notas);
 	}
 
-	async function pagar(metodo: PagoMetodo, cliente: string, paraLlevar: boolean, cupon?: string) {
+	let telefonoCliente = '';
+
+	async function pagar(metodo: PagoMetodo, cliente: string, paraLlevar: boolean, telefono: string, cupon?: string) {
 		ocupado = true;
 		error = '';
+		telefonoCliente = telefono;
 		try {
 			pedido = await api.crearPedido({
 				canal: 'kiosco',
@@ -78,6 +81,10 @@
 				cupon: cupon || undefined,
 				items: carrito.items()
 			});
+			// Enviar recibo por WhatsApp en segundo plano
+			if (telefono.length === 10 && pedido) {
+				enviarTicket(pedido.id, telefono).catch(() => {});
+			}
 			if (cupon && pedido.pagoEstado === 'pagado') paso = 'turno';
 			else if (metodo === 'tarjeta') await cobrar(pedido);
 			else paso = 'turno';

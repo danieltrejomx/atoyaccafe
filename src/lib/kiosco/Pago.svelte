@@ -9,9 +9,10 @@
 		ocupado,
 		onpagar,
 		onvolver
-	}: { error: string; ocupado: boolean; onpagar: (m: PagoMetodo, cliente: string, paraLlevar: boolean, cupon?: string) => void; onvolver: () => void } = $props();
+	}: { error: string; ocupado: boolean; onpagar: (m: PagoMetodo, cliente: string, paraLlevar: boolean, telefono: string, cupon?: string) => void; onvolver: () => void } = $props();
 
 	let cliente = $state('');
+	let telefono = $state('');
 	let paraLlevar = $state(false);
 	let mostrarCupon = $state(false);
 	let cupon = $state('');
@@ -47,12 +48,18 @@
 			<input class="nombre-input" bind:value={cliente} maxlength="60" autocomplete="off" placeholder="Escribe tu nombre" />
 		</label>
 
+		<!-- Teléfono para recibo -->
+		<label class="tel-label">
+			<span>WhatsApp para tu recibo <small>(opcional)</small></span>
+			<input class="tel-input" bind:value={telefono} maxlength="10" autocomplete="off" placeholder="10 dígitos" inputmode="numeric" />
+		</label>
+
 		<!-- Pago -->
 		<h2>¿Cómo quieres pagar?</h2>
 		{#if error}<p class="error" role="alert"><Icono nombre="alerta" tam={20} /> {error}</p>{/if}
 		<div class="metodos">
 			{#each metodos as m (m.id)}
-				<button class="metodo" disabled={ocupado} onclick={() => onpagar(m.id, cliente.trim(), paraLlevar)}>
+				<button class="metodo" disabled={ocupado} onclick={() => onpagar(m.id, cliente.trim(), paraLlevar, telefono.trim())}>
 					<Icono nombre={m.icono} tam={36} />
 					<span>{m.nombre}</span>
 				</button>
@@ -66,7 +73,7 @@
 					<span>Clave de dueño</span>
 					<input bind:value={cupon} maxlength="30" autocomplete="off" placeholder="Ingresa tu clave" />
 				</label>
-				<Boton tamano="lg" disabled={!cupon.trim() || ocupado} onclick={() => onpagar('efectivo', cliente.trim(), paraLlevar, cupon.trim())}>Aplicar cupón</Boton>
+				<Boton tamano="lg" disabled={!cupon.trim() || ocupado} onclick={() => onpagar('efectivo', cliente.trim(), paraLlevar, telefono.trim(), cupon.trim())}>Aplicar cupón</Boton>
 			</div>
 		{:else}
 			<button class="link-cupon" onclick={() => (mostrarCupon = true)}>Tengo un cupón</button>
@@ -121,6 +128,12 @@
 	.metodo { width: 140px; height: 100px; border: 0; border-radius: var(--r-lg); background: var(--c-blanco); box-shadow: var(--sh-1); color: var(--c-bosque); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-1); font: 600 var(--fs-16) var(--f-titulo); cursor: pointer; touch-action: manipulation; transition: transform var(--dur-1); }
 	.metodo:active { transform: scale(0.97); }
 	.metodo:disabled { opacity: 0.45; }
+
+	/* Teléfono */
+	.tel-label { display: grid; gap: var(--sp-1); font: 600 var(--fs-14) var(--f-titulo); width: 100%; max-width: 400px; text-align: center; }
+	.tel-label small { font-weight: 400; color: var(--c-texto-suave); }
+	.tel-input { height: 48px; font-size: var(--fs-20) !important; text-align: center; border: 1.5px solid var(--c-linea-fuerte); border-radius: var(--r-md); padding: 0 var(--sp-4); font-family: var(--f-texto); background: var(--c-blanco); font-variant-numeric: tabular-nums; letter-spacing: 0.05em; }
+	.tel-input:focus-visible { outline: none; box-shadow: var(--foco); }
 
 	/* Cupón */
 	.link-cupon { border: 0; background: none; color: var(--c-texto-suave); font: 400 var(--fs-14) var(--f-texto); text-decoration: underline; cursor: pointer; }
