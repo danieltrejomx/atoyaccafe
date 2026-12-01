@@ -155,6 +155,25 @@
 		<!-- Video fullscreen -->
 		<video src="/video/menu.mp4" muted loop autoplay playsinline></video>
 
+		<!-- Barra lateral QR -->
+		<div class="sidebar-qr">
+			<div class="sidebar-texto">
+				<span>P</span><span>I</span><span>D</span><span>E</span>
+				<span class="espacio"></span>
+				<span>D</span><span>E</span><span>S</span><span>D</span><span>E</span>
+			</div>
+			<div class="sidebar-texto2">
+				<span>T</span><span>U</span>
+				<span class="espacio"></span>
+				<span>C</span><span>E</span><span>L</span><span>U</span><span>L</span><span>A</span><span>R</span>
+			</div>
+			<div class="sidebar-sub">Escanea y ordena en línea</div>
+			<div class="sidebar-flecha">↓</div>
+			<div class="sidebar-qr-img">
+				<img src="/img/qr-kiosco.svg" alt="Escanea para ordenar" />
+			</div>
+		</div>
+
 		<!-- Badge último turno listo -->
 		{#if ultimoListo && !llamado}
 			<div class="badge-listo">
@@ -189,7 +208,7 @@
 					onended={alTerminarVideo}
 					class="video-listo"
 				></video>
-				<!-- Franja superior con turno -->
+				<!-- Franja central con turno y nombre -->
 				<div class="franja-turno">
 					{#key llamado}
 						<span class="ft-etq">TURNO</span>
@@ -229,6 +248,73 @@
 		height: 100%;
 		object-fit: cover;
 		display: block;
+	}
+
+	/* === SIDEBAR QR === */
+	.sidebar-qr {
+		position: absolute;
+		top: 0;
+		right: 0;
+		width: 14%;
+		height: 100%;
+		background: linear-gradient(180deg, #2d4a35 0%, #1f2d24 100%);
+		z-index: 5;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding: 3% 1%;
+		box-sizing: border-box;
+		border-left: 4px solid var(--c-maiz, #c5942a);
+	}
+	.sidebar-texto, .sidebar-texto2 {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 2px;
+	}
+	.sidebar-texto span, .sidebar-texto2 span {
+		font: 900 clamp(20px, 3.5vh, 48px)/1 var(--f-titulo);
+		color: var(--c-maiz, #c5942a);
+		text-transform: uppercase;
+		letter-spacing: 0.15em;
+	}
+	.sidebar-texto .espacio, .sidebar-texto2 .espacio {
+		height: 0.8vh;
+	}
+	.sidebar-sub {
+		writing-mode: vertical-rl;
+		text-orientation: mixed;
+		font: 600 clamp(10px, 1.5vh, 18px) var(--f-titulo);
+		color: rgba(255,255,255,0.7);
+		margin-top: 2vh;
+		letter-spacing: 0.05em;
+	}
+	.sidebar-flecha {
+		font-size: clamp(24px, 4vh, 56px);
+		color: var(--c-maiz, #c5942a);
+		margin-top: auto;
+		animation: flechaBounce 1.5s ease-in-out infinite;
+	}
+	@keyframes flechaBounce {
+		0%, 100% { transform: translateY(0); }
+		50% { transform: translateY(10px); }
+	}
+	.sidebar-qr-img {
+		background: #fff;
+		border-radius: 12px;
+		padding: clamp(8px, 1.5vh, 16px);
+		margin-top: 2vh;
+		margin-bottom: 1vh;
+		width: 85%;
+		aspect-ratio: 1;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+	.sidebar-qr-img img {
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
 	}
 
 	/* === BADGE ÚLTIMO TURNO LISTO === */
@@ -321,28 +407,31 @@
 
 	.franja-turno {
 		position: absolute;
-		top: 0;
-		left: 0;
-		right: 0;
+		top: 50%;
+		left: 50%;
+		transform: translate(-50%, -50%);
 		display: flex;
+		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: 20px;
-		padding: 20px 40px;
-		background: linear-gradient(180deg, rgba(31, 45, 36, 0.92) 0%, rgba(31, 45, 36, 0.7) 80%, transparent 100%);
+		gap: 12px;
+		padding: 40px 80px;
+		background: rgba(31, 45, 36, 0.85);
+		border-radius: 24px;
 		z-index: 11;
 		animation: franjaIn 0.5s ease-out;
+		text-align: center;
 	}
-	@keyframes franjaIn { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+	@keyframes franjaIn { from { transform: translate(-50%, -50%) scale(0.8); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 
 	.ft-etq {
-		font: 700 28px var(--f-titulo);
-		letter-spacing: 0.12em;
+		font: 700 36px var(--f-titulo);
+		letter-spacing: 0.15em;
 		color: rgba(255,255,255,0.7);
 		text-transform: uppercase;
 	}
 	.ft-num {
-		font: 700 80px/1 var(--f-titulo);
+		font: 700 140px/1 var(--f-titulo);
 		font-variant-numeric: tabular-nums;
 		color: #fff;
 		animation: numEntra 0.5s var(--ease-rebote);
@@ -350,8 +439,9 @@
 	@keyframes numEntra { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
 	.ft-nombre {
-		font: 600 36px var(--f-titulo);
+		font: 600 52px var(--f-titulo);
 		color: var(--c-menta-tv, #6ee7a0);
+		margin-top: 8px;
 	}
 
 	/* === UTILIDADES === */
