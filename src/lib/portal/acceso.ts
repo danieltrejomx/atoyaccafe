@@ -21,9 +21,9 @@ export const permitido = (rol: Rol, ruta: string) => {
 export const ETIQUETA_CANAL: Record<Canal, string> = {
 	didi: 'DIDI', rappi: 'RAPPI', uber: 'UBER', interno: 'INTERNO', kiosco: 'KIOSCO'
 };
-export const TABS: Canal[] = ['interno', 'kiosco'];
+export const TABS: Canal[] = ['interno', 'kiosco', 'didi', 'rappi', 'uber'];
 export const NOMBRE_CANAL: Record<Canal, string> = {
-	didi: 'DiDi', rappi: 'Rappi', uber: 'Uber', interno: 'Interno', kiosco: 'Kiosco'
+	didi: 'DiDi', rappi: 'Rappi', uber: 'Uber Eats', interno: 'Mostrador', kiosco: 'Kiosco'
 };
 export const SIGUIENTE: Partial<Record<string, { estado: 'preparando' | 'listo' | 'entregado'; texto: string }>> = {
 	preparando: { estado: 'listo', texto: 'Marcar listo' },
