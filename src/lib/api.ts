@@ -11,6 +11,17 @@ import type {
 	TurnosRespuesta
 } from './types';
 
+export interface TurnoCaja {
+	id: number;
+	usuarioId: number;
+	fecha: string;
+	cajaInicial: number;
+	cajaCierre: number | null;
+	abiertoEn: number;
+	cerradoEn: number | null;
+	nombre: string;
+}
+
 export interface CajaMov {
 	id: number;
 	fecha: string;
@@ -93,6 +104,10 @@ export function crearApi(f?: typeof fetch) {
 			pedir<RecetaRespuesta>(`/api/recetas/${productoId}`, 'PUT', r),
 		login: (pin: string) => pedir<{ id: number; nombre: string; rol: Rol }>('/api/login', 'POST', { pin }),
 		logout: () => pedir<{ ok: true }>('/api/logout', 'POST'),
+		// Turno de caja
+		turnoActivo: () => pedir<{ turno: TurnoCaja | null }>('/api/turno-caja'),
+		abrirTurno: (cajaInicial: number) => pedir<{ turno: TurnoCaja }>('/api/turno-caja', 'POST', { cajaInicial }),
+		cerrarTurno: (cajaCierre: number) => pedir<{ ok: true; turno: TurnoCaja }>('/api/turno-caja', 'PATCH', { cajaCierre }),
 		// Caja
 		movimientosCaja: () => pedir<CajaMov[]>('/api/caja'),
 		crearMovCaja: (p: { tipo: string; monto: number; concepto?: string }) => pedir<CajaMov>('/api/caja', 'POST', p),

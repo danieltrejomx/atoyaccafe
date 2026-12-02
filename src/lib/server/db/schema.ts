@@ -147,6 +147,24 @@ export const usuarios = sqliteTable('usuarios', {
 	pinHash: text('pin_hash').notNull()
 });
 
+/* ── Turnos de caja ── */
+
+export const turnosCaja = sqliteTable(
+	'turnos_caja',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		usuarioId: integer('usuario_id')
+			.notNull()
+			.references(() => usuarios.id, { onDelete: 'cascade' }),
+		fecha: text('fecha').notNull(),
+		cajaInicial: integer('caja_inicial').notNull(),
+		cajaCierre: integer('caja_cierre'),
+		abiertoEn: integer('abierto_en').notNull().$defaultFn(ahora),
+		cerradoEn: integer('cerrado_en')
+	},
+	(t) => [index('turnos_caja_fecha').on(t.fecha)]
+);
+
 /* ── Caja: movimientos de efectivo ── */
 
 export const CAJA_TIPOS = ['fondo_inicial', 'venta_efectivo', 'retiro', 'gasto', 'ajuste'] as const;
@@ -161,6 +179,7 @@ export const movimientosCaja = sqliteTable(
 		concepto: text('concepto'),
 		usuarioId: integer('usuario_id').references(() => usuarios.id, { onDelete: 'set null' }),
 		pedidoId: integer('pedido_id').references(() => pedidos.id, { onDelete: 'set null' }),
+		turnoId: integer('turno_id').references(() => turnosCaja.id, { onDelete: 'set null' }),
 		creadoEn: integer('creado_en').notNull().$defaultFn(ahora)
 	},
 	(t) => [index('caja_fecha').on(t.fecha)]
