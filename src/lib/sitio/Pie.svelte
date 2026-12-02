@@ -15,7 +15,7 @@
 			<p><Icono nombre="whatsapp" /> <a href={enlaceWa('Hola, me gustaría hacer un pedido o conocer más información.')} target="_blank" rel="noopener">WhatsApp {NEGOCIO.telefono}</a></p>
 		</address>
 		<nav aria-label="Pie">
-			<a href="/menu">Menú</a><a href="/nosotros">Nosotros</a><a href="/delivery">Pedir a domicilio</a><a href="/inauguracion">Inauguración</a>
+			<a href="/menu">Menú</a><a href="/nosotros">Nosotros</a><a href="/delivery">Pedir a domicilio</a>
 		</nav>
 	</div>
 	<p class="contenedor legal suave">© 2026 Atoyac Café · Santa Cruz Atoyac, Ciudad de México</p>

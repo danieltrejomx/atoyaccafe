@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import Icono from './Icono.svelte';
+	import { NEGOCIO } from './negocio';
 
 	const ENLACES = [
 		['/', 'Inicio'],
@@ -25,7 +26,7 @@
 			{#each ENLACES as [r, t]}
 				<a href={r} aria-current={activo(r) ? 'page' : undefined}>{t}</a>
 			{/each}
-			<a class="btn" href="/delivery"><Icono nombre="moto" />Pedir a domicilio</a>
+			<a class="btn" href={NEGOCIO.didi} target="_blank" rel="noopener"><Icono nombre="moto" />Pedir en DiDi</a>
 		</nav>
 	</div>
 </header>

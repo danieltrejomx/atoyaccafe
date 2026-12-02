@@ -38,7 +38,7 @@
 					</ul>
 				</section>
 			{/each}
-			<div class="cta"><a class="btn lg" href="/delivery">Pedir a domicilio</a></div>
+			<div class="cta"><a class="btn lg" href="/delivery">Pedir a domicilio</a> <a class="btn lg secundario" href="/menu-atoyac.pdf" target="_blank" rel="noopener">Menú PDF</a></div>
 		{/if}
 	</div>
 </section>
