@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { CrearPedidoInput } from '../schemas';
 import type { Canal, Estado, Pedido, PagoMetodo } from '../types';
 import { getDb, schema, type Db, type Tx } from './db';
@@ -8,7 +8,7 @@ import { moverStock, obtenerInsumo } from './insumos';
 import { emitir } from './sse';
 import { fechaNegocio, siguienteTurno } from './turnos';
 
-const { pedidos, pedidoItems, productos, opciones, recetas, movimientosInsumo } = schema;
+const { pedidos, pedidoItems, productos, opciones, recetas, movimientosInsumo, movimientosCaja, turnosCaja } = schema;
 
 function armar(conn: Db | Tx, filas: (typeof pedidos.$inferSelect)[]): Pedido[] {
 	if (!filas.length) return [];
@@ -172,6 +172,9 @@ export function crearPedido(input: CrearPedidoInput): { pedido: Pedido; creado: 
 	);
 
 	if (r.creado) {
+		if (r.pedido.pagoEstado === 'pagado' && r.pedido.total > 0) {
+			registrarVentaCaja(r.pedido.id, r.pedido.total, r.pedido.pagoMetodo ?? undefined);
+		}
 		emitir('pedido.creado', r.pedido);
 		for (const id of tocados) emitir('insumo.actualizado', obtenerInsumo(id)!);
 	}
@@ -196,12 +199,29 @@ function tocar(id: number, set: Partial<typeof pedidos.$inferInsert>) {
 		.run();
 }
 
+/** Registra automáticamente la venta en movimientos de caja, ligada al turno activo. */
+function registrarVentaCaja(pedidoId: number, total: number, metodo?: PagoMetodo) {
+	if (total <= 0) return;
+	const db = getDb();
+	const turno = db.select().from(turnosCaja).where(isNull(turnosCaja.cerradoEn)).limit(1).get();
+	db.insert(movimientosCaja).values({
+		fecha: fechaNegocio(),
+		tipo: 'venta_efectivo',
+		monto: total,
+		concepto: `Venta #${pedidoId}${metodo ? ` (${metodo})` : ''}`,
+		pedidoId,
+		usuarioId: turno?.usuarioId ?? null,
+		turnoId: turno?.id ?? null
+	}).run();
+}
+
 /** Confirma el cobro (efectivo o transferencia en caja, o tarjeta ya aprobada). Idempotente. */
 export function confirmarPago(id: number, metodo?: PagoMetodo): Pedido {
 	const p = requerir(id);
 	if (p.estado === 'cancelado') throw new ErrorNegocio('El pedido está cancelado', 409);
 	if (p.pagoEstado === 'pagado' && !metodo) return p;
 	tocar(id, { pagoEstado: 'pagado', ...(p.estado === 'nuevo' && { estado: 'preparando' as const }), ...(metodo && { pagoMetodo: metodo }) });
+	registrarVentaCaja(id, p.total, metodo ?? p.pagoMetodo ?? undefined);
 	const nuevo = obtenerPedido(id)!;
 	publicar(nuevo);
 	return nuevo;
@@ -227,6 +247,19 @@ export function cancelar(id: number): Pedido {
 	const p = requerir(id);
 	if (p.estado === 'cancelado') return p;
 	if (p.estado === 'entregado') throw new ErrorNegocio('Un pedido entregado no se puede cancelar', 409);
+	// Revertir venta en caja si ya se había registrado
+	if (p.pagoEstado === 'pagado' && p.total > 0) {
+		const turno = db.select().from(turnosCaja).where(isNull(turnosCaja.cerradoEn)).limit(1).get();
+		db.insert(movimientosCaja).values({
+			fecha: fechaNegocio(),
+			tipo: 'ajuste',
+			monto: p.total,
+			concepto: `Cancelación pedido #${id}`,
+			pedidoId: id,
+			usuarioId: turno?.usuarioId ?? null,
+			turnoId: turno?.id ?? null
+		}).run();
+	}
 	const tocados: number[] = [];
 	db.transaction(
 		(tx) => {

@@ -6,13 +6,13 @@
 
 	let movimientos = $state<CajaMov[]>([]);
 	let error = $state('');
-	let tipo = $state<string>('fondo_inicial');
+	let tipo = $state<string>('retiro');
 	let monto = $state('');
 	let concepto = $state('');
 	let enviando = $state(false);
+	let intervalo: ReturnType<typeof setInterval>;
 
 	const TIPOS: { id: string; nombre: string; signo: '+' | '-' }[] = [
-		{ id: 'fondo_inicial', nombre: 'Fondo inicial', signo: '+' },
 		{ id: 'venta_efectivo', nombre: 'Venta efectivo', signo: '+' },
 		{ id: 'retiro', nombre: 'Retiro', signo: '-' },
 		{ id: 'gasto', nombre: 'Gasto', signo: '-' },
@@ -21,6 +21,8 @@
 
 	const esEntrada = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'ajuste';
 	const saldo = $derived(movimientos.reduce((acc, m) => acc + (esEntrada(m.tipo) ? m.monto : -m.monto), 0));
+	const ventas = $derived(movimientos.filter(m => m.tipo === 'venta_efectivo').reduce((a, m) => a + m.monto, 0));
+	const numVentas = $derived(movimientos.filter(m => m.tipo === 'venta_efectivo').length);
 	const entradas = $derived(movimientos.filter(m => esEntrada(m.tipo)).reduce((a, m) => a + m.monto, 0));
 	const salidas = $derived(movimientos.filter(m => !esEntrada(m.tipo)).reduce((a, m) => a + m.monto, 0));
 
@@ -46,17 +48,27 @@
 		return new Date(ts).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Mexico_City' });
 	}
 
-	const nombreTipo = (t: string) => TIPOS.find(x => x.id === t)?.nombre ?? t;
+	const nombreTipo = (t: string) => TIPOS.find(x => x.id === t)?.nombre ?? (t === 'fondo_inicial' ? 'Fondo inicial' : t);
 
-	onMount(cargar);
+	onMount(() => {
+		cargar();
+		// Auto-refresh cada 10 segundos para ver ventas nuevas
+		intervalo = setInterval(cargar, 10_000);
+		return () => clearInterval(intervalo);
+	});
 </script>
 
 <div class="pagina">
 	<h1>Caja del día</h1>
 
 	<div class="resumen">
+		<div class="panel tarjeta ventas-card">
+			<p class="etiqueta">Ventas</p>
+			<p class="gran verde">+{pesos(ventas)}</p>
+			<p class="sub">{numVentas} pedido{numVentas !== 1 ? 's' : ''}</p>
+		</div>
 		<div class="panel tarjeta entrada">
-			<p class="etiqueta">Entradas</p>
+			<p class="etiqueta">Total entradas</p>
 			<p class="gran verde">+{pesos(entradas)}</p>
 		</div>
 		<div class="panel tarjeta salida">
@@ -83,7 +95,7 @@
 	</div>
 
 	<div class="panel">
-		<h2>Movimientos de hoy</h2>
+		<h2>Movimientos de hoy <span class="auto-txt">(se actualiza solo)</span></h2>
 		{#if movimientos.length === 0}
 			<p class="vacio">Sin movimientos todavía.</p>
 		{:else}
@@ -91,7 +103,7 @@
 				<thead><tr><th>Hora</th><th>Tipo</th><th>Concepto</th><th class="num">Monto</th></tr></thead>
 				<tbody>
 					{#each movimientos as m (m.id)}
-						<tr>
+						<tr class:nueva={m.tipo === 'venta_efectivo'}>
 							<td>{hora(m.creadoEn)}</td>
 							<td><span class="chip-tipo" class:entrada={esEntrada(m.tipo)} class:salida={!esEntrada(m.tipo)}>{nombreTipo(m.tipo)}</span></td>
 							<td>{m.concepto || '—'}</td>
@@ -107,17 +119,21 @@
 </div>
 
 <style>
-	.resumen { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4); }
+	.resumen { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-4); }
 	.tarjeta { text-align: center; }
 	.gran { font: 700 var(--fs-40) var(--f-titulo); margin: var(--sp-2) 0 0; }
+	.sub { font-size: var(--fs-14); color: var(--c-hoja); margin-top: var(--sp-1); }
 	.verde { color: var(--c-listo); }
 	.rojo { color: var(--c-cancelado); }
 	.form-mov { display: flex; gap: var(--sp-3); flex-wrap: wrap; align-items: center; margin-top: var(--sp-3); }
 	.form-mov select, .form-mov input { flex: 1; min-width: 140px; }
 	.form-mov .btn { flex: none; }
 	h2 { margin-bottom: var(--sp-2); }
+	.auto-txt { font-size: var(--fs-14); color: var(--c-hoja); font-weight: 400; }
 	.chip-tipo { display: inline-block; padding: 2px 10px; border-radius: var(--r-pill); font-size: var(--fs-12); font-weight: 600; }
 	.chip-tipo.entrada { background: var(--c-listo-bg); color: var(--c-listo); }
 	.chip-tipo.salida { background: var(--c-cancelado-bg); color: var(--c-cancelado); }
-	@media (max-width: 700px) { .resumen { grid-template-columns: 1fr; } }
+	.nueva { background: var(--c-listo-bg); }
+	@media (max-width: 900px) { .resumen { grid-template-columns: repeat(2, 1fr); } }
+	@media (max-width: 500px) { .resumen { grid-template-columns: 1fr; } }
 </style>
