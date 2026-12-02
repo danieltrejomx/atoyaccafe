@@ -158,31 +158,38 @@
 				{/key}
 			</section>
 			{#if carrito.cantidad}
-				{#key carrito.cantidad}
-					<div class="flotante-panel">
-						<ul class="flot-lista">
-							{#each carrito.lineas as l (l.clave)}
-								<li>
-									<span class="flot-img">
-										{#if l.producto.foto}
-											<img src={l.producto.foto} alt={l.producto.nombre} />
-										{:else}
-											<Icono nombre="cubiertos" tam={18} />
-										{/if}
-									</span>
-									<span class="flot-info">
-										<span class="flot-nombre">{l.cantidad}× {l.producto.nombre}</span>
-										<span class="flot-precio">${precioUnit(l) * l.cantidad}</span>
-									</span>
-								</li>
-							{/each}
-						</ul>
+				<div class="flotante-panel">
+					<ul class="flot-lista">
+						{#each carrito.lineas as l (l.clave)}
+							<li>
+								<span class="flot-img">
+									{#if l.producto.foto}
+										<img src={l.producto.foto} alt={l.producto.nombre} />
+									{:else}
+										<Icono nombre="cubiertos" tam={18} />
+									{/if}
+								</span>
+								<span class="flot-info">
+									<span class="flot-nombre">{l.producto.nombre}</span>
+									<span class="flot-precio">${precioUnit(l) * l.cantidad}</span>
+								</span>
+								<span class="flot-controles">
+									<button class="flot-ctrl" onclick={() => carrito.cambiar(l.clave, -1)} aria-label="Quitar uno">−</button>
+									<span class="flot-cant">{l.cantidad}</span>
+									<button class="flot-ctrl" onclick={() => carrito.cambiar(l.clave, 1)} aria-label="Agregar uno">+</button>
+									<button class="flot-borrar" onclick={() => carrito.quitar(l.clave)} aria-label="Eliminar">✕</button>
+								</span>
+							</li>
+						{/each}
+					</ul>
+					<div class="flot-acciones">
+						<button class="flot-vaciar" onclick={() => carrito.vaciar()}>Vaciar pedido</button>
 						<button class="flotante-btn" onclick={() => ((error = ''), (paso = 'pago'))}>
 							<Icono nombre="carrito" tam={28} />
 							<span>Pagar · ${carrito.total}</span>
 						</button>
 					</div>
-				{/key}
+				</div>
 			{/if}
 		</div>
 		<HojaProducto producto={elegido} onagregar={agregar} oncerrar={() => (elegido = null)} />
@@ -279,9 +286,18 @@
 		box-shadow: var(--sh-1);
 	}
 	.flot-img img { width: 100%; height: 100%; object-fit: cover; }
-	.flot-info { flex: 1; display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); }
-	.flot-nombre { font: 600 var(--fs-14) var(--f-titulo); color: var(--c-texto); }
+	.flot-info { flex: 1; display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); min-width: 0; }
+	.flot-nombre { font: 600 var(--fs-14) var(--f-titulo); color: var(--c-texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.flot-precio { font: 600 var(--fs-14) var(--f-titulo); color: var(--c-bosque); font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.flot-controles { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+	.flot-ctrl { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--c-linea-fuerte); background: var(--c-papel); color: var(--c-texto); font-size: 18px; font-weight: 700; cursor: pointer; display: grid; place-items: center; touch-action: manipulation; }
+	.flot-ctrl:active { background: var(--c-salvia-claro); }
+	.flot-cant { min-width: 24px; text-align: center; font: 700 var(--fs-16) var(--f-titulo); font-variant-numeric: tabular-nums; }
+	.flot-borrar { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--c-cancelado); background: none; color: var(--c-cancelado); font-size: 14px; font-weight: 700; cursor: pointer; display: grid; place-items: center; margin-left: 4px; touch-action: manipulation; }
+	.flot-borrar:active { background: var(--c-cancelado); color: #fff; }
+	.flot-acciones { display: flex; }
+	.flot-vaciar { flex: none; border: 0; background: var(--c-cancelado); color: #fff; font: 600 var(--fs-14) var(--f-titulo); padding: 0 var(--sp-4); cursor: pointer; touch-action: manipulation; }
+	.flot-vaciar:active { opacity: .8; }
 	.flotante-btn {
 		border: 0;
 		background: var(--c-bosque);

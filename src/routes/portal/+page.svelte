@@ -4,7 +4,7 @@
 	import Icono from '$lib/portal/Icono.svelte';
 
 	import TarjetaPedido from '$lib/portal/TarjetaPedido.svelte';
-	import { ETIQUETA_CANAL, NOMBRE_CANAL, TABS } from '$lib/portal/acceso';
+	import { CANALES_CAPTURA, ETIQUETA_CANAL, NOMBRE_CANAL, TABS } from '$lib/portal/acceso';
 	import { pedidosVivos } from '$lib/portal/pedidos.svelte';
 	import type { Canal } from '$lib/types';
 
@@ -180,7 +180,7 @@
 			<div class="fila" style="justify-content: space-between">
 				{#if tab === 'todos'}
 					<label class="fila"><h2>Capturar pedido de</h2>
-						<select bind:value={canalCaptura}>{#each TABS as c}<option value={c}>{NOMBRE_CANAL[c]}</option>{/each}</select>
+						<select bind:value={canalCaptura}>{#each CANALES_CAPTURA as c}<option value={c}>{NOMBRE_CANAL[c]}</option>{/each}</select>
 					</label>
 				{:else}
 					<h2>Capturar pedido de {NOMBRE_CANAL[tab]}</h2>

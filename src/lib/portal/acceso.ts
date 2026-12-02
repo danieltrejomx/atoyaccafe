@@ -21,7 +21,10 @@ export const permitido = (rol: Rol, ruta: string) => {
 export const ETIQUETA_CANAL: Record<Canal, string> = {
 	didi: 'DIDI', rappi: 'RAPPI', uber: 'UBER', interno: 'INTERNO', kiosco: 'KIOSCO'
 };
-export const TABS: Canal[] = ['interno', 'kiosco', 'didi', 'rappi', 'uber'];
+/** Canales visibles en el monitor de pedidos */
+export const TABS: Canal[] = ['interno', 'kiosco'];
+/** Todos los canales, para captura manual en caja */
+export const CANALES_CAPTURA: Canal[] = ['interno', 'kiosco', 'didi', 'rappi', 'uber'];
 export const NOMBRE_CANAL: Record<Canal, string> = {
 	didi: 'DiDi', rappi: 'Rappi', uber: 'Uber Eats', interno: 'Mostrador', kiosco: 'Kiosco'
 };
