@@ -11,7 +11,10 @@ export const NEGOCIO = {
 	inauguracion: '2026-12-05T09:00:00-06:00',
 	didi: 'https://oia.didiglobal.com/dlp/e4eYqR',
 	rappi: 'https://www.rappi.com.mx/restaurantes/delivery/718571-atoyac-healthy-kitchen-coffee',
-	uber: ''  // próximamente
+	uber: '',  // próximamente
+	instagram: 'https://www.instagram.com/atoyaccafe',
+	facebook: 'https://www.facebook.com/atoyaccafe',
+	google: 'https://www.google.com/maps/search/?api=1&query=Av.+Popocatépetl+289+Santa+Cruz+Atoyac+CDMX'
 } as const;
 
 export const enlaceWa = (texto: string) =>

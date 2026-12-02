@@ -5,9 +5,9 @@
 
 	const ENLACES = [
 		['/', 'Inicio'],
-		['/menu', 'Menú'],
-		['/nosotros', 'Nosotros'],
-		['/inauguracion', 'Inauguración']
+		['/#menu', 'Menú'],
+		['/#pedir', 'Pedir en línea'],
+		['/nosotros', 'Nosotros']
 	];
 	let abierto = $state(false);
 	const activo = (r: string) => (r === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(r));
