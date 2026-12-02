@@ -155,25 +155,6 @@
 		<!-- Video fullscreen -->
 		<video src="/video/menu.mp4" muted loop autoplay playsinline></video>
 
-		<!-- Barra lateral QR -->
-		<div class="sidebar-qr">
-			<div class="sidebar-texto">
-				<span>P</span><span>I</span><span>D</span><span>E</span>
-				<span class="espacio"></span>
-				<span>D</span><span>E</span><span>S</span><span>D</span><span>E</span>
-			</div>
-			<div class="sidebar-texto2">
-				<span>T</span><span>U</span>
-				<span class="espacio"></span>
-				<span>C</span><span>E</span><span>L</span><span>U</span><span>L</span><span>A</span><span>R</span>
-			</div>
-			<div class="sidebar-sub">Escanea y ordena en línea</div>
-			<div class="sidebar-flecha">↓</div>
-			<div class="sidebar-qr-img">
-				<img src="/img/qr-kiosco.svg" alt="Escanea para ordenar" />
-			</div>
-		</div>
-
 		<!-- Badge último turno listo -->
 		{#if ultimoListo && !llamado}
 			<div class="badge-listo">
@@ -248,73 +229,6 @@
 		height: 100%;
 		object-fit: cover;
 		display: block;
-	}
-
-	/* === SIDEBAR QR === */
-	.sidebar-qr {
-		position: absolute;
-		top: 0;
-		right: 0;
-		width: 14%;
-		height: 100%;
-		background: linear-gradient(180deg, #2d4a35 0%, #1f2d24 100%);
-		z-index: 5;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		padding: 3% 1%;
-		box-sizing: border-box;
-		border-left: 4px solid var(--c-maiz, #c5942a);
-	}
-	.sidebar-texto, .sidebar-texto2 {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 2px;
-	}
-	.sidebar-texto span, .sidebar-texto2 span {
-		font: 900 clamp(20px, 3.5vh, 48px)/1 var(--f-titulo);
-		color: var(--c-maiz, #c5942a);
-		text-transform: uppercase;
-		letter-spacing: 0.15em;
-	}
-	.sidebar-texto .espacio, .sidebar-texto2 .espacio {
-		height: 0.8vh;
-	}
-	.sidebar-sub {
-		writing-mode: vertical-rl;
-		text-orientation: mixed;
-		font: 600 clamp(10px, 1.5vh, 18px) var(--f-titulo);
-		color: rgba(255,255,255,0.7);
-		margin-top: 2vh;
-		letter-spacing: 0.05em;
-	}
-	.sidebar-flecha {
-		font-size: clamp(24px, 4vh, 56px);
-		color: var(--c-maiz, #c5942a);
-		margin-top: auto;
-		animation: flechaBounce 1.5s ease-in-out infinite;
-	}
-	@keyframes flechaBounce {
-		0%, 100% { transform: translateY(0); }
-		50% { transform: translateY(10px); }
-	}
-	.sidebar-qr-img {
-		background: #fff;
-		border-radius: 12px;
-		padding: clamp(8px, 1.5vh, 16px);
-		margin-top: 2vh;
-		margin-bottom: 1vh;
-		width: 85%;
-		aspect-ratio: 1;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-	}
-	.sidebar-qr-img img {
-		width: 100%;
-		height: 100%;
-		object-fit: contain;
 	}
 
 	/* === BADGE ÚLTIMO TURNO LISTO === */
