@@ -9,10 +9,6 @@
 	let videoEl: HTMLVideoElement;
 
 	onMount(() => {
-		// Decir nombre y turno inmediatamente
-		const nombre = pedido.cliente || '';
-		hablar(`${nombre}, tu turno es el ${pedido.turno}. Gracias.`);
-
 		if (!videoEl) return;
 		videoEl.muted = false;
 		videoEl.play().catch(() => {
@@ -20,12 +16,14 @@
 			videoEl.play().catch(() => {});
 		});
 
-		// Detener el video a los 5 segundos
+		// Detener el video a los 5 segundos y decir nombre + turno
 		const onTime = () => {
 			if (videoEl.currentTime >= 5) {
 				videoEl.pause();
 				videoEl.removeEventListener('timeupdate', onTime);
 				videoTerminado = true;
+				const nombre = pedido.cliente || '';
+				hablar(`${nombre}, tu turno es el ${pedido.turno}. Gracias.`);
 			}
 		};
 		videoEl.addEventListener('timeupdate', onTime);
