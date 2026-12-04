@@ -83,19 +83,29 @@
 	let clienteLlamado = $state<string | null>(null);
 	let ultimoListo = $state<{ turno: number; cliente: string | null } | null>(null);
 	let ultimoTimer: ReturnType<typeof setTimeout>;
-	const VIDEOS_TV = ['/video/turno-listo-tv.mp4', '/video/turno-listo-tv-2.mp4'];
-	let videoIdx = 0;
-	let videoSrc = $state(VIDEOS_TV[0]);
+	let videoEl: HTMLVideoElement;
 
 	let fin: ReturnType<typeof setTimeout>;
 	const cola = crearCola<{ turno: number; cliente: string | null }>((item) => {
 		llamado = item.turno;
 		clienteLlamado = item.cliente;
-		videoSrc = VIDEOS_TV[videoIdx++ % VIDEOS_TV.length];
 		campana();
 		clearTimeout(fin);
 		clearTimeout(ultimoTimer);
 		ultimoListo = null;
+		// Iniciar video desde segundo 3
+		if (videoEl) {
+			videoEl.currentTime = 3;
+			videoEl.play().catch(() => {});
+			const onTime = () => {
+				if (videoEl.currentTime >= 6) {
+					videoEl.pause();
+					videoEl.removeEventListener('timeupdate', onTime);
+					alTerminarVideo();
+				}
+			};
+			videoEl.addEventListener('timeupdate', onTime);
+		}
 	}, 20000);
 
 	function alTerminarVideo() {
@@ -183,10 +193,9 @@
 				<!-- Video de celebración -->
 				<!-- svelte-ignore a11y_media_has_caption -->
 				<video
-					src={videoSrc}
-					autoplay
+					bind:this={videoEl}
+					src="/video/turno-listo.mp4"
 					playsinline
-					onended={alTerminarVideo}
 					class="video-listo"
 				></video>
 				<!-- Franja central con turno y nombre -->
