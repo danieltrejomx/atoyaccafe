@@ -6,11 +6,11 @@
 	const bebida = $derived(esBebida(producto.categoria));
 
 	const PROMO_FOTOS: Record<string, [string, string]> = {
-		'Promo Chilaquiles con pollo': ['/img/dishes/chilaquiles-pollo.jpg', '/img/dishes/americano.jpg'],
-		'Promo Ensalada': ['/img/dishes/ensalada-pollo.jpg', '/img/dishes/horchata.jpg'],
-		'Promo Pastel de jamón': ['/img/dishes/chapata-jamon.jpg', '/img/dishes/horchata.jpg'],
-		'Promo Cafetera': ['/img/dishes/cafe-dia.jpg', '/img/dishes/mini-donas.jpg'],
-		'Promo Pareja': ['/img/dishes/cappuccino.jpg', '/img/dishes/pastel-zanahoria.jpg'],
+		'Promo de comida': ['/img/dishes/chilaquiles-pollo.jpg', '/img/dishes/cafe-olla.jpg'],
+		'Promo Ensalada': ['/img/dishes/ensalada-pollo.jpg', '/img/dishes/agua.png'],
+		'Promo Panini': ['/img/dishes/chapata-jamon.jpg', '/img/dishes/agua.png'],
+		'Promo Cafetera 1': ['/img/dishes/cafe-olla.jpg', '/img/dishes/mini-donas.jpg'],
+		'Promo Cafetera 2': ['/img/dishes/cappuccino.jpg', '/img/dishes/pastel-zanahoria.jpg'],
 	};
 	const promoFotos = $derived(PROMO_FOTOS[producto.nombre]);
 </script>
