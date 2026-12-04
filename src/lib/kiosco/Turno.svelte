@@ -4,11 +4,8 @@
 	import Boton from '$lib/ui/Boton.svelte';
 	import { hablar } from '$lib/turnos/anuncios';
 
-	const VIDEOS = ['/video/turno-listo.mp4', '/video/turno-listo-2.mp4'];
-
 	let { pedido, clabe, alTerminar }: { pedido: Pedido; clabe: string; alTerminar: () => void } = $props();
 	let videoTerminado = $state(false);
-	const videoSrc = VIDEOS[pedido.turno % VIDEOS.length];
 	let videoEl: HTMLVideoElement;
 
 	onMount(() => {
@@ -22,12 +19,22 @@
 			videoEl.muted = true;
 			videoEl.play().catch(() => {});
 		});
+
+		// Detener el video a los 5 segundos
+		const onTime = () => {
+			if (videoEl.currentTime >= 5) {
+				videoEl.pause();
+				videoEl.removeEventListener('timeupdate', onTime);
+				videoTerminado = true;
+			}
+		};
+		videoEl.addEventListener('timeupdate', onTime);
 	});
 </script>
 
 <div class="turno">
 	<!-- svelte-ignore a11y_media_has_caption -->
-	<video bind:this={videoEl} src={videoSrc} playsinline onended={() => (videoTerminado = true)} class="video-celebra"></video>
+	<video bind:this={videoEl} src="/video/turno-listo.mp4" playsinline onended={() => (videoTerminado = true)} class="video-celebra"></video>
 
 	<!-- Nombre y turno siempre visible encima del video -->
 	<div class="overlay-info">
