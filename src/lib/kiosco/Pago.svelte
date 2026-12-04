@@ -16,6 +16,7 @@
 	let paraLlevar = $state(false);
 	let mostrarCupon = $state(false);
 	let cupon = $state('');
+	let metodoSeleccionado = $state<PagoMetodo | null>(null);
 	const metodos: { id: PagoMetodo; nombre: string; icono: NombreIcono }[] = [
 		{ id: 'efectivo', nombre: 'Efectivo', icono: 'efectivo' },
 		{ id: 'tarjeta', nombre: 'Tarjeta', icono: 'tarjeta' }
@@ -76,7 +77,7 @@
 			{#if error}<p class="error" role="alert"><Icono nombre="alerta" tam={20} /> {error}</p>{/if}
 			<div class="metodos">
 				{#each metodos as m (m.id)}
-					<button class="metodo" disabled={ocupado} onclick={() => onpagar(m.id, cliente.trim(), paraLlevar, telefono.trim())}>
+					<button class="metodo" class:metodo-on={metodoSeleccionado === m.id} disabled={ocupado} onclick={() => (metodoSeleccionado = m.id)}>
 						<Icono nombre={m.icono} tam={36} />
 						<span>{m.nombre}</span>
 					</button>
@@ -99,10 +100,12 @@
 	</div>
 
 	<!-- Botón fijo abajo -->
-	<button class="pagar-ahora" disabled={ocupado} onclick={() => onpagar('efectivo', cliente.trim(), paraLlevar, telefono.trim())}>
-		<Icono nombre="carrito" tam={28} />
-		Pagar ahora · ${carrito.total}
-	</button>
+	{#if metodoSeleccionado}
+		<button class="pagar-ahora" disabled={ocupado} onclick={() => onpagar(metodoSeleccionado!, cliente.trim(), paraLlevar, telefono.trim())}>
+			<Icono nombre="carrito" tam={28} />
+			Comprar · ${carrito.total}
+		</button>
+	{/if}
 </div>
 
 <style>
@@ -204,6 +207,7 @@
 	.metodo { width: 140px; height: 100px; border: 0; border-radius: var(--r-lg); background: var(--c-blanco); box-shadow: var(--sh-1); color: var(--c-bosque); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-1); font: 600 var(--fs-16) var(--f-titulo); cursor: pointer; touch-action: manipulation; transition: transform var(--dur-1); }
 	.metodo:active { transform: scale(0.97); }
 	.metodo:disabled { opacity: 0.45; }
+	.metodo-on { background: var(--c-hoja-fuerte); color: #fff; box-shadow: var(--sh-2, var(--sh-1)); transform: scale(1.03); }
 
 	/* Teléfono */
 	.tel-label { display: grid; gap: var(--sp-1); font: 600 var(--fs-14) var(--f-titulo); width: 100%; max-width: 400px; text-align: center; }
