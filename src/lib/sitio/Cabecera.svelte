@@ -43,7 +43,7 @@
 	.burger { display: none; width: var(--toque); height: var(--toque); border: 0; background: none; color: inherit; cursor: pointer; align-items: center; justify-content: center; }
 	@media (max-width: 760px) {
 		.burger { display: inline-flex; }
-		nav { display: none; position: absolute; inset: 64px 0 auto 0; flex-direction: column; align-items: stretch; gap: 0; padding: var(--sp-3) var(--sp-4) var(--sp-5); background: var(--c-papel); border-bottom: 1px solid var(--c-linea); box-shadow: var(--sh-2); }
+		nav { display: none; position: fixed; top: 64px; left: 0; right: 0; flex-direction: column; align-items: stretch; gap: 0; padding: var(--sp-3) var(--sp-4) var(--sp-5); background: var(--c-papel); border-bottom: 1px solid var(--c-linea); box-shadow: var(--sh-2); z-index: var(--z-barra, 100); }
 		nav.abierto { display: flex; }
 		nav a:not(.btn) { padding: var(--sp-3) 0; min-height: var(--toque); }
 	}
