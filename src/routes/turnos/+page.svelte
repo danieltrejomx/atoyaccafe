@@ -9,7 +9,6 @@
 	let datos = $state<TurnosRespuesta>({ actual: null, proximos: [], listos: [] });
 	let llamado = $state<number | null>(null);
 	let sonidoActivo = $state(false);
-	let iniciado = $state(false);
 	let fraseActual = $state('');
 
 	// ── Datos curiosos de México y cultura general ──
@@ -210,7 +209,7 @@
 		{/if}
 
 		{#if !stream.conectado}<span class="chip">Reconectando…</span>{/if}
-		{#if !sonidoActivo}<button class="btn-sonido" onclick={() => { desbloquearAudio(); sonidoActivo = true; }}>Activar sonido</button>{/if}
+		{#if !sonidoActivo}<button class="btn-sonido" onclick={activarSonido}>Activar sonido</button>{/if}
 	</main>
 </div>
 
@@ -255,7 +254,7 @@
 		animation: badgeIn 0.4s ease-out, badgeOut 0.4s ease-in 4.6s forwards;
 	}
 	.bl-etq {
-		font: 700 14px var(--f-titulo);
+		font: 700 20px var(--f-titulo);
 		letter-spacing: 0.1em;
 		color: var(--c-menta-tv, #6ee7a0);
 		text-transform: uppercase;
@@ -395,21 +394,6 @@
 		animation: parpadeo 1.5s ease-in-out infinite alternate;
 	}
 
-	.btn-sonido {
-		position: absolute;
-		left: 24px;
-		top: 24px;
-		padding: 10px 24px;
-		border: 0;
-		border-radius: 24px;
-		background: rgba(31, 45, 36, 0.8);
-		color: #fff;
-		font: 600 18px var(--f-titulo);
-		cursor: pointer;
-		z-index: 20;
-		animation: parpadeo 1.5s ease-in-out infinite alternate;
-	}
-
 	@keyframes parpadeo { from { opacity: 1; } to { opacity: 0.4; } }
-	@media (prefers-reduced-motion: reduce) { .ov-num, .overlay-turno, .frase-flotante { animation: none; } .ov-listo { animation: none; } }
+	@media (prefers-reduced-motion: reduce) { .ft-num, .overlay-turno, .franja-turno, .lower-third { animation: none; } }
 </style>
