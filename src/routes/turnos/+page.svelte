@@ -218,13 +218,11 @@
 	:global(html, body) { margin: 0; overflow: hidden; background: #000; }
 	.ventana { position: fixed; inset: 0; overflow: hidden; cursor: none; }
 	.tv {
-		width: 100vh;
-		height: 100vw;
+		width: 100vw;
+		height: 100vh;
 		position: absolute;
-		top: 50%;
-		left: 50%;
-		transform: translate(-50%, -50%) rotate(90deg);
-		transform-origin: center center;
+		top: 0;
+		left: 0;
 		background: #000;
 		font-family: var(--f-texto);
 		color: var(--c-texto);
