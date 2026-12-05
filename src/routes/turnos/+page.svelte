@@ -85,6 +85,8 @@
 	let videoEl: HTMLVideoElement;
 
 	let fin: ReturnType<typeof setTimeout>;
+	let pendienteVideo = $state(false);
+
 	const cola = crearCola<{ turno: number; cliente: string | null }>((item) => {
 		llamado = item.turno;
 		clienteLlamado = item.cliente;
@@ -92,8 +94,13 @@
 		clearTimeout(fin);
 		clearTimeout(ultimoTimer);
 		ultimoListo = null;
-		// Iniciar video desde segundo 3
-		if (videoEl) {
+		pendienteVideo = true;
+	}, 20000);
+
+	// Iniciar video cuando el elemento se monta (después del {#if})
+	$effect(() => {
+		if (pendienteVideo && videoEl) {
+			pendienteVideo = false;
 			videoEl.currentTime = 3;
 			videoEl.play().catch(() => {});
 			const onTime = () => {
@@ -105,7 +112,7 @@
 			};
 			videoEl.addEventListener('timeupdate', onTime);
 		}
-	}, 20000);
+	});
 
 	function alTerminarVideo() {
 		const nombre = clienteLlamado ? `${clienteLlamado}, tu` : 'Tu';
