@@ -164,6 +164,14 @@
 		<!-- Video fullscreen -->
 		<video src="/video/menu.mp4" muted loop autoplay playsinline></video>
 
+		<!-- QR para pedir -->
+		{#if !llamado}
+			<div class="qr-banner">
+				<img src="/img/qr-kiosco.svg" alt="QR" class="qr-img" />
+				<span class="qr-texto">Escanea y pide desde tu celular</span>
+			</div>
+		{/if}
+
 		<!-- Badge último turno listo -->
 		{#if ultimoListo && !llamado}
 			<div class="badge-listo">
@@ -227,6 +235,28 @@
 		background: #000;
 		font-family: var(--f-texto);
 		color: var(--c-texto);
+	}
+
+	/* === QR BANNER === */
+	.qr-banner {
+		position: absolute;
+		top: 20px;
+		left: 20px;
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		padding: 12px 20px;
+		background: rgba(255, 255, 255, 0.92);
+		border-radius: 16px;
+		z-index: 3;
+		box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+	}
+	.qr-img { width: 80px; height: 80px; }
+	.qr-texto {
+		font: 600 18px var(--f-titulo);
+		color: var(--c-bosque, #1f2d24);
+		max-width: 140px;
+		line-height: 1.3;
 	}
 
 	/* === VIDEO FULLSCREEN === */
