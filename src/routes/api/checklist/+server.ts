@@ -7,23 +7,91 @@ import { getDb, schema } from '$lib/server/db';
 import { fechaNegocio } from '$lib/server/turnos';
 import type { RequestHandler } from './$types';
 
-const TAREAS_VALIDAS = [
-	'lavado_bano',
-	'lavado_azotehuela',
-	'barrida_calle',
-	'trapeado_mesas',
-	'salsa_chilaquiles',
-	'salsa_roja',
-	'lista_compras',
-	'revision_bano',
-	'revision_fachada',
-	'revision_mesas',
-	'revision_cocina',
-	'revision_salsas',
-	'revision_aderezos',
-	'revision_aguas',
-	'revision_sonido'
-];
+// ── Task definitions by block ────────────────────────────────────────────────
+
+type Bloque = 'apertura' | 'rutina' | 'cierre' | 'semanal';
+
+interface TareaInfo {
+	bloque: Bloque;
+	label: string;
+	requiereFoto?: boolean;
+}
+
+const TAREAS: Record<string, TareaInfo> = {
+	// APERTURA — 1 vez, disponible 8:00–10:00
+	apertura_barrer_frente:    { bloque: 'apertura', label: 'Barrer frente' },
+	apertura_limpiar_mesas:    { bloque: 'apertura', label: 'Limpiar mesas' },
+	apertura_poner_cortinas:   { bloque: 'apertura', label: 'Poner cortinas' },
+	apertura_candado_llaves:   { bloque: 'apertura', label: 'Dejar candado y llaves en su lugar' },
+	apertura_lavar_bano:       { bloque: 'apertura', label: 'Lavar baño' },
+	apertura_barrer_patio:     { bloque: 'apertura', label: 'Barrer patio' },
+	apertura_aguas_horchata:   { bloque: 'apertura', label: 'Preparar 3 aguas de horchata' },
+	apertura_aguas_jamaica:    { bloque: 'apertura', label: 'Preparar 3 aguas de jamaica' },
+	apertura_calentar_parrilla:{ bloque: 'apertura', label: 'Calentar parrilla paninis' },
+	apertura_apps_delivery:    { bloque: 'apertura', label: 'Activar Rappi, Uber Eats y DiDi' },
+	apertura_plantas_focos:    { bloque: 'apertura', label: 'Poner plantas y focos' },
+	apertura_musica:           { bloque: 'apertura', label: 'Poner música' },
+
+	// RUTINA — 3 rondas, disponible después de 10:00, mínimo 2h entre rondas
+	rutina_revisar_bano:       { bloque: 'rutina', label: 'Revisar baño' },
+	rutina_revisar_mesas:      { bloque: 'rutina', label: 'Revisar mesas' },
+	rutina_foto_refrigerador:  { bloque: 'rutina', label: 'Foto de refrigerador ordenado', requiereFoto: true },
+	rutina_foto_parrilla:      { bloque: 'rutina', label: 'Foto de parrilla limpia',       requiereFoto: true },
+	rutina_foto_fregadero:     { bloque: 'rutina', label: 'Foto de fregadero y mesa de trabajo', requiereFoto: true },
+
+	// CIERRE — 1 vez, disponible 17:00–19:00
+	cierre_aguas:              { bloque: 'cierre', label: 'Dejar aguas listas (horchata y jamaica)' },
+	cierre_salsa_chilaquiles:  { bloque: 'cierre', label: 'Dejar salsa chilaquiles para ~6 órdenes' },
+	cierre_lista_insumos:      { bloque: 'cierre', label: 'Hacer lista de insumos faltantes' },
+	cierre_limpieza_bano:      { bloque: 'cierre', label: 'Limpieza de baño' },
+	cierre_limpieza_mesas:     { bloque: 'cierre', label: 'Limpieza de mesas y patio' },
+	cierre_corte_caja:         { bloque: 'cierre', label: 'Hacer corte de cobrado' },
+
+	// SEMANAL — 1 vez por semana ISO, disponible a cualquier hora
+	semanal_regar_plantas:     { bloque: 'semanal', label: 'Regar plantas' },
+	semanal_limpiar_logo:      { bloque: 'semanal', label: 'Limpiar logo de la pared' }
+};
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+/** Current hour (0-23) in Mexico City time */
+function horaActualMX(): number {
+	const str = new Date().toLocaleString('en-US', { timeZone: 'America/Mexico_City' });
+	// str is like "12/4/2026, 9:30:00 AM"
+	const [, timePart, meridiem] = str.match(/,\s+(\d+:\d+:\d+)\s+(AM|PM)/) ?? [];
+	if (!timePart) return 0;
+	let [h] = timePart.split(':').map(Number);
+	if (meridiem === 'PM' && h !== 12) h += 12;
+	if (meridiem === 'AM' && h === 12) h = 0;
+	return h;
+}
+
+/** Returns the ISO week number (1-53) for a given Date */
+function isoWeek(date: Date): number {
+	const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+	d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+	const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+	return Math.ceil(((d.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7);
+}
+
+/** Returns "YYYY-Www" key for the ISO week containing today */
+function semanaActual(): string {
+	const now = new Date();
+	const year = now.getFullYear();
+	const week = isoWeek(now);
+	return `${year}-W${String(week).padStart(2, '0')}`;
+}
+
+/** Returns the date string (YYYY-MM-DD) of the Monday of the current ISO week */
+function lunesTomanaActual(): string {
+	const now = new Date();
+	const day = now.getDay() || 7; // Sunday=0 → 7
+	const monday = new Date(now);
+	monday.setDate(now.getDate() - (day - 1));
+	return monday.toISOString().slice(0, 10);
+}
+
+// ── Handlers ─────────────────────────────────────────────────────────────────
 
 const MAX_SIZE = 5 * 1024 * 1024;
 
@@ -50,29 +118,68 @@ export const POST: RequestHandler = async ({ request, locals }) =>
 		const nota = (form.get('nota') as string) || null;
 		const archivo = form.get('foto') as File | null;
 
-		if (!tarea || !TAREAS_VALIDAS.includes(tarea)) {
+		// ── Validate task ID ────────────────────────────────────────────────
+		if (!tarea || !(tarea in TAREAS)) {
 			throw new ErrorNegocio('Tarea inválida');
 		}
+		const info = TAREAS[tarea];
+
+		// ── Validate ronda ──────────────────────────────────────────────────
 		const ronda = parseInt(rondaStr, 10);
 		if (isNaN(ronda) || ronda < 1 || ronda > 3) {
 			throw new ErrorNegocio('Ronda inválida (1-3)');
 		}
 
+		const hora = horaActualMX();
+
+		// ── Block-specific time/round validation ────────────────────────────
+		if (info.bloque === 'apertura') {
+			if (hora < 8 || hora >= 10) {
+				throw new ErrorNegocio('Las tareas de apertura solo se pueden registrar entre 8:00 y 10:00');
+			}
+			if (ronda !== 1) throw new ErrorNegocio('Las tareas de apertura solo tienen 1 ronda');
+		}
+
+		if (info.bloque === 'rutina') {
+			if (hora < 10) {
+				throw new ErrorNegocio('Las tareas de rutina solo se pueden registrar después de las 10:00');
+			}
+			if (ronda < 1 || ronda > 3) {
+				throw new ErrorNegocio('Las tareas de rutina tienen 3 rondas (1-3)');
+			}
+		}
+
+		if (info.bloque === 'cierre') {
+			if (hora < 17 || hora >= 19) {
+				throw new ErrorNegocio('Las tareas de cierre solo se pueden registrar entre 17:00 y 19:00');
+			}
+			if (ronda !== 1) throw new ErrorNegocio('Las tareas de cierre solo tienen 1 ronda');
+		}
+
+		if (info.bloque === 'semanal') {
+			if (ronda !== 1) throw new ErrorNegocio('Las tareas semanales solo tienen 1 ronda');
+		}
+
+		// ── Photo upload ────────────────────────────────────────────────────
 		let fotoNombre: string | null = null;
 		if (archivo && archivo.size > 0) {
 			if (archivo.size > MAX_SIZE) throw new ErrorNegocio('La foto no puede pesar más de 5 MB');
-			const fecha = fechaNegocio();
+			const fechaFoto = fechaNegocio();
 			const ext = archivo.name.split('.').pop()?.toLowerCase() || 'jpg';
-			fotoNombre = `checklist_${fecha}_${tarea}_${ronda}_${Date.now()}.${ext}`;
+			fotoNombre = `checklist_${fechaFoto}_${tarea}_${ronda}_${Date.now()}.${ext}`;
 			const dir = './data/fotos';
 			mkdirSync(dir, { recursive: true });
 			writeFileSync(`${dir}/${fotoNombre}`, Buffer.from(await archivo.arrayBuffer()));
 		}
 
-		const fecha = fechaNegocio();
+		// ── Determine fecha for this entry ──────────────────────────────────
+		// Semanal tasks use the Monday of the current ISO week so duplicates
+		// are detected across the whole week regardless of which day it's saved.
+		const fecha = info.bloque === 'semanal' ? lunesTomanaActual() : fechaNegocio();
+
 		const db = getDb();
 
-		// Check if already completed
+		// ── Duplicate check ─────────────────────────────────────────────────
 		const existente = db
 			.select()
 			.from(schema.checklist)
@@ -87,6 +194,32 @@ export const POST: RequestHandler = async ({ request, locals }) =>
 
 		if (existente) throw new ErrorNegocio('Esta tarea ya fue completada');
 
+		// ── For rutina: enforce 2-hour gap between rounds ───────────────────
+		if (info.bloque === 'rutina' && ronda > 1) {
+			const rondaAnterior = db
+				.select()
+				.from(schema.checklist)
+				.where(
+					and(
+						eq(schema.checklist.fecha, fecha),
+						eq(schema.checklist.tarea, tarea),
+						eq(schema.checklist.ronda, ronda - 1)
+					)
+				)
+				.get();
+
+			if (!rondaAnterior) {
+				throw new ErrorNegocio(`Debes completar la ronda ${ronda - 1} antes`);
+			}
+
+			const creadoEn = new Date((rondaAnterior as { creadoEn?: string | number }).creadoEn ?? 0).getTime();
+			const dosHoras = 2 * 60 * 60 * 1000;
+			if (Date.now() - creadoEn < dosHoras) {
+				throw new ErrorNegocio('Debes esperar al menos 2 horas entre rondas de rutina');
+			}
+		}
+
+		// ── Insert ──────────────────────────────────────────────────────────
 		const [row] = db
 			.insert(schema.checklist)
 			.values({

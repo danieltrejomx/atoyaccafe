@@ -7,28 +7,44 @@
 		nombre: string;
 		rondas: number;
 		requiereFoto?: boolean;
-		esCompras?: boolean;
+		esInsumos?: boolean;
 	}
 
-	const TAREAS_1VEZ: Tarea[] = [
-		{ id: 'lavado_bano', nombre: 'Lavado de baño', rondas: 1 },
-		{ id: 'lavado_azotehuela', nombre: 'Lavado de azotehuela', rondas: 1 },
-		{ id: 'barrida_calle', nombre: 'Barrida de calle', rondas: 1 },
-		{ id: 'trapeado_mesas', nombre: 'Barrido y trapeado área de mesas', rondas: 1 },
-		{ id: 'salsa_chilaquiles', nombre: 'Salsa verde de chilaquiles hecha y refrigerada', rondas: 1, requiereFoto: true },
-		{ id: 'salsa_roja', nombre: 'Salsa roja lista', rondas: 1, requiereFoto: true },
-		{ id: 'lista_compras', nombre: 'Lista de compras del día', rondas: 1, esCompras: true }
+	const TAREAS_APERTURA: Tarea[] = [
+		{ id: 'apertura_barrer_frente', nombre: 'Barrer frente', rondas: 1 },
+		{ id: 'apertura_limpiar_mesas', nombre: 'Limpiar mesas', rondas: 1 },
+		{ id: 'apertura_poner_cortinas', nombre: 'Poner cortinas', rondas: 1 },
+		{ id: 'apertura_candado_llaves', nombre: 'Dejar candado y llaves en su lugar', rondas: 1 },
+		{ id: 'apertura_lavar_bano', nombre: 'Lavar baño', rondas: 1 },
+		{ id: 'apertura_barrer_patio', nombre: 'Barrer patio', rondas: 1 },
+		{ id: 'apertura_aguas_horchata', nombre: 'Preparar 3 aguas de horchata', rondas: 1 },
+		{ id: 'apertura_aguas_jamaica', nombre: 'Preparar 3 aguas de jamaica', rondas: 1 },
+		{ id: 'apertura_calentar_parrilla', nombre: 'Calentar parrilla paninis', rondas: 1 },
+		{ id: 'apertura_apps_delivery', nombre: 'Activar Rappi, Uber Eats y DiDi', rondas: 1 },
+		{ id: 'apertura_plantas_focos', nombre: 'Poner plantas y focos', rondas: 1 },
+		{ id: 'apertura_musica', nombre: 'Poner música', rondas: 1 }
 	];
 
-	const TAREAS_3VECES: Tarea[] = [
-		{ id: 'revision_bano', nombre: 'Revisión baño (papel, limpieza, ordenado)', rondas: 3 },
-		{ id: 'revision_fachada', nombre: 'Revisión fachada exterior', rondas: 3 },
-		{ id: 'revision_mesas', nombre: 'Revisión mesas interior', rondas: 3 },
-		{ id: 'revision_cocina', nombre: 'Revisión cocina recogida', rondas: 3 },
-		{ id: 'revision_salsas', nombre: 'Revisión salsas llenas (roja, verde)', rondas: 3 },
-		{ id: 'revision_aderezos', nombre: 'Revisión aderezos (ranch, mil islas)', rondas: 3 },
-		{ id: 'revision_aguas', nombre: 'Revisión aguas de sabor (jamaica, horchata)', rondas: 3 },
-		{ id: 'revision_sonido', nombre: 'Revisión sonido TV y monitor (que se oigan los pedidos)', rondas: 3 }
+	const TAREAS_RUTINA: Tarea[] = [
+		{ id: 'rutina_revisar_bano', nombre: 'Revisar baño', rondas: 3 },
+		{ id: 'rutina_revisar_mesas', nombre: 'Revisar mesas', rondas: 3 },
+		{ id: 'rutina_foto_refrigerador', nombre: 'Foto de refrigerador ordenado', rondas: 3, requiereFoto: true },
+		{ id: 'rutina_foto_parrilla', nombre: 'Foto de parrilla limpia', rondas: 3, requiereFoto: true },
+		{ id: 'rutina_foto_fregadero', nombre: 'Foto de fregadero y mesa de trabajo', rondas: 3, requiereFoto: true }
+	];
+
+	const TAREAS_CIERRE: Tarea[] = [
+		{ id: 'cierre_aguas', nombre: 'Dejar aguas listas (horchata y jamaica)', rondas: 1 },
+		{ id: 'cierre_salsa_chilaquiles', nombre: 'Dejar salsa chilaquiles para ~6 órdenes', rondas: 1 },
+		{ id: 'cierre_lista_insumos', nombre: 'Hacer lista de insumos faltantes', rondas: 1, esInsumos: true },
+		{ id: 'cierre_limpieza_bano', nombre: 'Limpieza de baño', rondas: 1 },
+		{ id: 'cierre_limpieza_mesas', nombre: 'Limpieza de mesas y patio', rondas: 1 },
+		{ id: 'cierre_corte_caja', nombre: 'Hacer corte de cobrado', rondas: 1 }
+	];
+
+	const TAREAS_SEMANALES: Tarea[] = [
+		{ id: 'semanal_regar_plantas', nombre: 'Regar plantas', rondas: 1 },
+		{ id: 'semanal_limpiar_logo', nombre: 'Limpiar logo de la pared', rondas: 1 }
 	];
 
 	let items = $state<ChecklistItem[]>([]);
@@ -36,9 +52,22 @@
 	let cargando = $state(true);
 	let enviando = $state<string | null>(null);
 
-	// Compras inputs
-	let comprasNormal = $state('');
-	let comprasUrgente = $state('');
+	// Insumos inputs
+	let insumosNormal = $state('');
+	let insumosUrgente = $state('');
+
+	// Reactive hour that updates every minute
+	function horaActual(): number {
+		return new Date().toLocaleTimeString('en-US', { timeZone: 'America/Mexico_City', hour12: false, hour: '2-digit' }).split(':').map(Number)[0];
+	}
+
+	let horaAhora = $state(horaActual());
+
+	let intervaloHora: ReturnType<typeof setInterval>;
+
+	const enVentanaApertura = $derived(horaAhora >= 8 && horaAhora < 10);
+	const enVentanaRutina = $derived(horaAhora >= 10);
+	const enVentanaCierre = $derived(horaAhora >= 17 && horaAhora < 19);
 
 	function completado(tareaId: string, ronda: number): ChecklistItem | undefined {
 		return items.find((i) => i.tarea === tareaId && i.ronda === ronda);
@@ -87,15 +116,15 @@
 		input.click();
 	}
 
-	function marcarCompras() {
+	function marcarInsumos() {
 		const partes: string[] = [];
-		if (comprasNormal.trim()) partes.push(`Normal: ${comprasNormal.trim()}`);
-		if (comprasUrgente.trim()) partes.push(`Urgente: ${comprasUrgente.trim()}`);
+		if (insumosNormal.trim()) partes.push(`Normal: ${insumosNormal.trim()}`);
+		if (insumosUrgente.trim()) partes.push(`Urgente: ${insumosUrgente.trim()}`);
 		if (partes.length === 0) {
-			error = 'Escribe al menos un artículo en la lista de compras';
+			error = 'Escribe al menos un insumo faltante';
 			return;
 		}
-		marcar('lista_compras', 1, undefined, partes.join(' | '));
+		marcar('cierre_lista_insumos', 1, undefined, partes.join(' | '));
 	}
 
 	function subirFotoTarea(tareaId: string, ronda: number, e: Event) {
@@ -106,7 +135,13 @@
 		input.value = '';
 	}
 
-	onMount(cargar);
+	onMount(() => {
+		cargar();
+		intervaloHora = setInterval(() => {
+			horaAhora = horaActual();
+		}, 60000);
+		return () => clearInterval(intervaloHora);
+	});
 </script>
 
 <svelte:head><title>Tareas | Atoyac Café</title></svelte:head>
@@ -118,11 +153,14 @@
 	{#if cargando}
 		<p>Cargando...</p>
 	{:else}
-		<!-- TAREAS 1 VEZ AL DÍA -->
+		<!-- APERTURA -->
 		<div class="panel">
-			<h2>Tareas 1 vez al día</h2>
-			<ul class="lista-tareas">
-				{#each TAREAS_1VEZ as t (t.id)}
+			<div class="seccion-header apertura">
+				<h2>Apertura</h2>
+				<span class="ventana-nota">Disponible de 8:00 a 10:00</span>
+			</div>
+			<ul class="lista-tareas" class:bloqueada={!enVentanaApertura}>
+				{#each TAREAS_APERTURA as t (t.id)}
 					{@const hecho = completado(t.id, 1)}
 					<li class="tarea-item" class:hecho>
 						<div class="tarea-info">
@@ -142,51 +180,22 @@
 									<small class="nota-text">{hecho.nota}</small>
 								{/if}
 							</div>
-						{:else if t.esCompras}
-							<div class="compras-form">
-								<div class="compras-row">
-									<label>
-										<span class="etiqueta">Normal</span>
-										<input type="text" bind:value={comprasNormal} placeholder="Ej: Tomates, Cebolla..." />
-									</label>
-									<label>
-										<span class="etiqueta">Urgente</span>
-										<input type="text" bind:value={comprasUrgente} placeholder="Ej: Aguacate..." />
-									</label>
-								</div>
-								<button
-									class="btn chico"
-									disabled={enviando === `${t.id}_1`}
-									onclick={marcarCompras}
-								>
-									Guardar lista
-								</button>
-							</div>
 						{:else}
 							<div class="tarea-acciones">
-								{#if t.requiereFoto}
-									<button
-										class="btn chico"
-										disabled={enviando === `${t.id}_1`}
-										onclick={() => marcarConFoto(t.id, 1)}
-									>
-										&#128247; Completar con foto
-									</button>
-								{:else}
-									<button
-										class="btn chico"
-										disabled={enviando === `${t.id}_1`}
-										onclick={() => marcar(t.id, 1)}
-									>
-										Completar
-									</button>
-								{/if}
-								<label class="btn chico sec foto-btn">
+								<button
+									class="btn chico"
+									disabled={!enVentanaApertura || enviando === `${t.id}_1`}
+									onclick={() => marcar(t.id, 1)}
+								>
+									Completar
+								</button>
+								<label class="btn chico sec foto-btn" class:disabled-label={!enVentanaApertura}>
 									&#128247;
 									<input
 										type="file"
 										accept="image/*"
 										capture="environment"
+										disabled={!enVentanaApertura}
 										onchange={(e) => subirFotoTarea(t.id, 1, e)}
 										hidden
 									/>
@@ -198,11 +207,14 @@
 			</ul>
 		</div>
 
-		<!-- REVISIONES 3 VECES AL DÍA -->
+		<!-- RUTINA -->
 		<div class="panel">
-			<h2>Revisiones 3 veces al día</h2>
-			<ul class="lista-tareas">
-				{#each TAREAS_3VECES as t (t.id)}
+			<div class="seccion-header rutina">
+				<h2>Rutina</h2>
+				<span class="ventana-nota">Disponible después de las 10:00</span>
+			</div>
+			<ul class="lista-tareas" class:bloqueada={!enVentanaRutina}>
+				{#each TAREAS_RUTINA as t (t.id)}
 					<li class="tarea-item tarea-3x">
 						<div class="tarea-info">
 							<span class="tarea-nombre">{t.nombre}</span>
@@ -220,23 +232,34 @@
 									</div>
 								{:else}
 									<div class="ronda-pendiente">
-										<button
-											class="ronda-circulo pendiente"
-											disabled={enviando === `${t.id}_${r}`}
-											onclick={() => marcar(t.id, r)}
-										>
-											{r}
-										</button>
-										<label class="foto-mini-btn">
-											&#128247;
-											<input
-												type="file"
-												accept="image/*"
-												capture="environment"
-												onchange={(e) => subirFotoTarea(t.id, r, e)}
-												hidden
-											/>
-										</label>
+										{#if t.requiereFoto}
+											<button
+												class="ronda-circulo pendiente"
+												disabled={!enVentanaRutina || enviando === `${t.id}_${r}`}
+												onclick={() => marcarConFoto(t.id, r)}
+											>
+												{r}
+											</button>
+										{:else}
+											<button
+												class="ronda-circulo pendiente"
+												disabled={!enVentanaRutina || enviando === `${t.id}_${r}`}
+												onclick={() => marcar(t.id, r)}
+											>
+												{r}
+											</button>
+											<label class="foto-mini-btn" class:disabled-label={!enVentanaRutina}>
+												&#128247;
+												<input
+													type="file"
+													accept="image/*"
+													capture="environment"
+													disabled={!enVentanaRutina}
+													onchange={(e) => subirFotoTarea(t.id, r, e)}
+													hidden
+												/>
+											</label>
+										{/if}
 									</div>
 								{/if}
 							{/each}
@@ -245,13 +268,177 @@
 				{/each}
 			</ul>
 		</div>
+
+		<!-- CIERRE -->
+		<div class="panel">
+			<div class="seccion-header cierre">
+				<h2>Cierre</h2>
+				<span class="ventana-nota">Disponible de 17:00 a 19:00</span>
+			</div>
+			<ul class="lista-tareas" class:bloqueada={!enVentanaCierre}>
+				{#each TAREAS_CIERRE as t (t.id)}
+					{@const hecho = completado(t.id, 1)}
+					<li class="tarea-item" class:hecho>
+						<div class="tarea-info">
+							{#if hecho}
+								<span class="check">&#10003;</span>
+							{/if}
+							<span class="tarea-nombre" class:tachado={!!hecho}>{t.nombre}</span>
+						</div>
+
+						{#if hecho}
+							<div class="tarea-meta">
+								<small class="hora-done">{hora(hecho.completadoEn)}</small>
+								{#if hecho.foto}
+									<a href="/api/avisos/fotos/{hecho.foto}" target="_blank" class="foto-link">Ver foto</a>
+								{/if}
+								{#if hecho.nota}
+									<small class="nota-text">{hecho.nota}</small>
+								{/if}
+							</div>
+						{:else if t.esInsumos}
+							<div class="compras-form">
+								<div class="compras-row">
+									<label>
+										<span class="etiqueta">Normal</span>
+										<input type="text" bind:value={insumosNormal} placeholder="Ej: Aguacate, Tomate..." disabled={!enVentanaCierre} />
+									</label>
+									<label>
+										<span class="etiqueta">Urgente</span>
+										<input type="text" bind:value={insumosUrgente} placeholder="Ej: Crema..." disabled={!enVentanaCierre} />
+									</label>
+								</div>
+								<button
+									class="btn chico"
+									disabled={!enVentanaCierre || enviando === `${t.id}_1`}
+									onclick={marcarInsumos}
+								>
+									Guardar lista
+								</button>
+							</div>
+						{:else}
+							<div class="tarea-acciones">
+								<button
+									class="btn chico"
+									disabled={!enVentanaCierre || enviando === `${t.id}_1`}
+									onclick={() => marcar(t.id, 1)}
+								>
+									Completar
+								</button>
+								<label class="btn chico sec foto-btn" class:disabled-label={!enVentanaCierre}>
+									&#128247;
+									<input
+										type="file"
+										accept="image/*"
+										capture="environment"
+										disabled={!enVentanaCierre}
+										onchange={(e) => subirFotoTarea(t.id, 1, e)}
+										hidden
+									/>
+								</label>
+							</div>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		</div>
+
+		<!-- SEMANALES -->
+		<div class="panel">
+			<div class="seccion-header semanales">
+				<h2>Semanales</h2>
+				<span class="ventana-nota">1 vez por semana</span>
+			</div>
+			<ul class="lista-tareas">
+				{#each TAREAS_SEMANALES as t (t.id)}
+					{@const hecho = completado(t.id, 1)}
+					<li class="tarea-item" class:hecho>
+						<div class="tarea-info">
+							{#if hecho}
+								<span class="check">&#10003;</span>
+							{/if}
+							<span class="tarea-nombre" class:tachado={!!hecho}>{t.nombre}</span>
+						</div>
+
+						{#if hecho}
+							<div class="tarea-meta">
+								<small class="hora-done">{hora(hecho.completadoEn)}</small>
+								{#if hecho.foto}
+									<a href="/api/avisos/fotos/{hecho.foto}" target="_blank" class="foto-link">Ver foto</a>
+								{/if}
+							</div>
+						{:else}
+							<div class="tarea-acciones">
+								<button
+									class="btn chico"
+									disabled={enviando === `${t.id}_1`}
+									onclick={() => marcar(t.id, 1)}
+								>
+									Completar
+								</button>
+								<label class="btn chico sec foto-btn">
+									&#128247;
+									<input
+										type="file"
+										accept="image/*"
+										capture="environment"
+										onchange={(e) => subirFotoTarea(t.id, 1, e)}
+										hidden
+									/>
+								</label>
+							</div>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		</div>
 	{/if}
 </div>
 
 <style>
-	h2 {
+	/* Section headers */
+	.seccion-header {
+		display: flex;
+		align-items: baseline;
+		gap: var(--sp-3);
 		margin-bottom: var(--sp-3);
+		padding: var(--sp-2) var(--sp-3);
+		border-radius: var(--r-md);
 	}
+	.seccion-header h2 {
+		margin: 0;
+		color: #fff;
+		font-size: var(--fs-18);
+	}
+	.seccion-header.apertura {
+		background: #2e7d32;
+	}
+	.seccion-header.rutina {
+		background: #1565c0;
+	}
+	.seccion-header.cierre {
+		background: #e65100;
+	}
+	.seccion-header.semanales {
+		background: #6a1b9a;
+	}
+	.ventana-nota {
+		color: rgba(255, 255, 255, 0.85);
+		font-size: var(--fs-13, 13px);
+		font-weight: 500;
+	}
+
+	/* Blocked/greyed sections */
+	.bloqueada {
+		opacity: 0.45;
+		pointer-events: none;
+	}
+	.disabled-label {
+		opacity: 0.4;
+		pointer-events: none;
+		cursor: not-allowed;
+	}
+
 	.lista-tareas {
 		list-style: none;
 		margin: 0;
@@ -327,7 +514,7 @@
 		padding: 0 var(--sp-2);
 	}
 
-	/* Compras form */
+	/* Insumos form */
 	.compras-form {
 		display: flex;
 		flex-direction: column;
