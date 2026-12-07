@@ -65,9 +65,10 @@ export async function consultarCobro(ordenId: string): Promise<CobroMP> {
 		return { ordenId, estado, pedidoId: m.pedidoId };
 	}
 	const data = await mp(`${BASE}/payment-intents/${encodeURIComponent(ordenId)}`);
+	const rawState = String(data.state || data.status || '').toLowerCase();
 	return {
 		ordenId: String(data.id),
-		estado: estadoDe(String(data.state || data.status || '')),
+		estado: estadoDe(rawState),
 		pedidoId: Number((data.additional_info as Record<string, unknown>)?.external_reference || 0)
 	};
 }
@@ -79,5 +80,15 @@ export async function cancelarCobro(ordenId: string): Promise<void> {
 		if (m) m.cancelada = true;
 		return;
 	}
-	await mp(`${BASE}/devices/${env.mpTerminal}/payment-intents/${encodeURIComponent(ordenId)}`, { method: 'DELETE' });
+	const r = await fetch(`${BASE}/devices/${env.mpTerminal}/payment-intents/${encodeURIComponent(ordenId)}`, {
+		method: 'DELETE',
+		headers: { Authorization: `Bearer ${env.mpToken}` },
+		signal: AbortSignal.timeout(15_000)
+	});
+	// 404 = ya no existe, 409 = ON_TERMINAL (se cancela solo) — ambos son OK
+	if (!r.ok && r.status !== 404 && r.status !== 409) {
+		const data = await r.json().catch(() => ({})) as Record<string, unknown>;
+		const msg = typeof data.message === 'string' ? data.message : 'No se pudo cancelar el cobro.';
+		throw new ErrorNegocio(msg, 502);
+	}
 }
