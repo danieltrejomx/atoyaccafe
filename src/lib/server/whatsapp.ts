@@ -2,6 +2,32 @@
 import { env } from './env';
 import type { Pedido } from '../types';
 
+const SALUDOS = [
+	'¡Hola! Aquí está tu recibo de Atoyac Café ☕',
+	'¡Gracias por tu compra en Atoyac! Aquí va tu ticket 🧾',
+	'Tu pedido en Atoyac Café quedó registrado ✅',
+	'¡Listo! Te compartimos tu recibo de Atoyac ☕',
+	'Aquí tienes el detalle de tu pedido en Atoyac 🙌',
+	'¡Gracias por visitarnos! Tu recibo de Atoyac Café 📋',
+	'Tu compra en Atoyac quedó lista, aquí el detalle ✨',
+	'¡Buen provecho! Este es tu recibo de Atoyac ☕',
+];
+
+const DESPEDIDAS = [
+	'Te avisamos en la pantalla cuando esté listo. 🙌',
+	'Estamos preparando tu pedido, estate atento a la pantalla 📺',
+	'En un momento te llamamos por la pantalla ✨',
+	'Tu pedido está en camino, revisa la pantalla de turnos 👀',
+	'Preparando tu pedido con cariño, te avisamos en pantalla 💚',
+	'¡Ya casi! Pendiente de la pantalla para recoger 🔔',
+	'Estamos en ello, te llamamos por la pantalla cuando esté ☕',
+	'Gracias por tu paciencia, te avisamos en la pantalla 🙏',
+];
+
+function pick(arr: string[]): string {
+	return arr[Math.floor(Math.random() * arr.length)];
+}
+
 export function textoTicket(p: Pedido): string {
 	const folio = `ATC-${p.fecha.replace(/-/g, '')}-${String(p.id).padStart(4, '0')}`;
 	const lineas = p.items.map((i) => {
@@ -11,17 +37,17 @@ export function textoTicket(p: Pedido): string {
 	const pago =
 		p.pagoEstado === 'pagado' ? 'Pagado' : p.pagoMetodo === 'transferencia' ? 'Pendiente: pasa a caja con tu comprobante' : 'Pendiente: pasa a caja';
 	return [
-		'☕ *Atoyac Café*',
-		`Folio: *${folio}*`,
+		pick(SALUDOS),
 		'',
-		`Tu turno es el *${p.turno}*`,
+		`Folio: *${folio}*`,
+		`Turno: *${p.turno}*`,
 		'',
 		...lineas,
 		'',
 		`*Total: $${p.total} MXN*`,
 		pago,
 		'',
-		'Te avisamos en la pantalla cuando esté listo. 🙌'
+		pick(DESPEDIDAS)
 	].join('\n');
 }
 
