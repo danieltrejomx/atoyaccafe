@@ -1,26 +1,23 @@
-// Cobro con terminal Mercado Pago Point (API /v1/orders). Credenciales solo de env (MP_TOKEN, MP_TERMINAL).
+// Cobro con terminal Mercado Pago Point (API payment-intents). Credenciales solo de env (MP_TOKEN, MP_TERMINAL).
 // Sin credenciales y fuera de producción responde en modo simulado: nunca toca la API real.
 import { randomUUID } from 'node:crypto';
 import { env } from './env';
 import { ErrorNegocio } from './http';
 
 export interface CobroMP {
-	/** id de la orden en Mercado Pago */
 	ordenId: string;
 	estado: 'pendiente' | 'aprobado' | 'rechazado' | 'cancelado';
-	/** external_reference de la orden: el id del pedido */
 	pedidoId: number;
 }
 
-const API = 'https://api.mercadopago.com/v1/orders';
+const BASE = 'https://api.mercadopago.com/point/integration-api';
 const simulado = () => !env.mpToken || !env.mpTerminal;
-/** Simulado: ordenId -> { pedidoId, creada, cancelada }. Se aprueba a los 4 s. */
 const mock = new Map<string, { pedidoId: number; t: number; cancelada?: boolean }>();
 
 function estadoDe(status: string): CobroMP['estado'] {
-	if (status === 'processed' || status === 'closed') return 'aprobado';
-	if (status === 'canceled' || status === 'expired') return 'cancelado';
-	if (status === 'failed') return 'rechazado';
+	if (status === 'finished' || status === 'confirmed') return 'aprobado';
+	if (status === 'canceled' || status === 'expired' || status === 'abandoned') return 'cancelado';
+	if (status === 'error') return 'rechazado';
 	return 'pendiente';
 }
 
@@ -30,21 +27,16 @@ async function mp(url: string, init: RequestInit = {}) {
 		headers: { Authorization: `Bearer ${env.mpToken}`, 'Content-Type': 'application/json', ...init.headers },
 		signal: AbortSignal.timeout(15_000)
 	});
-	const data = await r.json().catch(() => ({}));
+	const data = await r.json().catch(() => ({})) as Record<string, unknown>;
 	if (!r.ok) {
 		console.error('Mercado Pago', r.status, JSON.stringify(data).slice(0, 300));
-		throw new ErrorNegocio('No se pudo contactar la terminal. Intenta de nuevo.', 502);
+		const msg = typeof data.message === 'string' ? data.message : 'No se pudo contactar la terminal. Intenta de nuevo.';
+		throw new ErrorNegocio(msg, 502);
 	}
-	return data as { id: string; status: string; external_reference?: string };
+	return data;
 }
 
-const aCobro = (d: { id: string; status: string; external_reference?: string }): CobroMP => ({
-	ordenId: d.id,
-	estado: estadoDe(d.status),
-	pedidoId: Number(d.external_reference)
-});
-
-/** Envía el monto (pesos) a la terminal Point; la referencia externa es el id del pedido. */
+/** Envía el monto (pesos enteros) a la terminal Point. */
 export async function iniciarCobro(pedidoId: number, monto: number): Promise<CobroMP> {
 	if (simulado()) {
 		if (env.prod) throw new ErrorNegocio('La terminal de tarjeta no está configurada', 503);
@@ -52,21 +44,19 @@ export async function iniciarCobro(pedidoId: number, monto: number): Promise<Cob
 		mock.set(ordenId, { pedidoId, t: Date.now() });
 		return { ordenId, estado: 'pendiente', pedidoId };
 	}
-	return aCobro(
-		await mp(API, {
-			method: 'POST',
-			headers: { 'X-Idempotency-Key': `atoyac_${randomUUID()}` },
-			body: JSON.stringify({
-				type: 'point',
-				external_reference: String(pedidoId),
-				transactions: { payments: [{ amount: monto.toFixed(2) }] },
-				config: { point: { terminal_id: env.mpTerminal } }
-			})
+	// Point API espera centavos (amount en centavos, ej: $100 = 10000)
+	const data = await mp(`${BASE}/devices/${env.mpTerminal}/payment-intents`, {
+		method: 'POST',
+		headers: { 'X-Idempotency-Key': `atoyac_${randomUUID()}` },
+		body: JSON.stringify({
+			amount: monto * 100,
+			additional_info: { external_reference: String(pedidoId) }
 		})
-	);
+	});
+	return { ordenId: String(data.id), estado: 'pendiente', pedidoId };
 }
 
-/** Consulta el estado de una orden ya iniciada. */
+/** Consulta el estado de un payment intent. */
 export async function consultarCobro(ordenId: string): Promise<CobroMP> {
 	if (simulado()) {
 		const m = mock.get(ordenId);
@@ -74,15 +64,20 @@ export async function consultarCobro(ordenId: string): Promise<CobroMP> {
 		const estado = m.cancelada ? 'cancelado' : Date.now() - m.t > 4000 ? 'aprobado' : 'pendiente';
 		return { ordenId, estado, pedidoId: m.pedidoId };
 	}
-	return aCobro(await mp(`${API}/${encodeURIComponent(ordenId)}`));
+	const data = await mp(`${BASE}/payment-intents/${encodeURIComponent(ordenId)}`);
+	return {
+		ordenId: String(data.id),
+		estado: estadoDe(String(data.state || data.status || '')),
+		pedidoId: Number((data.additional_info as Record<string, unknown>)?.external_reference || 0)
+	};
 }
 
-/** Cancela la orden en la terminal (el cliente se arrepintió). */
+/** Cancela el payment intent en la terminal. */
 export async function cancelarCobro(ordenId: string): Promise<void> {
 	if (simulado()) {
 		const m = mock.get(ordenId);
 		if (m) m.cancelada = true;
 		return;
 	}
-	await mp(`${API}/${encodeURIComponent(ordenId)}/cancel`, { method: 'POST' });
+	await mp(`${BASE}/devices/${env.mpTerminal}/payment-intents/${encodeURIComponent(ordenId)}`, { method: 'DELETE' });
 }
