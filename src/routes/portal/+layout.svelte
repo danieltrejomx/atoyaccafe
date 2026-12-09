@@ -21,6 +21,26 @@
 	let errorTurno = $state('');
 	let cerrando = $state(false);
 	let enviando = $state(false);
+	interface ResumenTurno { efectivo: number; tarjeta: number; propinas: number; pedidos: { nombre: string; total: number; propina: number; metodo: string }[]; totalPedidos: number }
+	let resumenTurno = $state<ResumenTurno | null>(null);
+
+	async function cargarResumenTurno() {
+		resumenTurno = null;
+		try {
+			const [movs, pedidos] = await Promise.all([api.movimientosCaja(), api.pedidos({ estado: undefined as any })]);
+			const efectivo = movs.filter(m => m.tipo === 'venta_efectivo').reduce((s, m) => s + m.monto, 0);
+			const tarjeta = movs.filter(m => m.tipo === 'venta_tarjeta').reduce((s, m) => s + m.monto, 0);
+			const hoy = pedidos.filter(p => p.pagoEstado === 'pagado' && p.estado !== 'cancelado');
+			const propinas = hoy.reduce((s, p) => s + (p.propina ?? 0), 0);
+			const lista = hoy.map(p => ({
+				nombre: p.cliente || `Pedido #${p.turno}`,
+				total: p.total,
+				propina: p.propina ?? 0,
+				metodo: p.pagoMetodo ?? 'efectivo'
+			}));
+			resumenTurno = { efectivo, tarjeta, propinas, pedidos: lista, totalPedidos: hoy.reduce((s, p) => s + p.total, 0) };
+		} catch {}
+	}
 
 	const esCajaOAdmin = $derived(data.usuario?.rol === 'admin' || data.usuario?.rol === 'caja');
 	const turnoAjeno = $derived(turno && data.usuario && turno.usuarioId !== data.usuario.id);
@@ -102,7 +122,7 @@
 			{/if}
 			<span class="yo">{data.usuario.nombre}</span>
 			{#if esCajaOAdmin && turno}
-				<button class="btn quieto chico cerrar-btn desktop-only" onclick={() => (cerrando = true)}>
+				<button class="btn quieto chico cerrar-btn desktop-only" onclick={() => { cerrando = true; cargarResumenTurno(); }}>
 					<Icono nombre="salir" /> Cerrar turno
 				</button>
 			{:else}
@@ -138,7 +158,7 @@
 				<div class="menu-lateral-footer">
 					<span class="menu-usuario">{data.usuario.nombre}</span>
 					{#if esCajaOAdmin && turno}
-						<button class="btn sec" onclick={() => { cerrarMenu(); cerrando = true; }}>
+						<button class="btn sec" onclick={() => { cerrarMenu(); cerrando = true; cargarResumenTurno(); }}>
 							<Icono nombre="salir" /> Cerrar turno
 						</button>
 					{:else}
@@ -194,6 +214,27 @@
 		<div class="modal turno-card" role="dialog" aria-modal="true" aria-label="Cerrar turno">
 			<h2>Cerrar turno</h2>
 			<p class="suave">Turno de {turno?.nombre}. Caja inicial: {pesos(turno?.cajaInicial ?? 0)}</p>
+			{#if resumenTurno}
+				<div class="resumen-turno">
+					<div class="rt-fila"><span>Ventas efectivo</span><strong>{pesos(resumenTurno.efectivo)}</strong></div>
+					<div class="rt-fila"><span>Ventas tarjeta</span><strong>{pesos(resumenTurno.tarjeta)}</strong></div>
+					<div class="rt-fila rt-total"><span>Total ventas</span><strong>{pesos(resumenTurno.efectivo + resumenTurno.tarjeta)}</strong></div>
+					{#if resumenTurno.propinas > 0}
+						<div class="rt-fila rt-propina"><span>💰 Propinas del turno</span><strong>{pesos(resumenTurno.propinas)}</strong></div>
+						<p class="suave" style="margin:0;font-size:12px">Restar propinas de la caja como salida</p>
+					{/if}
+					{#if resumenTurno.pedidos.length > 0}
+						<div class="rt-pedidos">
+							{#each resumenTurno.pedidos as p}
+								<div class="rt-pedido">
+									<span>{p.nombre} ({p.metodo})</span>
+									<span>{pesos(p.total)}{p.propina ? ` +${pesos(p.propina)} prop` : ''}</span>
+								</div>
+							{/each}
+						</div>
+					{/if}
+				</div>
+			{/if}
 			<label class="campo">Caja de cierre ($)
 				<input type="number" bind:value={cajaCierre} placeholder="0" min="0" autofocus
 					onkeydown={(e) => e.key === 'Enter' && cerrarTurnoYSalir()} />
@@ -303,4 +344,10 @@
 	.campo input { font: inherit; font-weight: 400; font-size: var(--fs-20); min-height: var(--toque); padding: 10px 14px; border: 1.5px solid var(--c-linea-fuerte); border-radius: var(--r-md); background: var(--c-papel); color: inherit; text-align: center; }
 	.error { color: var(--c-cancelado); font-weight: 600; font-size: var(--fs-14); }
 	.turno-btns { display: grid; gap: var(--sp-2); }
+	.resumen-turno { background: var(--c-arena); border-radius: var(--r-md); padding: var(--sp-3); display: grid; gap: var(--sp-2); font-size: var(--fs-14); }
+	.rt-fila { display: flex; justify-content: space-between; }
+	.rt-total { border-top: 1.5px solid var(--c-linea-fuerte); padding-top: var(--sp-2); font-size: var(--fs-16); }
+	.rt-propina { color: var(--c-hoja-fuerte); }
+	.rt-pedidos { max-height: 150px; overflow-y: auto; font-size: var(--fs-12); padding: var(--sp-2); background: var(--c-blanco); border-radius: var(--r-sm); margin-top: var(--sp-1); }
+	.rt-pedido { display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid var(--c-linea); }
 </style>
