@@ -1,9 +1,9 @@
-import { like, and, gte, lte } from 'drizzle-orm';
+import { and, gte, lte, like } from 'drizzle-orm';
 import { getDb, schema } from '$lib/server/db';
 import { env } from '$lib/server/env';
 import type { PageServerLoad } from './$types';
 
-const { pedidos, pedidoItems } = schema;
+const { pedidos, pedidoItems, usuarios, turnosCaja, asistencia, checklist } = schema;
 
 export interface PedidoCupon {
 	id: number;
@@ -12,58 +12,323 @@ export interface PedidoCupon {
 	items: { nombre: string; cantidad: number }[];
 }
 
-export const load: PageServerLoad = () => {
+export interface ResumenVentas {
+	fecha: string;
+	totalVentas: number;
+	numPedidos: number;
+	ticketPromedio: number;
+	efectivo: number;
+	tarjeta: number;
+	transferencia: number;
+	otrosMetodo: number;
+}
+
+export interface DesempenoEmpleado {
+	usuarioId: number;
+	nombre: string;
+	numPedidos: number;
+	totalVentas: number;
+	checklistCompletadas: number;
+	checklistTotal: number;
+	porcentajeChecklist: number;
+}
+
+export interface HorasPico {
+	hora: number;
+	numPedidos: number;
+}
+
+export interface HorasEmpleado {
+	usuarioId: number;
+	nombre: string;
+	horasSemana: number;
+	horasMes: number;
+	turnosSemana: number;
+	turnosMes: number;
+}
+
+function fechaActual(tz: string) {
+	return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(Date.now());
+}
+
+function semanaActual(tz: string) {
+	const hoy = new Date(new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(Date.now()));
+	const dia = hoy.getDay(); // 0=dom,1=lun,...6=sab
+	const lunes = new Date(hoy);
+	lunes.setDate(hoy.getDate() - ((dia + 6) % 7)); // retroceder al lunes
+	const domingo = new Date(lunes);
+	domingo.setDate(lunes.getDate() + 6);
+	const fmt = (d: Date) => d.toISOString().slice(0, 10);
+	return { inicio: fmt(lunes), fin: fmt(domingo) };
+}
+
+function mesActualRango(tz: string) {
+	const mes = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit' }).format(Date.now()).slice(0, 7);
+	return { inicio: `${mes}-01`, fin: `${mes}-31` };
+}
+
+export const load: PageServerLoad = ({ url }) => {
 	const db = getDb();
+	const tz = env.tz;
 
-	// Mes actual en la zona horaria del negocio, formato YYYY-MM
-	const mesActual = new Intl.DateTimeFormat('en-CA', {
-		timeZone: env.tz,
-		year: 'numeric',
-		month: '2-digit'
-	})
-		.format(Date.now())
-		.slice(0, 7); // "YYYY-MM"
+	// Rango de fechas para el resumen de ventas (parámetros URL o hoy)
+	const hoy = fechaActual(tz);
+	const fechaInicio = url.searchParams.get('desde') ?? hoy;
+	const fechaFin = url.searchParams.get('hasta') ?? hoy;
 
-	const inicio = `${mesActual}-01`;
-	const fin = `${mesActual}-31`; // SQLite compara texto; hasta el 31 cubre todos los meses
-
-	const filas = db
-		.select()
+	// ── Resumen de ventas por día en el rango ──────────────────────────────
+	const pedidosRango = db
+		.select({
+			fecha: pedidos.fecha,
+			pagoMetodo: pedidos.pagoMetodo,
+			pagoEstado: pedidos.pagoEstado,
+			estado: pedidos.estado,
+			total: pedidos.total,
+			creadoEn: pedidos.creadoEn
+		})
 		.from(pedidos)
-		.where(
-			and(
-				gte(pedidos.fecha, inicio),
-				lte(pedidos.fecha, fin),
-				like(pedidos.notas, '%Cupón dueño:%')
-			)
-		)
+		.where(and(gte(pedidos.fecha, fechaInicio), lte(pedidos.fecha, fechaFin)))
 		.all();
 
-	if (!filas.length) return { pedidosCupon: [] as PedidoCupon[] };
+	// Agrupar por fecha
+	const porFecha = new Map<string, ResumenVentas>();
+	for (const p of pedidosRango) {
+		if (p.pagoEstado !== 'pagado' || p.estado === 'cancelado') continue;
+		const r = porFecha.get(p.fecha) ?? {
+			fecha: p.fecha,
+			totalVentas: 0,
+			numPedidos: 0,
+			ticketPromedio: 0,
+			efectivo: 0,
+			tarjeta: 0,
+			transferencia: 0,
+			otrosMetodo: 0
+		};
+		r.totalVentas += p.total;
+		r.numPedidos += 1;
+		if (p.pagoMetodo === 'efectivo') r.efectivo += p.total;
+		else if (p.pagoMetodo === 'tarjeta') r.tarjeta += p.total;
+		else if (p.pagoMetodo === 'transferencia') r.transferencia += p.total;
+		else r.otrosMetodo += p.total;
+		porFecha.set(p.fecha, r);
+	}
+	const resumenVentas: ResumenVentas[] = [...porFecha.values()].map((r) => ({
+		...r,
+		ticketPromedio: r.numPedidos > 0 ? Math.round(r.totalVentas / r.numPedidos) : 0
+	}));
+	resumenVentas.sort((a, b) => (a.fecha < b.fecha ? -1 : 1));
 
-	const ids = filas.map((f) => f.id);
-	const todasLineas = db
-		.select({
-			pedidoId: pedidoItems.pedidoId,
-			nombre: pedidoItems.nombre,
-			cantidad: pedidoItems.cantidad
-		})
-		.from(pedidoItems)
-		.all()
-		.filter((i) => ids.includes(i.pedidoId));
+	// Totales del rango
+	const totalesRango = {
+		totalVentas: resumenVentas.reduce((s, r) => s + r.totalVentas, 0),
+		numPedidos: resumenVentas.reduce((s, r) => s + r.numPedidos, 0),
+		efectivo: resumenVentas.reduce((s, r) => s + r.efectivo, 0),
+		tarjeta: resumenVentas.reduce((s, r) => s + r.tarjeta, 0),
+		transferencia: resumenVentas.reduce((s, r) => s + r.transferencia, 0)
+	};
 
-	const pedidosCupon: PedidoCupon[] = filas.map((p) => {
-		// Extraer el nombre del dueño de las notas, ej: "Cupón dueño: aldo"
-		const match = (p.notas ?? '').match(/Cupón dueño:\s*(\w+)/i);
-		const dueno = match ? match[1].toLowerCase() : 'desconocido';
-		const items = todasLineas
-			.filter((i) => i.pedidoId === p.id)
-			.map((i) => ({ nombre: i.nombre, cantidad: i.cantidad }));
-		return { id: p.id, fecha: p.fecha, dueno, items };
-	});
+	// ── Desempeño de empleados (rango seleccionado) ────────────────────────
+	const todosUsuarios = db.select({ id: usuarios.id, nombre: usuarios.nombre }).from(usuarios).all();
 
-	// Ordenar del más reciente al más antiguo
-	pedidosCupon.sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : b.id - a.id));
+	// Turnos de caja en el rango (cada turno tiene usuario_id)
+	const turnosRango = db
+		.select({ usuarioId: turnosCaja.usuarioId, fecha: turnosCaja.fecha })
+		.from(turnosCaja)
+		.where(and(gte(turnosCaja.fecha, fechaInicio), lte(turnosCaja.fecha, fechaFin)))
+		.all();
 
-	return { pedidosCupon };
+	// Pedidos en el rango (cada pedido tiene un turno = número, no usuario_id directamente)
+	// Vinculamos por fecha del turno
+	const fechasConTurnos = new Set(turnosRango.map((t) => `${t.fecha}:${t.usuarioId}`));
+
+	// Para simplificar: contar pedidos pagados por fecha (asociada a turnos de usuarios)
+	const pedidosPorFecha = new Map<string, { total: number; count: number }>();
+	for (const p of pedidosRango) {
+		if (p.pagoEstado !== 'pagado' || p.estado === 'cancelado') continue;
+		const a = pedidosPorFecha.get(p.fecha) ?? { total: 0, count: 0 };
+		a.total += p.total;
+		a.count += 1;
+		pedidosPorFecha.set(p.fecha, a);
+	}
+
+	// Checklist en el rango
+	const checklistRango = db
+		.select({ usuarioId: checklist.usuarioId, fecha: checklist.fecha })
+		.from(checklist)
+		.where(and(gte(checklist.fecha, fechaInicio), lte(checklist.fecha, fechaFin)))
+		.all();
+
+	// Días con actividad de checklist (global) — total de tareas únicas por día
+	// Se asume ~8 tareas/día (apertura + cierre): usamos el max encontrado como denominador
+	const checklistPorUsuario = new Map<number, number>();
+	for (const c of checklistRango) {
+		if (!c.usuarioId) continue;
+		checklistPorUsuario.set(c.usuarioId, (checklistPorUsuario.get(c.usuarioId) ?? 0) + 1);
+	}
+	// Total de entradas en el rango (para calcular porcentaje)
+	const checklistTotalPorFecha = new Map<string, number>();
+	for (const c of checklistRango) {
+		checklistTotalPorFecha.set(c.fecha, (checklistTotalPorFecha.get(c.fecha) ?? 0) + 1);
+	}
+	const totalChecklistRango = [...checklistTotalPorFecha.values()].reduce((s, v) => s + v, 0);
+
+	// Pedidos pagados por usuario (via turno del mismo día)
+	const pedidosPorUsuario = new Map<number, { count: number; total: number }>();
+	for (const t of turnosRango) {
+		const diaInfo = pedidosPorFecha.get(t.fecha);
+		if (!diaInfo) continue;
+		// Si hay varios turnos en el mismo día, prorrateamos
+		const turnosMismoDia = turnosRango.filter((x) => x.fecha === t.fecha).length;
+		const info = pedidosPorUsuario.get(t.usuarioId) ?? { count: 0, total: 0 };
+		info.count += Math.round(diaInfo.count / turnosMismoDia);
+		info.total += Math.round(diaInfo.total / turnosMismoDia);
+		pedidosPorUsuario.set(t.usuarioId, info);
+	}
+
+	const desempenoEmpleados: DesempenoEmpleado[] = todosUsuarios
+		.filter((u) => turnosRango.some((t) => t.usuarioId === u.id))
+		.map((u) => {
+			const ventas = pedidosPorUsuario.get(u.id) ?? { count: 0, total: 0 };
+			const completadas = checklistPorUsuario.get(u.id) ?? 0;
+			const totalChecklist = totalChecklistRango;
+			const pct = totalChecklist > 0 ? Math.round((completadas / totalChecklist) * 100) : 0;
+			return {
+				usuarioId: u.id,
+				nombre: u.nombre,
+				numPedidos: ventas.count,
+				totalVentas: ventas.total,
+				checklistCompletadas: completadas,
+				checklistTotal: totalChecklist,
+				porcentajeChecklist: pct
+			};
+		});
+
+	// ── Horas pico (pedidos pagados por hora, en el rango) ────────────────
+	const horaPico = new Map<number, number>();
+	for (const p of pedidosRango) {
+		if (p.pagoEstado !== 'pagado' || p.estado === 'cancelado') continue;
+		const h = new Date(p.creadoEn).toLocaleString('es-MX', { timeZone: tz, hour: 'numeric', hour12: false });
+		const hora = parseInt(h, 10);
+		if (!isNaN(hora)) horaPico.set(hora, (horaPico.get(hora) ?? 0) + 1);
+	}
+	const horasPico: HorasPico[] = Array.from({ length: 24 }, (_, i) => ({
+		hora: i,
+		numPedidos: horaPico.get(i) ?? 0
+	})).filter((h) => h.numPedidos > 0 || (h.hora >= 7 && h.hora <= 20));
+
+	// ── Horas trabajadas: semana y mes ────────────────────────────────────
+	const semana = semanaActual(tz);
+	const mes = mesActualRango(tz);
+
+	const asistenciaSemana = db
+		.select()
+		.from(asistencia)
+		.where(and(gte(asistencia.fecha, semana.inicio), lte(asistencia.fecha, semana.fin)))
+		.all();
+
+	const asistenciaMes = db
+		.select()
+		.from(asistencia)
+		.where(and(gte(asistencia.fecha, mes.inicio), lte(asistencia.fecha, mes.fin)))
+		.all();
+
+	function calcHoras(registros: typeof asistenciaSemana) {
+		const porUsuario = new Map<number, number>();
+		for (const r of registros) {
+			if (!r.entrada || !r.salida) continue;
+			const horas = (r.salida - r.entrada) / 3_600_000;
+			porUsuario.set(r.usuarioId, (porUsuario.get(r.usuarioId) ?? 0) + horas);
+		}
+		return porUsuario;
+	}
+
+	function calcTurnos(registros: typeof asistenciaSemana) {
+		const porUsuario = new Map<number, number>();
+		for (const r of registros) {
+			porUsuario.set(r.usuarioId, (porUsuario.get(r.usuarioId) ?? 0) + 1);
+		}
+		return porUsuario;
+	}
+
+	const horasSemanaMap = calcHoras(asistenciaSemana);
+	const horasMesMap = calcHoras(asistenciaMes);
+	const turnosSemanaMap = calcTurnos(asistenciaSemana);
+	const turnosMesMap = calcTurnos(asistenciaMes);
+
+	// También incluir turnos de caja para la semana/mes
+	const turnosCajaSemana = db
+		.select({ usuarioId: turnosCaja.usuarioId, abiertoEn: turnosCaja.abiertoEn, cerradoEn: turnosCaja.cerradoEn })
+		.from(turnosCaja)
+		.where(and(gte(turnosCaja.fecha, semana.inicio), lte(turnosCaja.fecha, semana.fin)))
+		.all();
+	const turnosCajaMes = db
+		.select({ usuarioId: turnosCaja.usuarioId, abiertoEn: turnosCaja.abiertoEn, cerradoEn: turnosCaja.cerradoEn })
+		.from(turnosCaja)
+		.where(and(gte(turnosCaja.fecha, mes.inicio), lte(turnosCaja.fecha, mes.fin)))
+		.all();
+
+	// Si no hay asistencia registrada, usar turnos de caja como fallback
+	const usarTurnosCaja = asistenciaSemana.length === 0;
+
+	const horasEmpleados: HorasEmpleado[] = todosUsuarios.map((u) => {
+		let horasSemanaVal = horasSemanaMap.get(u.id) ?? 0;
+		let horasMesVal = horasMesMap.get(u.id) ?? 0;
+		let turnosSemanaVal = turnosSemanaMap.get(u.id) ?? 0;
+		let turnosMesVal = turnosMesMap.get(u.id) ?? 0;
+
+		if (usarTurnosCaja) {
+			// Fallback: calcular duración de turnos de caja
+			for (const t of turnosCajaSemana.filter((x) => x.usuarioId === u.id)) {
+				if (t.cerradoEn) horasSemanaVal += (t.cerradoEn - t.abiertoEn) / 3_600_000;
+				turnosSemanaVal += 1;
+			}
+			for (const t of turnosCajaMes.filter((x) => x.usuarioId === u.id)) {
+				if (t.cerradoEn) horasMesVal += (t.cerradoEn - t.abiertoEn) / 3_600_000;
+				turnosMesVal += 1;
+			}
+		}
+
+		return {
+			usuarioId: u.id,
+			nombre: u.nombre,
+			horasSemana: Math.round(horasSemanaVal * 10) / 10,
+			horasMes: Math.round(horasMesVal * 10) / 10,
+			turnosSemana: turnosSemanaVal,
+			turnosMes: turnosMesVal
+		};
+	}).filter((e) => e.turnosSemana > 0 || e.turnosMes > 0 || e.horasSemana > 0 || e.horasMes > 0);
+
+	// ── Consumo dueños (mes actual, igual que antes) ───────────────────────
+	const mesInicio = mes.inicio;
+	const mesFin = mes.fin;
+
+	const filasCupon = db
+		.select()
+		.from(pedidos)
+		.where(and(gte(pedidos.fecha, mesInicio), lte(pedidos.fecha, mesFin), like(pedidos.notas, '%Cupón dueño:%')))
+		.all();
+
+	let pedidosCupon: PedidoCupon[] = [];
+	if (filasCupon.length) {
+		const ids = filasCupon.map((f) => f.id);
+		const lineas = db.select({ pedidoId: pedidoItems.pedidoId, nombre: pedidoItems.nombre, cantidad: pedidoItems.cantidad }).from(pedidoItems).all().filter((i) => ids.includes(i.pedidoId));
+		pedidosCupon = filasCupon.map((p) => {
+			const match = (p.notas ?? '').match(/Cupón dueño:\s*(\w+)/i);
+			const dueno = match ? match[1].toLowerCase() : 'desconocido';
+			const items = lineas.filter((i) => i.pedidoId === p.id).map((i) => ({ nombre: i.nombre, cantidad: i.cantidad }));
+			return { id: p.id, fecha: p.fecha, dueno, items };
+		});
+		pedidosCupon.sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : b.id - a.id));
+	}
+
+	return {
+		pedidosCupon,
+		resumenVentas,
+		totalesRango,
+		fechaInicio,
+		fechaFin,
+		desempenoEmpleados,
+		horasPico,
+		horasEmpleados
+	};
 };

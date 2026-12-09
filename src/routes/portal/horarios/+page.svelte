@@ -220,4 +220,15 @@
 		.resumen { grid-template-columns: 1fr; }
 		table { font-size: var(--fs-12); }
 	}
+	@media (max-width: 600px) {
+		.cabecera h1 { font-size: var(--fs-20, 20px); }
+		.controles { gap: var(--sp-2); }
+		.semana-label { font-size: var(--fs-16, 16px); }
+		.gran { font-size: var(--fs-28, 28px); }
+		/* tabla-wrap already has overflow-x: auto; ensure selects are usable */
+		.celda select { padding: 6px 2px; font-size: var(--fs-12, 12px); }
+		.hora-col { min-width: 80px; font-size: var(--fs-11, 11px); }
+		.barra-row { gap: var(--sp-2); }
+		.barra-nombre { width: 60px; font-size: var(--fs-12, 12px); }
+	}
 </style>

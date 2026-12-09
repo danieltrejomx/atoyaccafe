@@ -249,7 +249,7 @@
 							<span class="tarea-nombre">{t.nombre}</span>
 						</div>
 						<div class="rondas">
-							{#each [1, 2, 3] as r (r)}
+							{#each [1, 2] as r (r)}
 								{@const hecho = completado(t.id, r)}
 								{#if hecho}
 									<div class="ronda-done">
@@ -627,6 +627,35 @@
 	@media (max-width: 600px) {
 		.compras-row {
 			grid-template-columns: 1fr;
+		}
+		.tarea-item {
+			flex-direction: column;
+			align-items: flex-start;
+		}
+		.tarea-info {
+			min-width: 0;
+			width: 100%;
+		}
+		.tarea-nombre {
+			font-size: var(--fs-14, 14px);
+		}
+		.tarea-acciones {
+			width: 100%;
+			justify-content: flex-end;
+		}
+		.compras-form {
+			max-width: 100%;
+			width: 100%;
+		}
+		.rondas {
+			gap: var(--sp-2);
+		}
+		.ronda-circulo {
+			width: 40px;
+			height: 40px;
+		}
+		.seccion-header h2 {
+			font-size: var(--fs-16, 16px);
 		}
 	}
 </style>

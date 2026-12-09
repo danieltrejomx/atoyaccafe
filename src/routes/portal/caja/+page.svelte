@@ -135,5 +135,14 @@
 	.chip-tipo.salida { background: var(--c-cancelado-bg); color: var(--c-cancelado); }
 	.nueva { background: var(--c-listo-bg); }
 	@media (max-width: 900px) { .resumen { grid-template-columns: repeat(2, 1fr); } }
-	@media (max-width: 500px) { .resumen { grid-template-columns: 1fr; } }
+	@media (max-width: 600px) {
+		.resumen { grid-template-columns: 1fr; }
+		.gran { font-size: var(--fs-28, 28px); }
+		.form-mov { flex-direction: column; gap: var(--sp-2); }
+		.form-mov select, .form-mov input { min-width: 0; width: 100%; }
+		.form-mov .btn { width: 100%; }
+		/* Table scrolls horizontally */
+		.panel { overflow-x: auto; }
+		table { min-width: 480px; font-size: var(--fs-13, 13px); }
+	}
 </style>

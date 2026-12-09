@@ -396,8 +396,19 @@
 		nav img { width: 36px; flex-shrink: 0; }
 		nav :global(.riel) { margin: 0; flex-direction: row; flex-wrap: nowrap; gap: var(--sp-1); }
 
+		/* Cobro libre button: compact inline version for mobile nav */
+		.btn-cobro-libre {
+			flex-direction: row;
+			flex-shrink: 0;
+			width: auto;
+			padding: var(--sp-2) var(--sp-3);
+			font-size: var(--fs-12);
+			gap: var(--sp-1);
+			white-space: nowrap;
+		}
+
 		/* Product grid: 2 columns */
-		section { padding: var(--sp-3); padding-bottom: 180px; overflow-y: auto; }
+		section { padding: var(--sp-3); padding-bottom: 220px; overflow-y: auto; }
 		h1 { font-size: var(--fs-20); margin-bottom: var(--sp-2); }
 		.rejilla {
 			grid-template-columns: repeat(2, 1fr);
@@ -428,8 +439,13 @@
 		.espera h1 { font-size: var(--fs-32); }
 		.espera p { font-size: var(--fs-18); }
 
-		/* Idle overlay */
-		[role='alertdialog'] { padding: var(--sp-5); margin: var(--sp-3); }
+		/* Idle overlay — full-screen safe modal */
+		[role='alertdialog'] {
+			padding: var(--sp-5);
+			margin: var(--sp-3);
+			max-width: calc(100vw - var(--sp-6));
+			box-sizing: border-box;
+		}
 		[role='alertdialog'] h2 { font-size: var(--fs-32); }
 		[role='alertdialog'] p { font-size: var(--fs-18); }
 		[role='alertdialog'] div { flex-direction: column; gap: var(--sp-3); }

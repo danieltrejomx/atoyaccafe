@@ -19,6 +19,7 @@
 	let enviando = $state(false);
 
 	const esCajaOAdmin = $derived(data.usuario?.rol === 'admin' || data.usuario?.rol === 'caja');
+	const turnoAjeno = $derived(turno && data.usuario && turno.usuarioId !== data.usuario.id);
 
 	onMount(async () => {
 		if (!data.usuario) { cargandoTurno = false; return; }
@@ -58,6 +59,21 @@
 		salirSinCerrar();
 	}
 
+	async function cerrarTurnoAjeno() {
+		const val = parseInt(cajaCierre);
+		if (isNaN(val) || val < 0) { errorTurno = 'Ingresa el monto de cierre.'; return; }
+		enviando = true;
+		errorTurno = '';
+		try {
+			await api.cerrarTurno(val);
+			turno = null;
+			cajaCierre = '';
+		} catch (e) {
+			errorTurno = (e as Error).message;
+		}
+		enviando = false;
+	}
+
 	function salirSinCerrar() {
 		window.location.href = '/api/logout';
 	}
@@ -89,6 +105,20 @@
 
 		{#if cargandoTurno}
 			<main class="centro-turno"><p>Cargando...</p></main>
+		{:else if turnoAjeno && esCajaOAdmin}
+			<!-- Hay un turno abierto de otra persona -->
+			<main class="centro-turno">
+				<div class="tarjeta turno-card">
+					<h1>Turno abierto</h1>
+					<p class="suave">Hay un turno abierto de <strong>{turno?.nombre}</strong>. ¿Quieres cerrarlo para abrir el tuyo?</p>
+					<label class="campo">Caja de cierre de {turno?.nombre} ($)
+						<input type="number" bind:value={cajaCierre} placeholder="0" min="0" autofocus
+							onkeydown={(e) => e.key === 'Enter' && cerrarTurnoAjeno()} />
+					</label>
+					{#if errorTurno}<p class="error">{errorTurno}</p>{/if}
+					<button class="btn lg" onclick={cerrarTurnoAjeno} disabled={enviando}>{enviando ? 'Cerrando…' : `Cerrar turno de ${turno?.nombre}`}</button>
+				</div>
+			</main>
 		{:else if !turno && esCajaOAdmin}
 			<!-- Pedir caja inicial para abrir turno -->
 			<main class="centro-turno">

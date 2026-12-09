@@ -1,84 +1,272 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { api } from '$lib/api';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { NOMBRE_CANAL, pesos } from '$lib/portal/acceso';
-	import { crearStream } from '$lib/stream.svelte';
-	import type { Pedido } from '$lib/types';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 
-	// Checklists de apertura y cierre (simplificadas del portal anterior); se guardan por día en este navegador.
+	// ── Rango de fechas ──────────────────────────────────────────────────
+	let fechaInicio = $state(data.fechaInicio);
+	let fechaFin = $state(data.fechaFin);
+
+	function aplicarFiltro() {
+		const params = new URLSearchParams(page.url.searchParams);
+		params.set('desde', fechaInicio);
+		params.set('hasta', fechaFin);
+		goto(`?${params}`, { invalidateAll: true });
+	}
+
+	function atajo(dias: number) {
+		const hoy = new Date();
+		const hasta = hoy.toLocaleDateString('en-CA');
+		const desde = new Date(hoy);
+		desde.setDate(hoy.getDate() - dias + 1);
+		fechaInicio = desde.toLocaleDateString('en-CA');
+		fechaFin = hasta;
+		goto(`?desde=${fechaInicio}&hasta=${fechaFin}`, { invalidateAll: true });
+	}
+
+	// ── Horas pico: calcular barra máxima ───────────────────────────────
+	const maxHora = $derived(Math.max(1, ...data.horasPico.map((h) => h.numPedidos)));
+
+	function etiquetaHora(h: number) {
+		const sufijo = h < 12 ? 'am' : 'pm';
+		const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
+		return `${h12}${sufijo}`;
+	}
+
+	// ── Checklist diario (local, como antes) ─────────────────────────────
 	const LISTAS = {
 		Apertura: ['Revisar temperatura del refrigerador (4 °C o menos)', 'Recibir pan del día y revisar frescura', 'Verificar fondo de caja', 'Encender kiosco, TV de turnos y luces'],
 		Cierre: ['Corte final de caja (efectivo y terminal)', 'Registrar merma del día', 'Limpieza de plancha, barra y piso', 'Etiquetar y refrigerar lo guardado', 'Pedir pan para mañana']
 	};
 	const clave = `atoyac_checklist_${new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' })}`;
 	let hechos = $state<Record<string, boolean>>({});
-	let pedidos = $state<Pedido[]>([]);
-	let error = $state('');
 
-	const cargar = () => api.pedidos().then((r) => (pedidos = r), (e) => (error = e.message));
-	const s = crearStream(
-		{ 'pedido.creado': cargar, 'pedido.actualizado': cargar },
-		{ alAbrir: cargar }
-	);
-	onMount(() => {
-		try { hechos = JSON.parse(localStorage.getItem(clave) ?? '{}'); } catch { /* sin almacenamiento: queda en memoria */ }
-		s.abrir();
-		return s.cerrar;
+	// Inicializar desde localStorage solo en cliente
+	$effect(() => {
+		try { hechos = JSON.parse(localStorage.getItem(clave) ?? '{}'); } catch { /* sin almacenamiento */ }
 	});
+
 	function marcar(k: string) {
 		hechos[k] = !hechos[k];
 		try { localStorage.setItem(clave, JSON.stringify(hechos)); } catch { /* ignorar */ }
 	}
 
-	// Ventas = pedidos pagados y no cancelados.
-	const ventas = $derived(pedidos.filter((p) => p.pagoEstado === 'pagado' && p.estado !== 'cancelado'));
-	const suma = (l: Pedido[]) => l.reduce((a, p) => a + p.total, 0);
-	const porCanal = $derived(Object.entries(Object.groupBy(ventas, (p) => p.canal)) as [keyof typeof NOMBRE_CANAL, Pedido[]][]);
-	const porPago = $derived(Object.entries(Object.groupBy(ventas, (p) => p.pagoMetodo ?? 'pagado en la app')) as [string, Pedido[]][]);
-
-	// Consumo dueños: pedidos con cupón del mes actual (cargados desde el servidor).
-	const { pedidosCupon } = data;
-	const porDueno = $derived(
-		Object.entries(Object.groupBy(pedidosCupon, (p) => p.dueno)) as [string, typeof pedidosCupon][]
-	);
-
 	function formatearFecha(fecha: string) {
-		// fecha = "YYYY-MM-DD"; mostrar como "DD/MM"
 		const [, mes, dia] = fecha.split('-');
 		return `${dia}/${mes}`;
 	}
+
+	const porDueno = $derived(
+		Object.entries(Object.groupBy(data.pedidosCupon, (p) => p.dueno)) as [string, typeof data.pedidosCupon][]
+	);
+
+	// Título del rango activo
+	const tituloRango = $derived(
+		fechaInicio === fechaFin
+			? `${formatearFecha(fechaInicio)}`
+			: `${formatearFecha(fechaInicio)} – ${formatearFecha(fechaFin)}`
+	);
 </script>
 
 <div class="pagina">
-	<h1>Resumen de hoy</h1>
-	{#if error}<p class="error" role="alert">{error}</p>{/if}
+	<div class="cabecera-resumen">
+		<h1>Resumen</h1>
+		<p class="etiqueta rango-activo">Periodo: {tituloRango}</p>
+	</div>
+
+	<!-- ── Selector de rango ───────────────────────────────────────────── -->
+	<div class="panel filtros">
+		<p class="etiqueta" style="margin-bottom: var(--sp-3)">Filtrar por rango de fechas</p>
+		<div class="filtros-fila">
+			<label class="campo-fecha">
+				<span>Desde</span>
+				<input type="date" bind:value={fechaInicio} max={fechaFin} />
+			</label>
+			<label class="campo-fecha">
+				<span>Hasta</span>
+				<input type="date" bind:value={fechaFin} min={fechaInicio} />
+			</label>
+			<button class="btn" onclick={aplicarFiltro}>Aplicar</button>
+		</div>
+		<div class="atajos">
+			<button class="btn sec chico" onclick={() => atajo(1)}>Hoy</button>
+			<button class="btn sec chico" onclick={() => atajo(7)}>7 días</button>
+			<button class="btn sec chico" onclick={() => atajo(30)}>30 días</button>
+		</div>
+	</div>
+
+	<!-- ── Tarjetas resumen del rango ─────────────────────────────────── -->
+	<div class="cuatro">
+		<div class="panel tarjeta-stat">
+			<p class="etiqueta">Ventas totales</p>
+			<p class="num-grande">{pesos(data.totalesRango.totalVentas)}</p>
+		</div>
+		<div class="panel tarjeta-stat">
+			<p class="etiqueta">Pedidos</p>
+			<p class="num-grande">{data.totalesRango.numPedidos}</p>
+		</div>
+		<div class="panel tarjeta-stat">
+			<p class="etiqueta">Ticket promedio</p>
+			<p class="num-grande">
+				{data.totalesRango.numPedidos > 0 ? pesos(Math.round(data.totalesRango.totalVentas / data.totalesRango.numPedidos)) : '$—'}
+			</p>
+		</div>
+		<div class="panel tarjeta-stat">
+			<p class="etiqueta">Efectivo / Tarjeta</p>
+			<p class="num-grande pago-split">
+				<span class="verde">{pesos(data.totalesRango.efectivo)}</span>
+				<span class="separador">/</span>
+				<span class="azul">{pesos(data.totalesRango.tarjeta)}</span>
+			</p>
+		</div>
+	</div>
+
+	<!-- ── Desglose por día ────────────────────────────────────────────── -->
+	{#if data.resumenVentas.length > 0}
+		<div class="panel">
+			<p class="etiqueta" style="margin-bottom: var(--sp-3)">Ventas por día</p>
+			<div class="tabla-scroll">
+				<table>
+					<thead>
+						<tr>
+							<th>Fecha</th>
+							<th class="num">Pedidos</th>
+							<th class="num">Total</th>
+							<th class="num">Ticket prom.</th>
+							<th class="num">Efectivo</th>
+							<th class="num">Tarjeta</th>
+							{#if data.resumenVentas.some((r) => r.transferencia > 0)}<th class="num">Transfer.</th>{/if}
+						</tr>
+					</thead>
+					<tbody>
+						{#each data.resumenVentas as r}
+							<tr>
+								<td class="fecha-dia">{formatearFecha(r.fecha)}</td>
+								<td class="num">{r.numPedidos}</td>
+								<td class="num peso-col">{pesos(r.totalVentas)}</td>
+								<td class="num">{pesos(r.ticketPromedio)}</td>
+								<td class="num verde">{r.efectivo > 0 ? pesos(r.efectivo) : '—'}</td>
+								<td class="num azul">{r.tarjeta > 0 ? pesos(r.tarjeta) : '—'}</td>
+								{#if data.resumenVentas.some((x) => x.transferencia > 0)}
+									<td class="num">{r.transferencia > 0 ? pesos(r.transferencia) : '—'}</td>
+								{/if}
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	{:else}
+		<div class="panel">
+			<p class="vacio">Sin ventas registradas en este periodo.</p>
+		</div>
+	{/if}
+
+	<!-- ── Horas pico ──────────────────────────────────────────────────── -->
 	<div class="panel">
-		<p class="etiqueta">Ventas del día</p>
-		<p class="gran">{pesos(suma(ventas))}</p>
-		<p>{ventas.length} pedidos pagados · {pedidos.filter((p) => p.pagoEstado === 'pendiente' && p.estado !== 'cancelado').length} con pago pendiente · {pedidos.filter((p) => p.estado === 'cancelado').length} cancelados</p>
+		<p class="etiqueta" style="margin-bottom: var(--sp-4)">Horas pico (pedidos por hora)</p>
+		{#if data.horasPico.every((h) => h.numPedidos === 0)}
+			<p class="vacio">Sin datos de horarios en este periodo.</p>
+		{:else}
+			<div class="barras" role="img" aria-label="Distribución de pedidos por hora del día">
+				{#each data.horasPico as h}
+					<div class="barra-col">
+						<span class="barra-num">{h.numPedidos > 0 ? h.numPedidos : ''}</span>
+						<div
+							class="barra"
+							class:barra-pico={h.numPedidos === maxHora && h.numPedidos > 0}
+							style="height: {h.numPedidos === 0 ? '4px' : `${Math.max(8, Math.round((h.numPedidos / maxHora) * 120))}px`}"
+							title="{etiquetaHora(h.hora)}: {h.numPedidos} pedidos"
+						></div>
+						<span class="barra-etiq">{etiquetaHora(h.hora)}</span>
+					</div>
+				{/each}
+			</div>
+		{/if}
 	</div>
-	<div class="dos">
-		<div class="panel">
-			<p class="etiqueta">Por canal</p>
-			<table><tbody>
-				{#each porCanal as [c, l]}<tr><td>{NOMBRE_CANAL[c]}</td><td class="num">{l.length}</td><td class="num">{pesos(suma(l))}</td></tr>
-				{:else}<tr><td class="vacio">Sin ventas todavía.</td></tr>{/each}
-			</tbody></table>
-		</div>
-		<div class="panel">
-			<p class="etiqueta">Por forma de pago</p>
-			<table><tbody>
-				{#each porPago as [m, l]}<tr><td>{m}</td><td class="num">{l.length}</td><td class="num">{pesos(suma(l))}</td></tr>
-				{:else}<tr><td class="vacio">Sin ventas todavía.</td></tr>{/each}
-			</tbody></table>
-		</div>
+
+	<!-- ── Desempeño de empleados ──────────────────────────────────────── -->
+	<div class="panel">
+		<p class="etiqueta" style="margin-bottom: var(--sp-3)">Desempeño de empleados — {tituloRango}</p>
+		{#if data.desempenoEmpleados.length === 0}
+			<p class="vacio">Sin datos de empleados en este periodo.</p>
+		{:else}
+			<div class="tabla-scroll">
+				<table>
+					<thead>
+						<tr>
+							<th>Empleado</th>
+							<th class="num">Pedidos</th>
+							<th class="num">Ventas</th>
+							<th class="num">Ticket prom.</th>
+							<th class="num">Checklist</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each data.desempenoEmpleados.sort((a, b) => b.totalVentas - a.totalVentas) as e}
+							<tr>
+								<td class="nombre-emp">{e.nombre}</td>
+								<td class="num">{e.numPedidos}</td>
+								<td class="num peso-col">{pesos(e.totalVentas)}</td>
+								<td class="num">{e.numPedidos > 0 ? pesos(Math.round(e.totalVentas / e.numPedidos)) : '—'}</td>
+								<td class="num">
+									{#if e.checklistTotal > 0}
+										<span class="chip-pct" class:bueno={e.porcentajeChecklist >= 80} class:medio={e.porcentajeChecklist >= 50 && e.porcentajeChecklist < 80} class:bajo={e.porcentajeChecklist < 50}>
+											{e.porcentajeChecklist}%
+										</span>
+										<span class="pct-detalle">({e.checklistCompletadas}/{e.checklistTotal})</span>
+									{:else}
+										<span class="suave">—</span>
+									{/if}
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		{/if}
 	</div>
+
+	<!-- ── Horas trabajadas ────────────────────────────────────────────── -->
+	<div class="panel">
+		<p class="etiqueta" style="margin-bottom: var(--sp-3)">Horas trabajadas (semana / mes actual)</p>
+		{#if data.horasEmpleados.length === 0}
+			<p class="vacio">Sin registros de asistencia o turnos en el periodo actual.</p>
+		{:else}
+			<div class="tabla-scroll">
+				<table>
+					<thead>
+						<tr>
+							<th>Empleado</th>
+							<th class="num">Horas semana</th>
+							<th class="num">Turnos semana</th>
+							<th class="num">Horas mes</th>
+							<th class="num">Turnos mes</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each data.horasEmpleados as e}
+							<tr>
+								<td class="nombre-emp">{e.nombre}</td>
+								<td class="num">{e.horasSemana > 0 ? `${e.horasSemana}h` : '—'}</td>
+								<td class="num">{e.turnosSemana > 0 ? e.turnosSemana : '—'}</td>
+								<td class="num">{e.horasMes > 0 ? `${e.horasMes}h` : '—'}</td>
+								<td class="num">{e.turnosMes > 0 ? e.turnosMes : '—'}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		{/if}
+	</div>
+
+	<!-- ── Consumo dueños ─────────────────────────────────────────────── -->
 	<div class="panel">
 		<p class="etiqueta">Consumo dueños — mes actual</p>
-		{#if pedidosCupon.length === 0}
+		{#if data.pedidosCupon.length === 0}
 			<p class="vacio">Sin pedidos con cupón este mes.</p>
 		{:else}
 			<div class="resumen-duenos">
@@ -88,7 +276,7 @@
 			</div>
 			<table class="tabla-cupon"><tbody>
 				<tr><th>Fecha</th><th>Dueño</th><th>Pedido</th></tr>
-				{#each pedidosCupon as p}
+				{#each data.pedidosCupon as p}
 					<tr>
 						<td class="fecha-col">{formatearFecha(p.fecha)}</td>
 						<td class="dueno-col">{p.dueno}</td>
@@ -98,6 +286,8 @@
 			</tbody></table>
 		{/if}
 	</div>
+
+	<!-- ── Checklists del día ─────────────────────────────────────────── -->
 	<div class="dos">
 		{#each Object.entries(LISTAS) as [titulo, items]}
 			<div class="panel">
@@ -111,15 +301,90 @@
 </div>
 
 <style>
-	.gran { font: 700 var(--fs-56) var(--f-titulo); margin: var(--sp-2) 0; }
+	/* ── Cabecera ── */
+	.cabecera-resumen { display: flex; align-items: baseline; gap: var(--sp-4); flex-wrap: wrap; }
+	.rango-activo { font-size: var(--fs-14); color: var(--c-hoja); }
+
+	/* ── Filtros ── */
+	.filtros-fila { display: flex; gap: var(--sp-3); flex-wrap: wrap; align-items: flex-end; }
+	.campo-fecha { display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-14); font-weight: 600; }
+	.campo-fecha input { min-width: 140px; }
+	.atajos { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-3); }
+
+	/* ── Tarjetas resumen ── */
+	.cuatro { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-4); }
+	.tarjeta-stat { text-align: center; }
+	.num-grande { font: 700 var(--fs-32) var(--f-titulo); margin: var(--sp-2) 0 0; }
+	.pago-split { display: flex; align-items: center; justify-content: center; gap: var(--sp-2); font-size: var(--fs-20); }
+	.separador { color: var(--c-linea-fuerte); }
+
+	/* ── Colores ── */
+	.verde { color: var(--c-listo); }
+	.azul { color: var(--c-nuevo); }
+	.suave { color: var(--c-texto-suave); }
+
+	/* ── Tabla ── */
+	.tabla-scroll { overflow-x: auto; }
+	.fecha-dia { white-space: nowrap; }
+	.peso-col { font-weight: 600; }
+	.nombre-emp { font-weight: 600; }
+
+	/* ── Chips porcentaje checklist ── */
+	.chip-pct { display: inline-block; padding: 2px 8px; border-radius: var(--r-pill); font-size: var(--fs-12); font-weight: 700; }
+	.chip-pct.bueno { background: var(--c-listo-bg); color: var(--c-listo); }
+	.chip-pct.medio { background: var(--c-preparando-bg); color: var(--c-preparando); }
+	.chip-pct.bajo { background: var(--c-cancelado-bg); color: var(--c-cancelado); }
+	.pct-detalle { font-size: var(--fs-12); color: var(--c-texto-suave); margin-left: var(--sp-1); }
+
+	/* ── Barras horas pico ── */
+	.barras {
+		display: flex;
+		align-items: flex-end;
+		gap: 6px;
+		overflow-x: auto;
+		padding-bottom: var(--sp-2);
+		min-height: 160px;
+	}
+	.barra-col {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 4px;
+		flex: 1;
+		min-width: 36px;
+	}
+	.barra {
+		width: 100%;
+		background: var(--c-salvia-claro);
+		border-radius: 4px 4px 0 0;
+		transition: height var(--dur-2);
+		min-height: 4px;
+	}
+	.barra.barra-pico { background: var(--c-hoja-fuerte); }
+	.barra-num { font: 700 var(--fs-12) var(--f-titulo); color: var(--c-texto-suave); min-height: 16px; }
+	.barra-etiq { font-size: 10px; color: var(--c-texto-suave); white-space: nowrap; }
+
+	/* ── Horas trabajadas / desempeño ── */
 	.dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--sp-4); }
 	input[type='checkbox'] { min-height: 0; width: 20px; height: 20px; }
 
+	/* ── Consumo dueños ── */
 	.resumen-duenos { display: flex; gap: var(--sp-4); flex-wrap: wrap; margin-bottom: var(--sp-3); }
 	.subtotal { margin: 0; }
 	.tabla-cupon { width: 100%; border-collapse: collapse; }
-	.tabla-cupon th { text-align: left; font-size: var(--fs-12, 0.75rem); text-transform: uppercase; opacity: 0.6; padding-bottom: var(--sp-1); }
+	.tabla-cupon th { text-align: left; font-size: var(--fs-12); text-transform: uppercase; opacity: 0.6; padding-bottom: var(--sp-1); }
 	.tabla-cupon td { padding: var(--sp-1) var(--sp-2) var(--sp-1) 0; border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
 	.fecha-col { white-space: nowrap; width: 3.5rem; }
 	.dueno-col { white-space: nowrap; width: 5rem; font-weight: 600; text-transform: capitalize; }
+
+	/* ── Responsive ── */
+	@media (max-width: 900px) {
+		.cuatro { grid-template-columns: repeat(2, 1fr); }
+	}
+	@media (max-width: 540px) {
+		.cuatro { grid-template-columns: 1fr; }
+		.pago-split { font-size: var(--fs-16); }
+		.barra-col { min-width: 28px; }
+		.barra-etiq { font-size: 9px; }
+	}
 </style>

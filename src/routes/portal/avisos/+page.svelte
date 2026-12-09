@@ -182,4 +182,15 @@
 	.lista-faltantes input[type="checkbox"] { min-height: 0; width: 20px; height: 20px; accent-color: var(--c-hoja-fuerte); }
 	.resuelto span { text-decoration: line-through; color: var(--c-texto-suave); }
 	small { color: var(--c-texto-suave); font-size: var(--fs-12); }
+
+	@media (max-width: 600px) {
+		/* Asistencia table scrolls horizontally */
+		.panel { overflow-x: auto; }
+		table { min-width: 380px; font-size: var(--fs-13, 13px); }
+		.acciones { white-space: normal; }
+		.zonas { grid-template-columns: 1fr 1fr; }
+		.fila-agregar { flex-direction: column; gap: var(--sp-2); }
+		.fila-agregar input { width: 100%; }
+		.fila-agregar .btn { width: 100%; }
+	}
 </style>

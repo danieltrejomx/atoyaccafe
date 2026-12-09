@@ -524,4 +524,19 @@
 	.cobro-btns { display: grid; gap: var(--sp-2); }
 	.btn.verde { background: var(--c-listo); color: white; }
 	.btn.lg { font-size: var(--fs-16); padding: var(--sp-3) var(--sp-5); }
+
+	@media (max-width: 600px) {
+		.encabezado { flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
+		.form-abrir { width: 100%; }
+		.form-abrir input { flex: 1; }
+		.grilla-mesas { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+		.mesa-header { flex-direction: column; align-items: flex-start; }
+		.mesa-acciones { width: 100%; }
+		.mesa-acciones .btn { flex: 1; }
+		.totales-mesa { gap: var(--sp-3); }
+		/* Table scrolls horizontally */
+		.mesa-detalle { overflow-x: auto; }
+		.tabla-pedidos { min-width: 420px; font-size: var(--fs-13, 13px); }
+		.cobro-modal { padding: var(--sp-4); }
+	}
 </style>
