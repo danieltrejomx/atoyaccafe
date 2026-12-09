@@ -142,6 +142,16 @@
 	.cerrar-btn { color: var(--c-menta-tv) !important; margin-left: var(--sp-2); }
 	nav :global(.btn.quieto) { color: var(--c-menta-tv); }
 
+	@media (max-width: 600px) {
+		nav { gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+		nav::-webkit-scrollbar { display: none; }
+		.marca { margin-right: var(--sp-1); font-size: var(--fs-16); flex-shrink: 0; }
+		a { font-size: var(--fs-14); padding: var(--sp-1) var(--sp-2); white-space: nowrap; flex-shrink: 0; }
+		.yo { display: none; }
+		.turno-info { display: none; }
+		.cerrar-btn { flex-shrink: 0; font-size: var(--fs-12) !important; white-space: nowrap; }
+	}
+
 	.centro-turno { display: grid; place-content: center; min-height: calc(100dvh - 52px); padding: var(--sp-5); }
 	.turno-card { display: grid; gap: var(--sp-4); padding: var(--sp-6); max-width: 400px; text-align: center; }
 	.turno-card h1, .turno-card h2 { font-size: var(--fs-24); }
