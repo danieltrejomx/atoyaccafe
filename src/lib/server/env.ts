@@ -26,7 +26,17 @@ export const env = {
 	waMultiToken: process.env.WA_MULTI_TOKEN ?? '',
 	waMultiAccount: process.env.WA_MULTI_ACCOUNT ?? '1',
 	waMultiUser: process.env.WA_MULTI_USER ?? 'admin',
-	cuponesDueno: (process.env.CUPONES_DUENO || (prod ? '' : 'aldo,fer')).split(',').filter(Boolean)
+	cuponesDueno: (process.env.CUPONES_DUENO || (prod ? '' : 'aldo,fer')).split(',').filter(Boolean),
+	/** Códigos de descuento: "CODIGO:porcentaje" separados por coma. */
+	codigosDescuento: Object.fromEntries(
+		(process.env.CODIGOS_DESCUENTO || 'FRESCURA30:30,ANTOJO20:20')
+			.split(',')
+			.filter(Boolean)
+			.map((e) => {
+				const [codigo, pct] = e.split(':');
+				return [codigo.toUpperCase(), parseInt(pct, 10)];
+			})
+	) as Record<string, number>
 };
 
 /** Se llama al arrancar el servidor (no al importar: el build de SvelteKit importa los módulos). */

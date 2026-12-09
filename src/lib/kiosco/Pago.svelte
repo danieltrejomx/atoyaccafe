@@ -16,6 +16,49 @@
 	let paraLlevar = $state(false);
 	let mostrarCupon = $state(false);
 	let cupon = $state('');
+	let validandoCupon = $state(false);
+	let cuponEstado = $state<'idle' | 'valido' | 'invalido'>('idle');
+	let cuponPorcentaje = $state(0);
+
+	async function validarCodigo() {
+		const codigo = cupon.trim();
+		if (!codigo) return;
+		validandoCupon = true;
+		cuponEstado = 'idle';
+		try {
+			const res = await fetch('/api/descuento', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ codigo })
+			});
+			const data = await res.json();
+			if (data.valido) {
+				cuponEstado = 'valido';
+				cuponPorcentaje = data.porcentaje;
+			} else {
+				cuponEstado = 'invalido';
+				cuponPorcentaje = 0;
+			}
+		} catch {
+			cuponEstado = 'invalido';
+			cuponPorcentaje = 0;
+		} finally {
+			validandoCupon = false;
+		}
+	}
+
+	function quitarCupon() {
+		cupon = '';
+		cuponEstado = 'idle';
+		cuponPorcentaje = 0;
+	}
+
+	const descuentoMonto = $derived(cuponEstado === 'valido' && cuponPorcentaje < 100
+		? Math.round(carrito.total * cuponPorcentaje / 100)
+		: 0);
+	const totalConDescuento = $derived(cuponEstado === 'valido' && cuponPorcentaje < 100
+		? carrito.total - descuentoMonto
+		: carrito.total);
 	let metodoSeleccionado = $state<PagoMetodo | null>(null);
 	const metodos: { id: PagoMetodo; nombre: string; icono: NombreIcono }[] = [
 		{ id: 'efectivo', nombre: 'Efectivo', icono: 'efectivo' },
@@ -41,10 +84,10 @@
 			const v = parseInt(otraCantidad, 10);
 			return isNaN(v) || v < 0 ? 0 : v;
 		}
-		return Math.round(carrito.total * (parseInt(opcionPropina) / 100));
+		return Math.round(totalConDescuento * (parseInt(opcionPropina) / 100));
 	});
 
-	const totalConPropina = $derived(carrito.total + propinaCalculada);
+	const totalConPropina = $derived(totalConDescuento + propinaCalculada);
 
 	function handleMetodo(id: PagoMetodo) {
 		metodoSeleccionado = id;
@@ -62,7 +105,15 @@
 		<div class="resumen">
 			<div class="res-header">
 				<Boton variante="quieto" tamano="lg" icono="flecha-izq" onclick={onvolver}>Agregar más</Boton>
+				{#if descuentoMonto > 0}
+				<span class="res-total-grupo">
+					<small class="res-subtotal-tachado">${carrito.total}</small>
+					<strong class="res-total res-total-descuento">${totalConDescuento}</strong>
+					<span class="res-badge-desc">−{cuponPorcentaje}%</span>
+				</span>
+			{:else}
 				<strong class="res-total">Total: ${carrito.total}</strong>
+			{/if}
 			</div>
 			<ul class="res-lista">
 				{#each carrito.lineas as l (l.clave)}
@@ -145,26 +196,59 @@
 				</div>
 			{/if}
 
-			<!-- Cupón -->
+			<!-- Código de descuento -->
 			{#if mostrarCupon}
 				<div class="cupon-zona">
-					<label>
-						<span>Clave de dueño</span>
-						<input bind:value={cupon} maxlength="30" autocomplete="off" placeholder="Ingresa tu clave" />
-					</label>
-					<Boton tamano="lg" disabled={!cupon.trim() || ocupado} onclick={() => onpagar('efectivo', cliente.trim(), paraLlevar, telefono.trim(), cupon.trim())}>Aplicar cupón</Boton>
+					{#if cuponEstado === 'valido'}
+						<div class="cupon-aplicado">
+							<span class="cupon-check">✓</span>
+							<span class="cupon-info">
+								{#if cuponPorcentaje === 100}
+									<strong>Cupón dueño aplicado</strong>
+								{:else}
+									<strong>{cuponPorcentaje}% de descuento</strong>
+									<small>Código: {cupon.toUpperCase()} · Ahorro: −${descuentoMonto}</small>
+								{/if}
+							</span>
+							<button class="cupon-quitar" onclick={quitarCupon}>Quitar</button>
+						</div>
+						{#if cuponPorcentaje === 100}
+							<Boton tamano="lg" disabled={ocupado} onclick={() => onpagar('efectivo', cliente.trim(), paraLlevar, telefono.trim(), cupon.trim())}>Aplicar cupón dueño</Boton>
+						{/if}
+					{:else}
+						<label>
+							<span>Código de descuento</span>
+							<div class="cupon-input-row">
+								<input
+									bind:value={cupon}
+									maxlength="30"
+									autocomplete="off"
+									placeholder="Ej: FRESCURA30"
+									class:cupon-error={cuponEstado === 'invalido'}
+									oninput={() => { if (cuponEstado !== 'idle') cuponEstado = 'idle'; }}
+									onkeydown={(e) => { if (e.key === 'Enter') validarCodigo(); }}
+								/>
+								<Boton tamano="lg" disabled={!cupon.trim() || validandoCupon} onclick={validarCodigo}>
+									{validandoCupon ? 'Validando…' : 'Aplicar'}
+								</Boton>
+							</div>
+						</label>
+						{#if cuponEstado === 'invalido'}
+							<p class="cupon-msg-error">Código no válido. Verifica e intenta de nuevo.</p>
+						{/if}
+					{/if}
 				</div>
 			{:else}
-				<button class="link-cupon" onclick={() => (mostrarCupon = true)}>Tengo un cupón</button>
+				<button class="link-cupon" onclick={() => (mostrarCupon = true)}>¿Tienes un código de descuento?</button>
 			{/if}
 		</div>
 	</div>
 
 	<!-- Botón fijo abajo -->
 	{#if metodoSeleccionado}
-		<button class="pagar-ahora" disabled={ocupado} onclick={() => onpagar(metodoSeleccionado!, cliente.trim(), paraLlevar, telefono.trim(), undefined, metodoSeleccionado === 'tarjeta' ? propinaCalculada : 0)}>
+		<button class="pagar-ahora" disabled={ocupado} onclick={() => onpagar(metodoSeleccionado!, cliente.trim(), paraLlevar, telefono.trim(), cuponEstado === 'valido' ? cupon.trim() : undefined, metodoSeleccionado === 'tarjeta' ? propinaCalculada : 0)}>
 			<Icono nombre="carrito" tam={28} />
-			Comprar · ${metodoSeleccionado === 'tarjeta' ? totalConPropina : carrito.total}
+			Comprar · ${metodoSeleccionado === 'tarjeta' ? totalConPropina : totalConDescuento}
 		</button>
 	{/if}
 
@@ -325,12 +409,30 @@
 	.propina-resumen { margin: 0; font-size: var(--fs-14); color: var(--c-texto-suave); font-variant-numeric: tabular-nums; text-align: center; }
 	.propina-resumen strong { color: var(--c-bosque); }
 
-	/* Cupón */
+	/* Código de descuento */
 	.link-cupon { border: 0; background: none; color: var(--c-texto-suave); font: 400 var(--fs-14) var(--f-texto); text-decoration: underline; cursor: pointer; }
-	.cupon-zona { display: flex; gap: var(--sp-3); align-items: flex-end; width: 100%; max-width: 400px; }
-	.cupon-zona label { flex: 1; display: grid; gap: var(--sp-1); font: 600 var(--fs-14) var(--f-texto); }
-	.cupon-zona input { height: 44px; border-radius: var(--r-md); border: 1.5px solid var(--c-linea-fuerte); padding: 0 var(--sp-3); font: 400 var(--fs-16) var(--f-texto); background: var(--c-blanco); }
-	.cupon-zona input:focus-visible { outline: none; box-shadow: var(--foco); }
+	.cupon-zona { display: flex; flex-direction: column; gap: var(--sp-2); width: 100%; max-width: 400px; }
+	.cupon-zona label { display: grid; gap: var(--sp-1); font: 600 var(--fs-14) var(--f-texto); }
+	.cupon-input-row { display: flex; gap: var(--sp-2); }
+	.cupon-input-row input { flex: 1; height: 44px; border-radius: var(--r-md); border: 1.5px solid var(--c-linea-fuerte); padding: 0 var(--sp-3); font: 600 var(--fs-16) var(--f-texto); background: var(--c-blanco); text-transform: uppercase; letter-spacing: 0.05em; }
+	.cupon-input-row input:focus-visible { outline: none; box-shadow: var(--foco); }
+	.cupon-input-row input.cupon-error { border-color: var(--c-peligro); }
+	.cupon-msg-error { margin: 0; font-size: var(--fs-12); color: var(--c-peligro); font-weight: 600; }
+	.cupon-aplicado {
+		display: flex; align-items: center; gap: var(--sp-2);
+		background: #e8f5e9; border: 1.5px solid #66bb6a; border-radius: var(--r-md);
+		padding: var(--sp-2) var(--sp-3);
+	}
+	.cupon-check { width: 28px; height: 28px; border-radius: 50%; background: #43a047; color: #fff; display: grid; place-items: center; font-size: 16px; font-weight: 700; flex-shrink: 0; }
+	.cupon-info { flex: 1; display: flex; flex-direction: column; }
+	.cupon-info strong { font: 700 var(--fs-14) var(--f-titulo); color: #2e7d32; }
+	.cupon-info small { font-size: var(--fs-12); color: #388e3c; }
+	.cupon-quitar { border: 0; background: none; color: #c62828; font: 600 var(--fs-12) var(--f-texto); text-decoration: underline; cursor: pointer; flex-shrink: 0; }
+	/* Resumen con descuento */
+	.res-total-grupo { display: flex; align-items: center; gap: var(--sp-2); }
+	.res-subtotal-tachado { font: 400 var(--fs-16) var(--f-titulo); color: var(--c-texto-suave); text-decoration: line-through; }
+	.res-total-descuento { color: #2e7d32 !important; }
+	.res-badge-desc { background: #43a047; color: #fff; font: 700 var(--fs-12) var(--f-titulo); padding: 2px 8px; border-radius: var(--r-pill); }
 
 	button:focus-visible { outline: none; box-shadow: var(--foco); }
 	@media (max-width: 600px) {
@@ -364,8 +466,10 @@
 		.propina-bloque { max-width: 100%; }
 		.propina-btn { min-width: 60px; font-size: var(--fs-12); }
 
-		/* Coupon zone: stack vertically */
-		.cupon-zona { flex-direction: column; max-width: 100%; }
+		/* Coupon zone */
+		.cupon-zona { max-width: 100%; }
+		.cupon-input-row { flex-direction: column; }
+		.cupon-input-row input { width: 100%; }
 
 		/* Pay button */
 		.pagar-ahora { height: 56px; font-size: var(--fs-18); box-shadow: 0 4px 14px rgba(76, 175, 80, 0.45); }

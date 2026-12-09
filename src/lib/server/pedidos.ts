@@ -129,9 +129,21 @@ export function crearPedido(input: CrearPedidoInput): { pedido: Pedido; creado: 
 			});
 
 			const cuponValido = !!input.cupon && env.cuponesDueno.includes(input.cupon.toLowerCase());
+			// Código de descuento (porcentaje): separado del cupón de dueño
+			const pctDescuento = !cuponValido && input.cupon
+				? (env.codigosDescuento[input.cupon.toUpperCase()] ?? 0)
+				: 0;
+			const descuento = pctDescuento > 0 ? Math.round(total * pctDescuento / 100) : 0;
+
 			const fecha = fechaNegocio();
 			const turno = siguienteTurno(tx, fecha);
 			const externoPagado = (input.canal !== 'kiosco' && input.canal !== 'mesa') || cuponValido;
+			const totalFinal = cuponValido ? 0 : total - descuento;
+			const notasExtra = cuponValido
+				? `Cupón dueño: ${input.cupon}`
+				: descuento > 0
+					? `Descuento ${pctDescuento}% (${input.cupon!.toUpperCase()}): -$${descuento}`
+					: '';
 			const [fila] = tx
 				.insert(pedidos)
 				.values({
@@ -145,9 +157,9 @@ export function crearPedido(input: CrearPedidoInput): { pedido: Pedido; creado: 
 					pagoEstado: externoPagado ? 'pagado' : 'pendiente',
 					// Pagado = la cocina lo prepara de inmediato; no hay paso "Empezar a preparar".
 					estado: externoPagado ? 'preparando' : 'nuevo',
-					total: cuponValido ? 0 : total,
+					total: totalFinal,
 					propina: cuponValido ? 0 : (input.propina ?? 0),
-					notas: cuponValido ? [input.notas, `Cupón dueño: ${input.cupon}`].filter(Boolean).join(' · ') : input.notas,
+					notas: [input.notas, notasExtra].filter(Boolean).join(' · '),
 					mesaId: input.mesaId ?? null
 				})
 				.returning()
