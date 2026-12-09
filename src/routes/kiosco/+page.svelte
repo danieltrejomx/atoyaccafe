@@ -97,7 +97,7 @@
 		}
 	}
 
-	async function pagarLibre(monto: number, metodo: PagoMetodo) {
+	async function pagarLibre(monto: number, metodo: PagoMetodo, propina?: number) {
 		ocupado = true;
 		error = '';
 		paso = 'menu'; // cerrar modal antes de continuar
@@ -105,6 +105,7 @@
 			pedido = await api.crearPedido({
 				canal: 'kiosco',
 				pagoMetodo: metodo,
+				propina: propina ?? 0,
 				items: [{ nombre: 'Cobro libre', precioManual: monto, cantidad: 1, opcionIds: [] }]
 			});
 			if (metodo === 'tarjeta') await cobrar(pedido);

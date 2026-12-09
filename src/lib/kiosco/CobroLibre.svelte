@@ -6,14 +6,22 @@
 	let {
 		oncobrar,
 		oncerrar
-	}: { oncobrar: (monto: number, metodo: PagoMetodo) => void; oncerrar: () => void } = $props();
+	}: { oncobrar: (monto: number, metodo: PagoMetodo, propina?: number) => void; oncerrar: () => void } = $props();
 
 	const MINIMO = 5;
 
 	let montoStr = $state('');
 	let metodo = $state<PagoMetodo | null>(null);
+	let opcionPropina = $state<'0' | '10' | '15' | '20' | 'otra'>('0');
+	let otraCantidad = $state('');
 
 	const monto = $derived(parseInt(montoStr || '0', 10));
+	const propinaCalculada = $derived(
+		opcionPropina === '0' ? 0
+		: opcionPropina === 'otra' ? Math.max(0, parseInt(otraCantidad || '0', 10))
+		: Math.round(monto * parseInt(opcionPropina) / 100)
+	);
+	const totalConPropina = $derived(monto + propinaCalculada);
 	const valido = $derived(monto >= MINIMO && metodo !== null);
 </script>
 
@@ -59,8 +67,25 @@
 			</button>
 		</div>
 
-		<button class="cobrar" disabled={!valido} onclick={() => valido && oncobrar(monto, metodo!)}>
-			Cobrar · {monto > 0 ? `$${monto}` : '—'}
+		{#if metodo === 'tarjeta' && monto >= MINIMO}
+			<div class="propina-bloque">
+				<p class="propina-label">¿Propina?</p>
+				<div class="propina-opciones">
+					{#each [['0', 'Sin propina'], ['10', '10%'], ['15', '15%'], ['20', '20%'], ['otra', 'Otra']] as [val, label]}
+						<button class="propina-btn" class:propina-on={opcionPropina === val} onclick={() => (opcionPropina = val as typeof opcionPropina)}>{label}</button>
+					{/each}
+				</div>
+				{#if opcionPropina === 'otra'}
+					<input class="propina-input" type="number" bind:value={otraCantidad} placeholder="Monto propina" min="0" inputmode="numeric" />
+				{/if}
+				{#if propinaCalculada > 0}
+					<p class="propina-resumen">Propina: ${propinaCalculada} · Total: ${totalConPropina}</p>
+				{/if}
+			</div>
+		{/if}
+
+		<button class="cobrar" disabled={!valido} onclick={() => valido && oncobrar(monto, metodo!, propinaCalculada || undefined)}>
+			Cobrar · {monto > 0 ? `$${metodo === 'tarjeta' && propinaCalculada ? totalConPropina : monto}` : '—'}
 		</button>
 	</div>
 </div>
@@ -187,6 +212,14 @@
 	.cobrar:active { background: var(--c-hoja-fuerte); }
 	.cobrar:disabled { opacity: 0.4; cursor: default; }
 	.cobrar:focus-visible { outline: none; box-shadow: var(--foco); }
+
+	.propina-bloque { width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); }
+	.propina-label { margin: 0; font: 600 var(--fs-16) var(--f-titulo); color: var(--c-texto-suave); }
+	.propina-opciones { display: flex; gap: var(--sp-2); flex-wrap: wrap; justify-content: center; }
+	.propina-btn { padding: var(--sp-2) var(--sp-3); border: 1.5px solid var(--c-linea-fuerte); border-radius: var(--r-pill); background: var(--c-blanco); font: 600 var(--fs-14) var(--f-titulo); cursor: pointer; }
+	.propina-on { background: var(--c-hoja-fuerte); color: #fff; border-color: var(--c-hoja-fuerte); }
+	.propina-input { width: 140px; height: 44px; text-align: center; font-size: var(--fs-20); border: 1.5px solid var(--c-linea-fuerte); border-radius: var(--r-md); }
+	.propina-resumen { margin: 0; font: 600 var(--fs-16) var(--f-titulo); color: var(--c-bosque); }
 
 	@media (max-width: 600px) {
 		.modal { padding: var(--sp-4); gap: var(--sp-3); }
