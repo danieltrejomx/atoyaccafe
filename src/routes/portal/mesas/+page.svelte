@@ -88,9 +88,10 @@
 		}
 	}
 
+	const siguienteNumero = $derived(mesas.length === 0 ? 1 : Math.max(...mesas.map(m => m.numero)) + 1);
+
 	async function abrirMesa() {
-		const n = parseInt(numeroMesa);
-		if (isNaN(n) || n < 1) { error = 'Número de mesa inválido'; return; }
+		const n = siguienteNumero;
 		abriendo = true;
 		error = '';
 		try {
@@ -152,6 +153,14 @@
 
 	let esperandoTerminal = $state(false);
 	let ordenIdCobro = $state('');
+	let propinaMesa = $state<'0' | '10' | '15' | '20' | 'otra'>('0');
+	let propinaMesaOtra = $state('');
+	const propinaMesaCalc = $derived(
+		propinaMesa === '0' ? 0
+		: propinaMesa === 'otra' ? Math.max(0, parseInt(propinaMesaOtra || '0', 10))
+		: Math.round(totalPendiente * parseInt(propinaMesa) / 100)
+	);
+	const totalConPropinaMesa = $derived(totalPendiente + propinaMesaCalc);
 
 	async function cobrarYCerrar() {
 		if (!mesaActiva) return;
@@ -164,6 +173,7 @@
 					canal: 'mesa',
 					mesaId: mesaActiva.id,
 					pagoMetodo: 'tarjeta',
+					propina: propinaMesaCalc,
 					cliente: `Mesa ${mesaActiva.numero}`,
 					items: [{ nombre: `Cierre Mesa ${mesaActiva.numero}`, precioManual: totalPendiente, cantidad: 1, opcionIds: [] }]
 				});
@@ -299,19 +309,9 @@
 <div class="pagina">
 	<div class="encabezado">
 		<h1>Mesas</h1>
-		<div class="form-abrir">
-			<input
-				type="number"
-				bind:value={numeroMesa}
-				placeholder="Nº de mesa"
-				min="1"
-				max="99"
-				onkeydown={(e) => e.key === 'Enter' && abrirMesa()}
-			/>
-			<button class="btn" onclick={abrirMesa} disabled={abriendo}>
-				{abriendo ? 'Abriendo…' : 'Abrir mesa'}
-			</button>
-		</div>
+		<button class="btn" onclick={abrirMesa} disabled={abriendo}>
+			{abriendo ? 'Abriendo…' : `+ Mesa ${siguienteNumero}`}
+		</button>
 	</div>
 
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
@@ -498,6 +498,23 @@
 					<label><input type="radio" bind:group={metodoPago} value="efectivo" /> Efectivo</label>
 					<label><input type="radio" bind:group={metodoPago} value="tarjeta" /> Tarjeta</label>
 				</fieldset>
+			{/if}
+
+			{#if metodoPago === 'tarjeta' && totalPendiente > 0}
+				<div class="propina-mesa">
+					<p class="propina-label">¿Propina?</p>
+					<div class="propina-opciones">
+						{#each [['0', 'Sin propina'], ['10', '10%'], ['15', '15%'], ['20', '20%'], ['otra', 'Otra']] as [val, label]}
+							<button class="propina-btn" class:propina-on={propinaMesa === val} onclick={() => (propinaMesa = val as typeof propinaMesa)}>{label}</button>
+						{/each}
+					</div>
+					{#if propinaMesa === 'otra'}
+						<input class="propina-input" type="number" bind:value={propinaMesaOtra} placeholder="$" min="0" inputmode="numeric" />
+					{/if}
+					{#if propinaMesaCalc > 0}
+						<p class="propina-total">Propina: {pesos(propinaMesaCalc)} · Total: {pesos(totalConPropinaMesa)}</p>
+					{/if}
+				</div>
 			{/if}
 
 			{#if errorCobro}<p class="error">{errorCobro}</p>{/if}
@@ -765,4 +782,11 @@
 	}
 	.terminal-espera { text-align: center; padding: var(--sp-4); }
 	.terminal-msg { font: 700 var(--fs-20) var(--f-titulo); margin: 0 0 var(--sp-2); }
+	.propina-mesa { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); }
+	.propina-label { margin: 0; font: 600 var(--fs-14) var(--f-titulo); color: var(--c-texto-suave); }
+	.propina-opciones { display: flex; gap: var(--sp-2); flex-wrap: wrap; justify-content: center; }
+	.propina-btn { padding: var(--sp-1) var(--sp-3); border: 1.5px solid var(--c-linea-fuerte); border-radius: var(--r-pill); background: var(--c-papel); font: 600 var(--fs-14) var(--f-titulo); cursor: pointer; }
+	.propina-on { background: var(--c-hoja-fuerte); color: #fff; border-color: var(--c-hoja-fuerte); }
+	.propina-input { width: 100px; height: 36px; text-align: center; font-size: var(--fs-16); border: 1.5px solid var(--c-linea-fuerte); border-radius: var(--r-md); }
+	.propina-total { margin: 0; font: 600 var(--fs-16) var(--f-titulo); color: var(--c-bosque); }
 </style>
