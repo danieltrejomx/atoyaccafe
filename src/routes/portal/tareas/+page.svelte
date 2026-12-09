@@ -11,10 +11,11 @@
 	}
 
 	const TAREAS_APERTURA: Tarea[] = [
+		{ id: 'apertura_candado_llaves', nombre: 'Guardar candado y llaves en su lugar', rondas: 1 },
+		{ id: 'apertura_control_tv', nombre: 'Guardar control de TV', rondas: 1 },
 		{ id: 'apertura_barrer_frente', nombre: 'Barrer frente', rondas: 1 },
 		{ id: 'apertura_limpiar_mesas', nombre: 'Limpiar mesas', rondas: 1 },
 		{ id: 'apertura_poner_cortinas', nombre: 'Poner cortinas', rondas: 1 },
-		{ id: 'apertura_candado_llaves', nombre: 'Dejar candado y llaves en su lugar', rondas: 1 },
 		{ id: 'apertura_lavar_bano', nombre: 'Lavar baño', rondas: 1 },
 		{ id: 'apertura_barrer_patio', nombre: 'Barrer patio', rondas: 1 },
 		{ id: 'apertura_aguas_horchata', nombre: 'Preparar 3 aguas de horchata', rondas: 1 },
@@ -39,6 +40,7 @@
 		{ id: 'cierre_lista_insumos', nombre: 'Hacer lista de insumos faltantes', rondas: 1, esInsumos: true },
 		{ id: 'cierre_limpieza_bano', nombre: 'Limpieza de baño', rondas: 1 },
 		{ id: 'cierre_limpieza_mesas', nombre: 'Limpieza de mesas y patio', rondas: 1 },
+		{ id: 'cierre_entregar_control', nombre: 'Entregar control de TV', rondas: 1 },
 		{ id: 'cierre_corte_caja', nombre: 'Hacer corte de cobrado', rondas: 1 }
 	];
 
@@ -65,7 +67,8 @@
 
 	let intervaloHora: ReturnType<typeof setInterval>;
 
-	const enVentanaApertura = $derived(horaAhora >= 8 && horaAhora < 10);
+	const minutoAhora = $derived(new Date().getMinutes());
+	const enVentanaApertura = $derived(horaAhora === 7 && minutoAhora <= 40);
 	const enVentanaRutina = $derived(horaAhora >= 10);
 	const enVentanaCierre = $derived(horaAhora >= 17 && horaAhora < 19);
 
@@ -157,7 +160,7 @@
 		<div class="panel">
 			<div class="seccion-header apertura">
 				<h2>Apertura</h2>
-				<span class="ventana-nota">Disponible de 8:00 a 10:00</span>
+				<span class="ventana-nota">Disponible de 7:00 a 7:40</span>
 			</div>
 			<ul class="lista-tareas" class:bloqueada={!enVentanaApertura}>
 				{#each TAREAS_APERTURA as t (t.id)}

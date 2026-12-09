@@ -216,7 +216,7 @@ function registrarVentaCaja(pedidoId: number, total: number, metodo?: PagoMetodo
 	const turno = db.select().from(turnosCaja).where(isNull(turnosCaja.cerradoEn)).limit(1).get();
 	db.insert(movimientosCaja).values({
 		fecha: fechaNegocio(),
-		tipo: 'venta_efectivo',
+		tipo: metodo === 'tarjeta' ? 'venta_tarjeta' : 'venta_efectivo',
 		monto: total,
 		concepto: `Venta #${pedidoId}${metodo ? ` (${metodo})` : ''}`,
 		pedidoId,

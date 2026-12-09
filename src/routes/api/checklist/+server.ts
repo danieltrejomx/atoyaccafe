@@ -18,11 +18,12 @@ interface TareaInfo {
 }
 
 const TAREAS: Record<string, TareaInfo> = {
-	// APERTURA — 1 vez, disponible 8:00–10:00
+	// APERTURA — 1 vez, disponible 7:00–7:40
+	apertura_candado_llaves:   { bloque: 'apertura', label: 'Guardar candado y llaves en su lugar' },
+	apertura_control_tv:       { bloque: 'apertura', label: 'Guardar control de TV' },
 	apertura_barrer_frente:    { bloque: 'apertura', label: 'Barrer frente' },
 	apertura_limpiar_mesas:    { bloque: 'apertura', label: 'Limpiar mesas' },
 	apertura_poner_cortinas:   { bloque: 'apertura', label: 'Poner cortinas' },
-	apertura_candado_llaves:   { bloque: 'apertura', label: 'Dejar candado y llaves en su lugar' },
 	apertura_lavar_bano:       { bloque: 'apertura', label: 'Lavar baño' },
 	apertura_barrer_patio:     { bloque: 'apertura', label: 'Barrer patio' },
 	apertura_aguas_horchata:   { bloque: 'apertura', label: 'Preparar 3 aguas de horchata' },
@@ -45,6 +46,7 @@ const TAREAS: Record<string, TareaInfo> = {
 	cierre_lista_insumos:      { bloque: 'cierre', label: 'Hacer lista de insumos faltantes' },
 	cierre_limpieza_bano:      { bloque: 'cierre', label: 'Limpieza de baño' },
 	cierre_limpieza_mesas:     { bloque: 'cierre', label: 'Limpieza de mesas y patio' },
+	cierre_entregar_control:   { bloque: 'cierre', label: 'Entregar control de TV' },
 	cierre_corte_caja:         { bloque: 'cierre', label: 'Hacer corte de cobrado' },
 
 	// SEMANAL — 1 vez por semana ISO, disponible a cualquier hora
@@ -134,8 +136,9 @@ export const POST: RequestHandler = async ({ request, locals }) =>
 
 		// ── Block-specific time/round validation ────────────────────────────
 		if (info.bloque === 'apertura') {
-			if (hora < 8 || hora >= 10) {
-				throw new ErrorNegocio('Las tareas de apertura solo se pueden registrar entre 8:00 y 10:00');
+			const min = parseInt(new Date().toLocaleString('en-US', { timeZone: 'America/Mexico_City', minute: 'numeric' }));
+			if (hora < 7 || hora > 7 || (hora === 7 && min > 40)) {
+				throw new ErrorNegocio('Las tareas de apertura solo se pueden registrar entre 7:00 y 7:40');
 			}
 			if (ronda !== 1) throw new ErrorNegocio('Las tareas de apertura solo tienen 1 ronda');
 		}
