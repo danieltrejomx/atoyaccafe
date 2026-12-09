@@ -491,4 +491,9 @@
 		background: var(--c-maiz-claro, #fef3c7); font-size: var(--fs-12, 12px); font-weight: 600;
 		vertical-align: middle;
 	}
+	@media (max-width: 600px) {
+		.turno { font-size: 48px; }
+		.item-foto { width: 32px; height: 32px; }
+		.receta-panel { display: none; }
+	}
 </style>

@@ -22,6 +22,7 @@
 	let cantidades = $state<Record<number, number>>({});
 	let enviandoPedido = $state(false);
 	let errorPedido = $state('');
+	let catActiva = $state(data.productos.length ? (Object.keys(Object.groupBy(data.productos.filter(p => p.activo && p.disponible), p => p.categoria))[0] ?? '') : '');
 
 	// ── Cerrar y cobrar ──────────────────────────────────────────────────────
 	let mostrarCobro = $state(false);
@@ -299,22 +300,27 @@
 			</div>
 
 			<div class="picker-contenido">
-				{#each productosPorCategoria as [cat, prods]}
-					<h3 class="cat-titulo">{cat}</h3>
-					<div class="grilla-prods">
-						{#each prods as prod (prod.id)}
-							<div class="prod-item">
-								<span class="prod-nombre">{prod.nombre}</span>
-								<span class="prod-precio">{pesos(prod.precio)}</span>
-								<div class="contador">
-									<button class="btn-cnt" onclick={() => ajustarCantidad(prod.id, -1)} disabled={!cantidades[prod.id]}>−</button>
-									<span class="cnt-val">{cantidades[prod.id] ?? 0}</span>
-									<button class="btn-cnt" onclick={() => ajustarCantidad(prod.id, 1)}>+</button>
-								</div>
-							</div>
-						{/each}
-					</div>
-				{/each}
+				<div class="picker-cats">
+					{#each productosPorCategoria as [cat]}
+						<button class="picker-cat-btn" class:activa-cat={catActiva === cat} onclick={() => (catActiva = cat)}>{cat}</button>
+					{/each}
+				</div>
+				<div class="grilla-prods-cards">
+					{#each (productosPorCategoria.find(([c]) => c === catActiva)?.[1] ?? []) as prod (prod.id)}
+						<button class="prod-card" onclick={() => ajustarCantidad(prod.id, 1)}>
+							<span class="prod-foto">
+								{#if prod.foto}
+									<img src={prod.foto} alt={prod.nombre} />
+								{/if}
+							</span>
+							<span class="prod-card-nombre">{prod.nombre}</span>
+							<span class="prod-card-precio">{pesos(prod.precio)}</span>
+							{#if cantidades[prod.id]}
+								<span class="prod-badge">{cantidades[prod.id]}</span>
+							{/if}
+						</button>
+					{/each}
+				</div>
 			</div>
 
 			<div class="picker-footer">
@@ -410,15 +416,18 @@
 	.picker-header h2 { margin: 0; }
 	.picker-contenido { overflow-y: auto; padding: var(--sp-4) var(--sp-5); flex: 1; }
 	.picker-footer { padding: var(--sp-4) var(--sp-5); border-top: 1px solid var(--c-linea); flex-shrink: 0; }
-	.cat-titulo { font-size: var(--fs-14); text-transform: uppercase; opacity: 0.6; margin: var(--sp-3) 0 var(--sp-2); }
-	.grilla-prods { display: grid; gap: var(--sp-2); }
-	.prod-item { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; border-bottom: 1px solid var(--c-linea); }
-	.prod-nombre { flex: 1; font-weight: 500; }
-	.prod-precio { font-size: var(--fs-14); color: var(--c-hoja); min-width: 4rem; text-align: right; }
-	.contador { display: flex; align-items: center; gap: var(--sp-2); }
-	.btn-cnt { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--c-linea-fuerte); background: var(--c-papel); font-size: var(--fs-18); font-weight: 700; cursor: pointer; display: grid; place-content: center; }
-	.btn-cnt:disabled { opacity: 0.3; cursor: default; }
-	.cnt-val { min-width: 1.5rem; text-align: center; font-weight: 700; }
+	.picker-cats { display: flex; gap: var(--sp-2); overflow-x: auto; padding-bottom: var(--sp-3); scrollbar-width: none; }
+	.picker-cats::-webkit-scrollbar { display: none; }
+	.picker-cat-btn { padding: var(--sp-2) var(--sp-3); border: 1.5px solid var(--c-linea-fuerte); border-radius: var(--r-pill); background: var(--c-papel); font: 600 var(--fs-14) var(--f-titulo); cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+	.picker-cat-btn.activa-cat { background: var(--c-bosque); color: #fff; border-color: var(--c-bosque); }
+	.grilla-prods-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--sp-3); padding-top: var(--sp-2); }
+	.prod-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); padding: var(--sp-3) var(--sp-2); background: var(--c-papel); border: 1.5px solid var(--c-linea); border-radius: var(--r-lg); cursor: pointer; text-align: center; transition: transform 0.1s; }
+	.prod-card:active { transform: scale(0.96); }
+	.prod-foto { width: 72px; height: 72px; border-radius: 50%; background: var(--c-arena); overflow: hidden; display: grid; place-items: center; }
+	.prod-foto img { width: 100%; height: 100%; object-fit: cover; }
+	.prod-card-nombre { font: 600 var(--fs-12) var(--f-titulo); text-transform: uppercase; letter-spacing: 0.03em; }
+	.prod-card-precio { font: 600 var(--fs-16) var(--f-titulo); color: var(--c-bosque); }
+	.prod-badge { position: absolute; top: -6px; right: -6px; width: 28px; height: 28px; border-radius: 50%; background: var(--c-hoja-fuerte); color: #fff; font: 700 var(--fs-14) var(--f-titulo); display: grid; place-items: center; }
 	.picker-resumen { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
 
 	/* Modal cobro */

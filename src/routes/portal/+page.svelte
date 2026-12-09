@@ -214,6 +214,14 @@
 	@media (max-width: 1100px) {
 		.columnas { grid-template-columns: 1fr; }
 	}
+	@media (max-width: 600px) {
+		.pedidos { padding: 0 var(--sp-2) var(--sp-3); gap: var(--sp-3); }
+		.barra { gap: var(--sp-2); padding-bottom: var(--sp-2); }
+		.tabs { border-bottom: none; gap: 0; }
+		.tab { font-size: var(--fs-14); height: 44px; padding: 0 var(--sp-2); }
+		.cuenta { min-width: 22px; font-size: var(--fs-12); line-height: 20px; }
+		.rejilla { grid-template-columns: 1fr; gap: var(--sp-3); }
+	}
 	.megafono { background: var(--c-maiz); color: var(--c-bosque); }
 	.megafono:hover { background: var(--c-maiz-claro); }
 	@media (prefers-reduced-motion: reduce) { .parpadea { animation: none; background: var(--c-maiz-claro); } }
