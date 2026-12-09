@@ -41,6 +41,14 @@
 	const totalPendiente = $derived(pedidosPendientes.reduce((s, p) => s + p.total, 0));
 	const totalMesa = $derived(totalPagado + totalPendiente);
 
+	const PROMO_FOTOS: Record<string, [string, string]> = {
+		'Promo de comida': ['/img/dishes/chilaquiles-pollo.jpg', '/img/dishes/cafe-olla.jpg'],
+		'Promo Ensalada': ['/img/dishes/ensalada-pollo.jpg', '/img/dishes/agua.png'],
+		'Promo Panini': ['/img/dishes/chapata-jamon.jpg', '/img/dishes/agua.png'],
+		'Promo Cafetera 1': ['/img/dishes/cafe-olla.jpg', '/img/dishes/mini-donas.jpg'],
+		'Promo Cafetera 2': ['/img/dishes/cappuccino.jpg', '/img/dishes/pastel-zanahoria.jpg'],
+	};
+
 	// Productos agrupados por categoría para el picker
 	const productosPorCategoria = $derived(
 		Object.entries(
@@ -162,6 +170,45 @@
 		cerrando = false;
 	}
 
+	async function eliminarPedido(pedidoId: number) {
+		try {
+			await api.cambiarEstado(pedidoId, 'cancelado');
+			await cargarMesaActiva();
+			await cargarMesas();
+		} catch (e) {
+			error = (e as Error).message;
+		}
+	}
+
+	// Cobro libre en mesa
+	let mostrarCobroLibre = $state(false);
+	let montoLibre = $state('');
+	let errorLibre = $state('');
+	let enviandoLibre = $state(false);
+
+	async function agregarCobroLibre() {
+		const monto = parseInt(montoLibre || '0', 10);
+		if (monto < 5) { errorLibre = 'Mínimo $5'; return; }
+		if (!mesaActiva) return;
+		enviandoLibre = true;
+		errorLibre = '';
+		try {
+			await api.crearPedido({
+				canal: 'mesa',
+				mesaId: mesaActiva.id,
+				pagoMetodo: 'efectivo',
+				items: [{ nombre: 'Cobro libre', precioManual: monto, cantidad: 1, opcionIds: [] }]
+			});
+			montoLibre = '';
+			mostrarCobroLibre = false;
+			await cargarMesaActiva();
+			await cargarMesas();
+		} catch (e) {
+			errorLibre = (e as Error).message;
+		}
+		enviandoLibre = false;
+	}
+
 	function tiempoAbierta(abiertaEn: number): string {
 		const min = Math.floor((Date.now() - abiertaEn) / 60000);
 		if (min < 1) return 'recién abierta';
@@ -237,6 +284,9 @@
 					<button class="btn sec" onclick={() => { mostrarPicker = true; cantidades = {}; errorPedido = ''; }}>
 						+ Agregar pedido
 					</button>
+					<button class="btn sec" onclick={() => { mostrarCobroLibre = true; montoLibre = ''; errorLibre = ''; }}>
+						$ Cobro libre
+					</button>
 					<button class="btn verde" onclick={() => { mostrarCobro = true; errorCobro = ''; }}>
 						Cerrar y cobrar
 					</button>
@@ -280,6 +330,9 @@
 									<span class="chip {p.pagoEstado === 'pagado' ? 'chip-pagado' : 'chip-pendiente'}">
 										{p.pagoEstado === 'pagado' ? 'Pagado' : 'Pendiente'}
 									</span>
+									{#if p.pagoEstado === 'pendiente'}
+										<button class="btn-eliminar" onclick={() => eliminarPedido(p.id)}>✕</button>
+									{/if}
 								</td>
 							</tr>
 						{/each}
@@ -307,12 +360,19 @@
 				</div>
 				<div class="grilla-prods-cards">
 					{#each (productosPorCategoria.find(([c]) => c === catActiva)?.[1] ?? []) as prod (prod.id)}
+						{@const pf = PROMO_FOTOS[prod.nombre]}
 						<button class="prod-card" onclick={() => ajustarCantidad(prod.id, 1)}>
-							<span class="prod-foto">
-								{#if prod.foto}
-									<img src={prod.foto} alt={prod.nombre} />
-								{/if}
-							</span>
+							{#if pf}
+								<span class="prod-foto-promo">
+									<img src={pf[0]} alt="" class="promo-img-sm" />
+									<span class="promo-mas-sm">+</span>
+									<img src={pf[1]} alt="" class="promo-img-sm" />
+								</span>
+							{:else}
+								<span class="prod-foto">
+									{#if prod.foto}<img src={prod.foto} alt={prod.nombre} />{/if}
+								</span>
+							{/if}
 							<span class="prod-card-nombre">{prod.nombre}</span>
 							<span class="prod-card-precio">{pesos(prod.precio)}</span>
 							{#if cantidades[prod.id]}
@@ -357,7 +417,6 @@
 					<legend>Forma de pago</legend>
 					<label><input type="radio" bind:group={metodoPago} value="efectivo" /> Efectivo</label>
 					<label><input type="radio" bind:group={metodoPago} value="tarjeta" /> Tarjeta</label>
-					<label><input type="radio" bind:group={metodoPago} value="transferencia" /> Transferencia</label>
 				</fieldset>
 			{/if}
 
@@ -368,6 +427,25 @@
 					{cerrando ? 'Procesando…' : totalPendiente > 0 ? `Cobrar ${pesos(totalPendiente)} y cerrar` : 'Cerrar mesa'}
 				</button>
 				<button class="btn sec" onclick={() => (mostrarCobro = false)}>Cancelar</button>
+			</div>
+		</div>
+	</div>
+{/if}
+
+{#if mostrarCobroLibre && mesaActiva}
+	<div class="modal-fondo" role="presentation" onclick={(e) => e.target === e.currentTarget && (mostrarCobroLibre = false)}>
+		<div class="modal cobro-modal" role="dialog" aria-modal="true" aria-label="Cobro libre">
+			<h2>Cobro libre — Mesa {mesaActiva.numero}</h2>
+			<label class="campo">Monto ($)
+				<input type="number" bind:value={montoLibre} placeholder="0" min="5" inputmode="numeric"
+					onkeydown={(e) => e.key === 'Enter' && agregarCobroLibre()} />
+			</label>
+			{#if errorLibre}<p class="error">{errorLibre}</p>{/if}
+			<div class="cobro-btns">
+				<button class="btn lg" onclick={agregarCobroLibre} disabled={enviandoLibre}>
+					{enviandoLibre ? 'Agregando…' : 'Agregar a mesa'}
+				</button>
+				<button class="btn sec" onclick={() => (mostrarCobroLibre = false)}>Cancelar</button>
 			</div>
 		</div>
 	</div>
@@ -428,6 +506,11 @@
 	.prod-card-nombre { font: 600 var(--fs-12) var(--f-titulo); text-transform: uppercase; letter-spacing: 0.03em; }
 	.prod-card-precio { font: 600 var(--fs-16) var(--f-titulo); color: var(--c-bosque); }
 	.prod-badge { position: absolute; top: -6px; right: -6px; width: 28px; height: 28px; border-radius: 50%; background: var(--c-hoja-fuerte); color: #fff; font: 700 var(--fs-14) var(--f-titulo); display: grid; place-items: center; }
+	.prod-foto-promo { display: flex; align-items: center; gap: 4px; }
+	.promo-img-sm { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; box-shadow: var(--sh-1); }
+	.promo-mas-sm { font: 700 16px var(--f-titulo); color: var(--c-hoja-fuerte); }
+	.btn-eliminar { border: 0; background: none; color: var(--c-cancelado); font-size: var(--fs-16); font-weight: 700; cursor: pointer; padding: 2px 8px; border-radius: var(--r-sm); margin-left: var(--sp-2); }
+	.btn-eliminar:hover { background: var(--c-cancelado-bg); }
 	.picker-resumen { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
 
 	/* Modal cobro */
