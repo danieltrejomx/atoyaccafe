@@ -105,7 +105,7 @@
 
 		{#if cargandoTurno}
 			<main class="centro-turno"><p>Cargando...</p></main>
-		{:else if turnoAjeno && esCajaOAdmin}
+		{:else if turnoAjeno}
 			<!-- Hay un turno abierto de otra persona -->
 			<main class="centro-turno">
 				<div class="tarjeta turno-card">
