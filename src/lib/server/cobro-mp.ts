@@ -30,7 +30,12 @@ async function mp(url: string, init: RequestInit = {}) {
 	const data = await r.json().catch(() => ({})) as Record<string, unknown>;
 	if (!r.ok) {
 		console.error('Mercado Pago', r.status, JSON.stringify(data).slice(0, 300));
-		const msg = typeof data.message === 'string' ? data.message : 'No se pudo contactar la terminal. Intenta de nuevo.';
+		const raw = typeof data.message === 'string' ? data.message : '';
+		const TRADUCCIONES: Record<string, string> = {
+			'There is already a queued intent for the device': 'Ya hay un cobro pendiente en la terminal. Espera unos segundos e intenta de nuevo.',
+			'amount: Must be greater than or equal to 500': 'El monto mínimo para cobrar con tarjeta es $5.',
+		};
+		const msg = TRADUCCIONES[raw] || raw || 'No se pudo contactar la terminal. Intenta de nuevo.';
 		throw new ErrorNegocio(msg, 502);
 	}
 	return data;
