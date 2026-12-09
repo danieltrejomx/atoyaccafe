@@ -5,6 +5,13 @@
 	import Icono from '$lib/portal/Icono.svelte';
 	import { pesos } from '$lib/portal/acceso';
 
+	function hoyStr() {
+		return new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Mexico_City' });
+	}
+
+	let fechaSel = $state(hoyStr());
+	const esHoy = $derived(fechaSel === hoyStr());
+
 	let movimientos = $state<CajaMov[]>([]);
 	let error = $state('');
 	let tipo = $state<string>('retiro');
@@ -78,11 +85,18 @@
 
 	async function cargar() {
 		try {
-			movimientos = await api.movimientosCaja();
-			const pedidos = await api.pedidos({});
+			const f = esHoy ? undefined : fechaSel;
+			movimientos = await api.movimientosCaja(f);
+			const pedidos = await api.pedidos(f ? { fecha: f } : {});
 			pedidosDia = pedidos;
 			propinasDia = pedidos.filter(p => p.pagoEstado === 'pagado' && p.estado !== 'cancelado').reduce((s, p) => s + (p.propina ?? 0), 0);
 		} catch (e) { error = (e as Error).message; }
+	}
+
+	function cambiarFecha(nueva: string) {
+		fechaSel = nueva;
+		filtroUsuario = 'todos';
+		cargar();
 	}
 
 	async function registrar() {
@@ -126,13 +140,23 @@
 
 	onMount(() => {
 		cargar();
-		intervalo = setInterval(cargar, 10_000);
+		intervalo = setInterval(() => { if (esHoy) cargar(); }, 10_000);
 		return () => clearInterval(intervalo);
 	});
 </script>
 
 <div class="pagina">
-	<h1>Caja del d&iacute;a</h1>
+	<div class="titulo-fecha">
+		<h1>{esHoy ? 'Caja del día' : `Caja del ${new Date(fechaSel + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })}`}</h1>
+		<div class="fecha-controles">
+			<button class="btn-fecha" onclick={() => { const d = new Date(fechaSel + 'T12:00:00'); d.setDate(d.getDate() - 1); cambiarFecha(d.toLocaleDateString('sv-SE')); }}>&#8249;</button>
+			<input type="date" value={fechaSel} max={hoyStr()} onchange={(e) => cambiarFecha((e.target as HTMLInputElement).value)} />
+			{#if !esHoy}
+				<button class="btn-fecha" onclick={() => { const d = new Date(fechaSel + 'T12:00:00'); d.setDate(d.getDate() + 1); cambiarFecha(d.toLocaleDateString('sv-SE')); }}>&#8250;</button>
+				<button class="btn sec chico" onclick={() => cambiarFecha(hoyStr())}>Hoy</button>
+			{/if}
+		</div>
+	</div>
 
 	<!-- ── Fila principal: resumen + top productos ── -->
 	<div class="fila-principal">
@@ -219,7 +243,8 @@
 		{/if}
 	</div>
 
-	<!-- ── Registrar movimiento ── -->
+	<!-- ── Registrar movimiento (solo hoy) ── -->
+	{#if esHoy}
 	<div class="panel">
 		<h2>Registrar movimiento</h2>
 		<div class="form-mov">
@@ -232,11 +257,12 @@
 		</div>
 		{#if error}<p class="error">{error}</p>{/if}
 	</div>
+	{/if}
 
 	<!-- ── Movimientos del día ── -->
 	<div class="panel">
 		<div class="mov-header">
-			<h2>Movimientos de hoy <span class="auto-txt">(se actualiza solo)</span></h2>
+			<h2>Movimientos{#if esHoy} <span class="auto-txt">(se actualiza solo)</span>{/if}</h2>
 			{#if personas.length > 1}
 				<select class="filtro-persona" bind:value={filtroUsuario}>
 					<option value="todos">Todos</option>
@@ -283,6 +309,21 @@
 {/if}
 
 <style>
+	/* ── Título + fecha ── */
+	.titulo-fecha { display: flex; align-items: center; gap: var(--sp-4); flex-wrap: wrap; margin-bottom: var(--sp-2); }
+	.titulo-fecha h1 { margin: 0; }
+	.fecha-controles { display: flex; align-items: center; gap: var(--sp-2); }
+	.fecha-controles input[type="date"] {
+		padding: 4px 10px; border-radius: var(--r-md); border: 1.5px solid var(--c-linea-fuerte);
+		font-size: var(--fs-14); font-family: inherit; background: var(--c-papel); color: inherit;
+	}
+	.btn-fecha {
+		border: 1.5px solid var(--c-linea-fuerte); background: var(--c-papel); border-radius: var(--r-md);
+		width: 32px; height: 32px; font-size: 18px; cursor: pointer; display: grid; place-items: center;
+		color: inherit; font-weight: 700;
+	}
+	.btn-fecha:hover { background: var(--c-arena); }
+
 	/* ── Fila principal: resumen + top ── */
 	.fila-principal { display: grid; grid-template-columns: 1fr 320px; gap: var(--sp-4); align-items: start; }
 

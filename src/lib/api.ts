@@ -100,7 +100,7 @@ export function crearApi(f?: typeof fetch) {
 	return {
 		productos: (todos = false) => pedir<Producto[]>(`/api/productos${todos ? '?todos=1' : ''}`),
 		crearPedido: (p: CrearPedidoInput) => pedir<Pedido>('/api/pedidos', 'POST', p),
-		pedidos: (filtro: { canal?: Canal; estado?: Estado } = {}) =>
+		pedidos: (filtro: { canal?: Canal; estado?: Estado; fecha?: string } = {}) =>
 			pedir<Pedido[]>(`/api/pedidos${qs(filtro)}`),
 		pedido: (id: number) => pedir<Pedido>(`/api/pedidos/${id}`),
 		cambiarEstado: (id: number, estado: Estado) =>
@@ -120,7 +120,7 @@ export function crearApi(f?: typeof fetch) {
 		abrirTurno: (cajaInicial: number) => pedir<{ turno: TurnoCaja }>('/api/turno-caja', 'POST', { cajaInicial }),
 		cerrarTurno: (cajaCierre: number) => pedir<{ ok: true; turno: TurnoCaja }>('/api/turno-caja', 'PATCH', { cajaCierre }),
 		// Caja
-		movimientosCaja: () => pedir<CajaMov[]>('/api/caja'),
+		movimientosCaja: (fecha?: string) => pedir<CajaMov[]>(`/api/caja${fecha ? `?fecha=${fecha}` : ''}`),
 		crearMovCaja: (p: { tipo: string; monto: number; concepto?: string }) => pedir<CajaMov>('/api/caja', 'POST', p),
 		// Avisos
 		avisos: () => pedir<AvisosResp>('/api/avisos'),

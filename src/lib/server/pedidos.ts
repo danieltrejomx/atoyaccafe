@@ -35,8 +35,9 @@ export function obtenerPedido(id: number, conn: Db | Tx = getDb()): Pedido | und
 }
 
 /** Pedidos del día del negocio (los más nuevos primero), filtrables. */
-export function listarPedidos(f: { canal?: Canal; estado?: Estado } = {}): Pedido[] {
+export function listarPedidos(f: { canal?: Canal; estado?: Estado; fecha?: string } = {}): Pedido[] {
 	const db = getDb();
+	const fecha = f.fecha ?? fechaNegocio();
 	return armar(
 		db,
 		db
@@ -44,7 +45,7 @@ export function listarPedidos(f: { canal?: Canal; estado?: Estado } = {}): Pedid
 			.from(pedidos)
 			.where(
 				and(
-					eq(pedidos.fecha, fechaNegocio()),
+					eq(pedidos.fecha, fecha),
 					f.canal ? eq(pedidos.canal, f.canal) : undefined,
 					f.estado ? eq(pedidos.estado, f.estado) : undefined
 				)

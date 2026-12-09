@@ -13,10 +13,11 @@ const crearMovSchema = z.object({
 	concepto: z.string().max(200).optional()
 });
 
-export const GET: RequestHandler = ({ locals }) =>
+export const GET: RequestHandler = ({ locals, url }) =>
 	manejar(() => {
 		exigirRol(locals, 'admin', 'caja');
-		const fecha = fechaNegocio();
+		const fechaParam = url.searchParams.get('fecha');
+		const fecha = fechaParam && /^\d{4}-\d{2}-\d{2}$/.test(fechaParam) ? fechaParam : fechaNegocio();
 		const rows = getDb()
 			.select({
 				id: schema.movimientosCaja.id,
