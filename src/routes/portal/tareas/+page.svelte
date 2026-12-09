@@ -253,6 +253,11 @@
 								{/if}
 								{#if hecho.foto}
 									<a href="/api/avisos/fotos/{hecho.foto}" target="_blank" class="foto-link">Ver foto</a>
+								{:else}
+									<label class="btn chico sec foto-btn">
+										📷
+										<input type="file" accept="image/*" capture="environment" onchange={(e) => subirFotoTarea(t.id, 1, e)} hidden />
+									</label>
 								{/if}
 								{#if hecho.nota}
 									<small class="nota-text">{hecho.nota}</small>
@@ -373,6 +378,11 @@
 								{/if}
 								{#if hecho.foto}
 									<a href="/api/avisos/fotos/{hecho.foto}" target="_blank" class="foto-link">Ver foto</a>
+								{:else}
+									<label class="btn chico sec foto-btn">
+										📷
+										<input type="file" accept="image/*" capture="environment" onchange={(e) => subirFotoTarea(t.id, 1, e)} hidden />
+									</label>
 								{/if}
 								{#if hecho.nota}
 									<small class="nota-text">{hecho.nota}</small>
