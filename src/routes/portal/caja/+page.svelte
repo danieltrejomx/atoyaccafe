@@ -31,13 +31,13 @@
 
 	const esEntrada = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'venta_tarjeta' || t === 'ajuste';
 	const saldo = $derived(movimientos.reduce((acc, m) => acc + (esEntrada(m.tipo) ? m.monto : -m.monto), 0));
-	const ventas = $derived(movimientos.filter(m => m.tipo === 'venta_efectivo' || m.tipo === 'venta_tarjeta').reduce((a, m) => a + m.monto, 0));
-	const numVentas = $derived(movimientos.filter(m => m.tipo === 'venta_efectivo' || m.tipo === 'venta_tarjeta').length);
+	const ventasEfectivo = $derived(movimientos.filter(m => m.tipo === 'venta_efectivo').reduce((a, m) => a + m.monto, 0));
 	const ventasTarjeta = $derived(movimientos.filter(m => m.tipo === 'venta_tarjeta').reduce((a, m) => a + m.monto, 0));
-	const entradas = $derived(movimientos.filter(m => esEntrada(m.tipo)).reduce((a, m) => a + m.monto, 0));
+	const ventas = $derived(ventasEfectivo + ventasTarjeta);
+	const numEfectivo = $derived(movimientos.filter(m => m.tipo === 'venta_efectivo').length);
+	const numTarjeta = $derived(movimientos.filter(m => m.tipo === 'venta_tarjeta').length);
 	const salidas = $derived(movimientos.filter(m => !esEntrada(m.tipo)).reduce((a, m) => a + m.monto, 0));
 
-	// Propina neta: propina - 2.5% comisión terminal
 	const comisionTerminal = 0.025;
 	const propinaNeta = $derived(Math.round(propinasDia * (1 - comisionTerminal)));
 
@@ -102,65 +102,75 @@
 
 	onMount(() => {
 		cargar();
-		// Auto-refresh cada 10 segundos para ver ventas nuevas
 		intervalo = setInterval(cargar, 10_000);
 		return () => clearInterval(intervalo);
 	});
 </script>
 
 <div class="pagina">
-	<h1>Caja del día</h1>
+	<h1>Caja del d&iacute;a</h1>
 
-	<div class="resumen">
-		<div class="panel tarjeta ventas-card">
-			<p class="etiqueta">Ventas efectivo</p>
-			<p class="gran verde">+{pesos(ventas - ventasTarjeta)}</p>
-			<p class="sub">{movimientos.filter(m => m.tipo === 'venta_efectivo').length} pedidos</p>
+	<!-- ── Fila principal: resumen + top productos ── -->
+	<div class="fila-principal">
+
+		<!-- Izquierda: tarjetas resumen -->
+		<div class="col-resumen">
+			<div class="grid-tarjetas">
+				<div class="tarjeta">
+					<span class="etiqueta">Efectivo</span>
+					<span class="valor verde">+{pesos(ventasEfectivo)}</span>
+					<span class="detalle">{numEfectivo} pedidos</span>
+				</div>
+				<div class="tarjeta">
+					<span class="etiqueta">Tarjeta</span>
+					<span class="valor verde">+{pesos(ventasTarjeta)}</span>
+					<span class="detalle">{numTarjeta} pedidos</span>
+				</div>
+				<div class="tarjeta">
+					<span class="etiqueta">Total ventas</span>
+					<span class="valor verde">+{pesos(ventas)}</span>
+					<span class="detalle">{numEfectivo + numTarjeta} pedidos</span>
+				</div>
+				<div class="tarjeta">
+					<span class="etiqueta">Salidas</span>
+					<span class="valor rojo">-{pesos(salidas)}</span>
+				</div>
+			</div>
+
+			<!-- Saldo y propinas -->
+			<div class="grid-tarjetas sub-row">
+				{#if propinasDia > 0}
+					<div class="tarjeta propina">
+						<span class="etiqueta">Propinas</span>
+						<span class="valor verde">{pesos(propinaNeta)}</span>
+						<span class="detalle">Bruto {pesos(propinasDia)} - 2.5% terminal</span>
+					</div>
+				{/if}
+				<div class="tarjeta saldo-card">
+					<span class="etiqueta">Saldo en caja</span>
+					<span class="valor saldo-num">{pesos(saldo)}</span>
+				</div>
+			</div>
 		</div>
-		<div class="panel tarjeta ventas-card">
-			<p class="etiqueta">Ventas tarjeta</p>
-			<p class="gran verde">+{pesos(ventasTarjeta)}</p>
-			<p class="sub">{movimientos.filter(m => m.tipo === 'venta_tarjeta').length} pedidos</p>
-		</div>
-		<div class="panel tarjeta entrada">
-			<p class="etiqueta">Total ventas</p>
-			<p class="gran verde">+{pesos(ventas)}</p>
-			<p class="sub">{numVentas} pedidos total</p>
-		</div>
-		<div class="panel tarjeta salida">
-			<p class="etiqueta">Salidas</p>
-			<p class="gran rojo">-{pesos(salidas)}</p>
-		</div>
-		{#if propinasDia > 0}
-			<div class="panel tarjeta propina-card">
-				<p class="etiqueta">💰 Tus propinas</p>
-				<p class="gran verde">{pesos(propinaNeta)}</p>
-				<p class="sub">Propina total: {pesos(propinasDia)}</p>
-				<p class="sub">- Comisión terminal 2.5%: -{pesos(propinasDia - propinaNeta)}</p>
-				<p class="sub" style="font-weight:600">Te llevas: {pesos(propinaNeta)}</p>
+
+		<!-- Derecha: top productos -->
+		{#if topProductos().length > 0}
+			<div class="col-top panel">
+				<h2>Top productos</h2>
+				<div class="top-lista">
+					{#each topProductos() as [nombre, cantidad], i}
+						<div class="top-fila" class:es-top={i < 3}>
+							<span class="top-num">{i + 1}</span>
+							<span class="top-nombre">{nombre}</span>
+							<span class="top-cant">{cantidad}</span>
+						</div>
+					{/each}
+				</div>
 			</div>
 		{/if}
-		<div class="panel tarjeta saldo">
-			<p class="etiqueta">Saldo en caja</p>
-			<p class="gran">{pesos(saldo)}</p>
-		</div>
 	</div>
 
-	{#if topProductos().length > 0}
-		<div class="panel">
-			<h2>Top productos del día</h2>
-			<div class="top-grid">
-				{#each topProductos() as [nombre, cantidad], i}
-					<div class="top-item" class:top3={i < 3}>
-						<span class="top-pos">{i + 1}</span>
-						<span class="top-nombre">{nombre}</span>
-						<span class="top-cant">{cantidad}</span>
-					</div>
-				{/each}
-			</div>
-		</div>
-	{/if}
-
+	<!-- ── Registrar movimiento ── -->
 	<div class="panel">
 		<h2>Registrar movimiento</h2>
 		<div class="form-mov">
@@ -174,6 +184,7 @@
 		{#if error}<p class="error">{error}</p>{/if}
 	</div>
 
+	<!-- ── Movimientos del día ── -->
 	<div class="panel">
 		<div class="mov-header">
 			<h2>Movimientos de hoy <span class="auto-txt">(se actualiza solo)</span></h2>
@@ -185,15 +196,15 @@
 			{/if}
 		</div>
 		{#if movimientos.length === 0}
-			<p class="vacio">Sin movimientos todavía.</p>
+			<p class="vacio">Sin movimientos todav&iacute;a.</p>
 		{:else}
 			<table>
-				<thead><tr><th>Hora</th><th>Quién</th><th>Tipo</th><th>Concepto</th><th class="num">Monto</th><th></th></tr></thead>
+				<thead><tr><th>Hora</th><th>Qui&eacute;n</th><th>Tipo</th><th>Concepto</th><th class="num">Monto</th><th></th></tr></thead>
 				<tbody>
 					{#each movsFiltrados as m (m.id)}
 						<tr class:nueva={m.tipo === 'venta_efectivo'}>
 							<td>{hora(m.creadoEn)}</td>
-							<td>{m.usuario || '—'}</td>
+							<td class="col-quien">{m.usuario || '—'}</td>
 							<td><span class="chip-tipo" class:entrada={esEntrada(m.tipo)} class:salida={!esEntrada(m.tipo)}>{nombreTipo(m.tipo)}</span></td>
 							<td>{m.concepto || '—'}</td>
 							<td class="num" class:verde={esEntrada(m.tipo)} class:rojo={!esEntrada(m.tipo)}>
@@ -223,41 +234,74 @@
 {/if}
 
 <style>
-	.resumen { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-4); }
-	.tarjeta { text-align: center; }
-	.gran { font: 700 var(--fs-40) var(--f-titulo); margin: var(--sp-2) 0 0; }
-	.sub { font-size: var(--fs-14); color: var(--c-hoja); margin-top: var(--sp-1); }
+	/* ── Fila principal: resumen + top ── */
+	.fila-principal { display: grid; grid-template-columns: 1fr 320px; gap: var(--sp-4); align-items: start; }
+
+	/* Tarjetas resumen */
+	.grid-tarjetas { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-3); }
+	.sub-row { grid-template-columns: repeat(2, 1fr); margin-top: var(--sp-3); }
+	.tarjeta {
+		display: flex; flex-direction: column; align-items: center; gap: var(--sp-1);
+		padding: var(--sp-3) var(--sp-2);
+		background: var(--c-papel); border: 1.5px solid var(--c-linea); border-radius: var(--r-lg);
+		text-align: center;
+	}
+	.etiqueta { font-size: var(--fs-12); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--c-hoja); }
+	.valor { font: 700 var(--fs-24) var(--f-titulo); }
+	.detalle { font-size: var(--fs-12); color: var(--c-hoja); }
 	.verde { color: var(--c-listo); }
 	.rojo { color: var(--c-cancelado); }
+	.saldo-num { color: var(--c-bosque); font-size: var(--fs-28, 28px); }
+	.saldo-card { border-color: var(--c-bosque); background: var(--c-arena); }
+	.propina { border-color: var(--c-listo); }
+
+	/* Top productos */
+	.col-top { max-height: 340px; overflow-y: auto; }
+	.col-top h2 { margin-bottom: var(--sp-2); }
+	.top-lista { display: grid; gap: 2px; }
+	.top-fila {
+		display: flex; align-items: center; gap: var(--sp-2);
+		padding: var(--sp-1) var(--sp-2); border-radius: var(--r-sm);
+		font-size: var(--fs-14);
+	}
+	.es-top { background: var(--c-arena); font-weight: 600; }
+	.top-num { width: 20px; text-align: center; font-weight: 700; color: var(--c-hoja); font-size: var(--fs-12); }
+	.es-top .top-num { color: var(--c-bosque); }
+	.top-nombre { flex: 1; }
+	.top-cant { font-weight: 700; color: var(--c-bosque); min-width: 28px; text-align: right; }
+
+	/* Form movimiento */
 	.form-mov { display: flex; gap: var(--sp-3); flex-wrap: wrap; align-items: center; margin-top: var(--sp-3); }
 	.form-mov select, .form-mov input { flex: 1; min-width: 140px; }
 	.form-mov .btn { flex: none; }
+
+	/* Movimientos */
 	h2 { margin-bottom: var(--sp-2); }
 	.auto-txt { font-size: var(--fs-14); color: var(--c-hoja); font-weight: 400; }
+	.mov-header { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+	.filtro-persona { padding: 4px 10px; border-radius: var(--r-md); border: 1.5px solid var(--c-linea-fuerte); font-size: var(--fs-14); }
+	.col-quien { font-weight: 600; font-size: var(--fs-13, 13px); color: var(--c-hoja-fuerte); }
 	.btn-del { border: 0; background: none; color: var(--c-cancelado); font-size: var(--fs-14); cursor: pointer; opacity: 0.5; padding: 2px 6px; }
 	.btn-del:hover { opacity: 1; }
 	.chip-tipo { display: inline-block; padding: 2px 10px; border-radius: var(--r-pill); font-size: var(--fs-12); font-weight: 600; }
 	.chip-tipo.entrada { background: var(--c-listo-bg); color: var(--c-listo); }
 	.chip-tipo.salida { background: var(--c-cancelado-bg); color: var(--c-cancelado); }
 	.nueva { background: var(--c-listo-bg); }
-	@media (max-width: 900px) { .resumen { grid-template-columns: repeat(2, 1fr); } }
-	.top-grid { display: grid; gap: var(--sp-1); margin-top: var(--sp-2); }
-	.top-item { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); }
-	.top3 { background: var(--c-arena); font-weight: 600; }
-	.top-pos { width: 24px; text-align: center; font-weight: 700; color: var(--c-hoja); font-size: var(--fs-14); }
-	.top3 .top-pos { color: var(--c-bosque); }
-	.top-nombre { flex: 1; }
-	.top-cant { font-weight: 700; font-size: var(--fs-18); color: var(--c-bosque); }
-	.mov-header { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
-	.filtro-persona { padding: 4px 10px; border-radius: var(--r-md); border: 1.5px solid var(--c-linea-fuerte); font-size: var(--fs-14); }
+
+	/* Responsive */
+	@media (max-width: 900px) {
+		.fila-principal { grid-template-columns: 1fr; }
+		.col-top { max-height: none; }
+	}
 	@media (max-width: 600px) {
-		.resumen { grid-template-columns: 1fr; }
-		.gran { font-size: var(--fs-28, 28px); }
+		.grid-tarjetas { grid-template-columns: repeat(2, 1fr); gap: var(--sp-2); }
+		.sub-row { grid-template-columns: 1fr; }
+		.valor { font-size: var(--fs-20); }
+		.saldo-num { font-size: var(--fs-24); }
 		.form-mov { flex-direction: column; gap: var(--sp-2); }
 		.form-mov select, .form-mov input { min-width: 0; width: 100%; }
 		.form-mov .btn { width: 100%; }
-		/* Table scrolls horizontally */
 		.panel { overflow-x: auto; }
-		table { min-width: 480px; font-size: var(--fs-13, 13px); }
+		table { min-width: 520px; font-size: var(--fs-13, 13px); }
 	}
 </style>
