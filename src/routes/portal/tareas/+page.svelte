@@ -11,19 +11,27 @@
 	}
 
 	const TAREAS_APERTURA: Tarea[] = [
-		{ id: 'apertura_candado_llaves', nombre: 'Guardar candado y llaves en su lugar', rondas: 1 },
-		{ id: 'apertura_control_tv', nombre: 'Guardar control de TV', rondas: 1 },
-		{ id: 'apertura_barrer_frente', nombre: 'Barrer frente', rondas: 1 },
-		{ id: 'apertura_limpiar_mesas', nombre: 'Limpiar mesas', rondas: 1 },
-		{ id: 'apertura_poner_cortinas', nombre: 'Poner cortinas', rondas: 1 },
-		{ id: 'apertura_lavar_bano', nombre: 'Lavar baño', rondas: 1 },
-		{ id: 'apertura_barrer_patio', nombre: 'Barrer patio', rondas: 1 },
-		{ id: 'apertura_aguas_horchata', nombre: 'Preparar 3 aguas de horchata', rondas: 1 },
-		{ id: 'apertura_aguas_jamaica', nombre: 'Preparar 3 aguas de jamaica', rondas: 1 },
-		{ id: 'apertura_calentar_parrilla', nombre: 'Calentar parrilla paninis', rondas: 1 },
+		{ id: 'apertura_candado_control', nombre: 'Guardar candados y control de TV', rondas: 1 },
+		{ id: 'apertura_caja_400', nombre: 'Revisar que tengamos $400 de inicio', rondas: 1 },
+		{ id: 'apertura_pico_gallo', nombre: 'Hacer pico de gallo', rondas: 1 },
+		{ id: 'apertura_jitomate', nombre: 'Cortar jitomate', rondas: 1 },
+		{ id: 'apertura_cebolla_rodaja', nombre: 'Cortar cebolla en rodajas', rondas: 1 },
+		{ id: 'apertura_limon_cubitos', nombre: 'Cortar limón en cubitos', rondas: 1 },
+		{ id: 'apertura_queso_rayado', nombre: 'Rayar queso', rondas: 1 },
+		{ id: 'apertura_limones', nombre: 'Cortar limones', rondas: 1 },
+		{ id: 'apertura_pollo', nombre: 'Hacer pollo', rondas: 1 },
+		{ id: 'apertura_tocino', nombre: 'Hacer tocino', rondas: 1 },
+		{ id: 'apertura_bisteck', nombre: 'Hacer bisteck', rondas: 1 },
+		{ id: 'apertura_calentar_salsa', nombre: 'Calentar salsa', rondas: 1 },
+		{ id: 'apertura_calentar_plancha', nombre: 'Calentar plancha panini', rondas: 1 },
+		{ id: 'apertura_sacar_calle', nombre: 'Sacar cosas a la calle (plantas, tapete, platos perro, foco)', rondas: 1 },
+		{ id: 'apertura_musica', nombre: 'Poner música', rondas: 1 },
+		{ id: 'apertura_tv_tablet', nombre: 'Poner TV y tablet (revisar pila)', rondas: 1 },
+		{ id: 'apertura_mesas', nombre: 'Limpiar mesas de adentro y de afuera', rondas: 1 },
+		{ id: 'apertura_barrer', nombre: 'Barrer en general', rondas: 1 },
+		{ id: 'apertura_bano', nombre: 'Revisar baño limpio y poner papel', rondas: 1 },
+		{ id: 'apertura_insumos', nombre: 'Enviar listado de insumos faltantes', rondas: 1, esInsumos: true },
 		{ id: 'apertura_apps_delivery', nombre: 'Activar Rappi, Uber Eats y DiDi', rondas: 1 },
-		{ id: 'apertura_plantas_focos', nombre: 'Poner plantas y focos', rondas: 1 },
-		{ id: 'apertura_musica', nombre: 'Poner música', rondas: 1 }
 	];
 
 	const TAREAS_RUTINA: Tarea[] = [
