@@ -9,7 +9,7 @@
 	import type { Canal } from '$lib/types';
 
 	let { data } = $props();
-	let tab = $state<Canal | 'todos'>('todos');
+	const tab: Canal | 'todos' = 'todos';
 	let canalCaptura = $state<Canal>('interno');
 	const canalActivo = $derived(tab === 'todos' ? canalCaptura : tab);
 	let sonido = $state(false);
@@ -127,20 +127,7 @@
 <div class="monitor" class:flash={destello}>
 	<section class="pedidos">
 		<div class="barra">
-			<div class="tabs" role="tablist" aria-label="Canales">
-				<button role="tab" class="tab" class:parpadea={!!destello} aria-selected={tab === 'todos'} style="--canal: var(--c-bosque)" onclick={() => (tab = 'todos')}>
-					<i></i>TODOS <span class="cuenta" class:nuevos={TABS.some(hayNuevos)}>{TABS.reduce((n, c) => n + activos(c), 0)}</span>
-				</button>
-				{#each TABS as c}
-					<button role="tab" class="tab" class:parpadea={destello === c} aria-selected={tab === c} style="--canal: var(--c-canal-{c})" onclick={() => (tab = c)}>
-						<i></i>{ETIQUETA_CANAL[c]} <span class="cuenta" class:nuevos={hayNuevos(c)}>{activos(c)}</span>
-					</button>
-				{/each}
-			</div>
 			<label class="fila ver"><input type="checkbox" bind:checked={verCerrados} /> Ver cerrados</label>
-			<button class="btn sec megafono" onclick={megafono} title="Decir frase motivadora">
-				<Icono nombre="megafono" /> Frase
-			</button>
 			<button class="btn sec" onclick={() => (capturando = true)}><Icono nombre="plus" /> Capturar pedido</button>
 		</div>
 

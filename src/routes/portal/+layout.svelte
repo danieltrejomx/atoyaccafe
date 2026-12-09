@@ -142,13 +142,12 @@
 	nav :global(.btn.quieto) { color: var(--c-menta-tv); }
 
 	@media (max-width: 600px) {
-		nav { gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
-		nav::-webkit-scrollbar { display: none; }
-		.marca { margin-right: var(--sp-1); font-size: var(--fs-16); flex-shrink: 0; }
-		a { font-size: var(--fs-14); padding: var(--sp-1) var(--sp-2); white-space: nowrap; flex-shrink: 0; }
-		.yo { display: none; }
+		nav { gap: 0; padding: 0; flex-wrap: wrap; }
+		.marca { padding: var(--sp-2) var(--sp-3); font-size: var(--fs-16); flex-shrink: 0; }
+		.yo { margin-left: auto; padding-right: var(--sp-3); font-size: var(--fs-12); }
 		.turno-info { display: none; }
-		.cerrar-btn { flex-shrink: 0; font-size: var(--fs-12) !important; white-space: nowrap; }
+		.cerrar-btn { padding: var(--sp-2) var(--sp-3) !important; font-size: var(--fs-12) !important; white-space: nowrap; }
+		nav a { font-size: var(--fs-12); padding: var(--sp-2) var(--sp-2); white-space: nowrap; }
 	}
 
 	.centro-turno { display: grid; place-content: center; min-height: calc(100dvh - 52px); padding: var(--sp-5); }
