@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { api, type CajaMov } from '$lib/api';
+	import type { Pedido } from '$lib/types';
 	import Icono from '$lib/portal/Icono.svelte';
 	import { pesos } from '$lib/portal/acceso';
 
@@ -12,9 +13,14 @@
 	let enviando = $state(false);
 	let intervalo: ReturnType<typeof setInterval>;
 	let propinasDia = $state(0);
+	let pedidosDia = $state<Pedido[]>([]);
 	let eliminandoId = $state<number | null>(null);
 	let pinAdmin = $state('');
 	let errorEliminar = $state('');
+	let filtroUsuario = $state<string>('todos');
+
+	const personas = $derived([...new Set(movimientos.map(m => m.usuario).filter(Boolean))] as string[]);
+	const movsFiltrados = $derived(filtroUsuario === 'todos' ? movimientos : movimientos.filter(m => m.usuario === filtroUsuario));
 
 	const TIPOS: { id: string; nombre: string; signo: '+' | '-' }[] = [
 		{ id: 'venta_efectivo', nombre: 'Venta efectivo', signo: '+' },
@@ -35,10 +41,22 @@
 	const comisionTerminal = 0.025;
 	const propinaNeta = $derived(Math.round(propinasDia * (1 - comisionTerminal)));
 
+	const topProductos = $derived(() => {
+		const pagados = pedidosDia.filter(p => p.pagoEstado === 'pagado' && p.estado !== 'cancelado');
+		const conteo = new Map<string, number>();
+		for (const p of pagados) {
+			for (const item of p.items) {
+				conteo.set(item.nombre, (conteo.get(item.nombre) ?? 0) + item.cantidad);
+			}
+		}
+		return [...conteo.entries()].sort((a, b) => b[1] - a[1]);
+	});
+
 	async function cargar() {
 		try {
 			movimientos = await api.movimientosCaja();
 			const pedidos = await api.pedidos({});
+			pedidosDia = pedidos;
 			propinasDia = pedidos.filter(p => p.pagoEstado === 'pagado' && p.estado !== 'cancelado').reduce((s, p) => s + (p.propina ?? 0), 0);
 		} catch (e) { error = (e as Error).message; }
 	}
@@ -128,6 +146,21 @@
 		</div>
 	</div>
 
+	{#if topProductos().length > 0}
+		<div class="panel">
+			<h2>Top productos del día</h2>
+			<div class="top-grid">
+				{#each topProductos() as [nombre, cantidad], i}
+					<div class="top-item" class:top3={i < 3}>
+						<span class="top-pos">{i + 1}</span>
+						<span class="top-nombre">{nombre}</span>
+						<span class="top-cant">{cantidad}</span>
+					</div>
+				{/each}
+			</div>
+		</div>
+	{/if}
+
 	<div class="panel">
 		<h2>Registrar movimiento</h2>
 		<div class="form-mov">
@@ -142,16 +175,25 @@
 	</div>
 
 	<div class="panel">
-		<h2>Movimientos de hoy <span class="auto-txt">(se actualiza solo)</span></h2>
+		<div class="mov-header">
+			<h2>Movimientos de hoy <span class="auto-txt">(se actualiza solo)</span></h2>
+			{#if personas.length > 1}
+				<select class="filtro-persona" bind:value={filtroUsuario}>
+					<option value="todos">Todos</option>
+					{#each personas as p}<option value={p}>{p}</option>{/each}
+				</select>
+			{/if}
+		</div>
 		{#if movimientos.length === 0}
 			<p class="vacio">Sin movimientos todavía.</p>
 		{:else}
 			<table>
-				<thead><tr><th>Hora</th><th>Tipo</th><th>Concepto</th><th class="num">Monto</th><th></th></tr></thead>
+				<thead><tr><th>Hora</th><th>Quién</th><th>Tipo</th><th>Concepto</th><th class="num">Monto</th><th></th></tr></thead>
 				<tbody>
-					{#each movimientos as m (m.id)}
+					{#each movsFiltrados as m (m.id)}
 						<tr class:nueva={m.tipo === 'venta_efectivo'}>
 							<td>{hora(m.creadoEn)}</td>
+							<td>{m.usuario || '—'}</td>
 							<td><span class="chip-tipo" class:entrada={esEntrada(m.tipo)} class:salida={!esEntrada(m.tipo)}>{nombreTipo(m.tipo)}</span></td>
 							<td>{m.concepto || '—'}</td>
 							<td class="num" class:verde={esEntrada(m.tipo)} class:rojo={!esEntrada(m.tipo)}>
@@ -199,6 +241,15 @@
 	.chip-tipo.salida { background: var(--c-cancelado-bg); color: var(--c-cancelado); }
 	.nueva { background: var(--c-listo-bg); }
 	@media (max-width: 900px) { .resumen { grid-template-columns: repeat(2, 1fr); } }
+	.top-grid { display: grid; gap: var(--sp-1); margin-top: var(--sp-2); }
+	.top-item { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); }
+	.top3 { background: var(--c-arena); font-weight: 600; }
+	.top-pos { width: 24px; text-align: center; font-weight: 700; color: var(--c-hoja); font-size: var(--fs-14); }
+	.top3 .top-pos { color: var(--c-bosque); }
+	.top-nombre { flex: 1; }
+	.top-cant { font-weight: 700; font-size: var(--fs-18); color: var(--c-bosque); }
+	.mov-header { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+	.filtro-persona { padding: 4px 10px; border-radius: var(--r-md); border: 1.5px solid var(--c-linea-fuerte); font-size: var(--fs-14); }
 	@media (max-width: 600px) {
 		.resumen { grid-template-columns: 1fr; }
 		.gran { font-size: var(--fs-28, 28px); }

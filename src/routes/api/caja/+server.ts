@@ -17,13 +17,24 @@ export const GET: RequestHandler = ({ locals }) =>
 	manejar(() => {
 		exigirRol(locals, 'admin', 'caja');
 		const fecha = fechaNegocio();
-		const movs = getDb()
-			.select()
+		const rows = getDb()
+			.select({
+				id: schema.movimientosCaja.id,
+				fecha: schema.movimientosCaja.fecha,
+				tipo: schema.movimientosCaja.tipo,
+				monto: schema.movimientosCaja.monto,
+				concepto: schema.movimientosCaja.concepto,
+				usuarioId: schema.movimientosCaja.usuarioId,
+				pedidoId: schema.movimientosCaja.pedidoId,
+				creadoEn: schema.movimientosCaja.creadoEn,
+				usuario: schema.usuarios.nombre
+			})
 			.from(schema.movimientosCaja)
+			.leftJoin(schema.usuarios, eq(schema.movimientosCaja.usuarioId, schema.usuarios.id))
 			.where(eq(schema.movimientosCaja.fecha, fecha))
 			.orderBy(desc(schema.movimientosCaja.creadoEn))
 			.all();
-		return movs;
+		return rows;
 	});
 
 export const POST: RequestHandler = ({ request, locals }) =>

@@ -32,6 +32,7 @@ export interface CajaMov {
 	usuarioId: number | null;
 	pedidoId: number | null;
 	creadoEn: number;
+	usuario: string | null;
 }
 
 export interface AvisosResp {
