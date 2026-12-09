@@ -27,20 +27,42 @@
 	];
 
 	const TAREAS_RUTINA: Tarea[] = [
-		{ id: 'rutina_revisar_bano', nombre: 'Revisar baño', rondas: 3 },
-		{ id: 'rutina_revisar_mesas', nombre: 'Revisar mesas', rondas: 3 },
-		{ id: 'rutina_foto_refrigerador', nombre: 'Foto de refrigerador ordenado', rondas: 3, requiereFoto: true },
-		{ id: 'rutina_foto_parrilla', nombre: 'Foto de parrilla limpia', rondas: 3, requiereFoto: true },
-		{ id: 'rutina_foto_fregadero', nombre: 'Foto de fregadero y mesa de trabajo', rondas: 3, requiereFoto: true }
+		{ id: 'rutina_revisar_bano', nombre: 'Revisar baño', rondas: 2 },
+		{ id: 'rutina_revisar_mesas', nombre: 'Revisar mesas', rondas: 2 },
+		{ id: 'rutina_foto_refrigerador', nombre: 'Foto de refrigerador ordenado', rondas: 2, requiereFoto: true },
+		{ id: 'rutina_foto_parrilla', nombre: 'Foto de parrilla limpia', rondas: 2, requiereFoto: true },
+		{ id: 'rutina_foto_fregadero', nombre: 'Foto de fregadero y mesa de trabajo', rondas: 2, requiereFoto: true }
 	];
 
 	const TAREAS_CIERRE: Tarea[] = [
+		{ id: 'cierre_salsa_ponche', nombre: 'Salsa y ponche listos para mañana', rondas: 1, requiereFoto: true },
+		{ id: 'cierre_parrilla_limpia', nombre: 'Parrilla limpia y alrededores sin grasa', rondas: 1, requiereFoto: true },
+		{ id: 'cierre_parrilla_panini', nombre: 'Parrilla panini limpia', rondas: 1, requiereFoto: true },
+		{ id: 'cierre_cafetera', nombre: 'Cafetera limpia y con agua para mañana', rondas: 1, requiereFoto: true },
+		{ id: 'cierre_sin_basura', nombre: 'Sin basura (bote vacío)', rondas: 1, requiereFoto: true },
+		{ id: 'cierre_contenedores', nombre: 'Sección de contenedores refilada', rondas: 1, requiereFoto: true },
+		{ id: 'cierre_trapos', nombre: 'Trapos limpios', rondas: 1, requiereFoto: true },
+		{ id: 'cierre_tarja', nombre: 'Tarja sin trastes mojados', rondas: 1, requiereFoto: true },
+		{ id: 'cierre_utensilios', nombre: 'Utensilios acomodados al lado derecho', rondas: 1, requiereFoto: true },
+		{ id: 'cierre_platos', nombre: 'Platos ordenados y secos', rondas: 1, requiereFoto: true },
 		{ id: 'cierre_aguas', nombre: 'Dejar aguas listas (horchata y jamaica)', rondas: 1 },
 		{ id: 'cierre_salsa_chilaquiles', nombre: 'Dejar salsa chilaquiles para ~6 órdenes', rondas: 1 },
 		{ id: 'cierre_lista_insumos', nombre: 'Hacer lista de insumos faltantes', rondas: 1, esInsumos: true },
 		{ id: 'cierre_limpieza_bano', nombre: 'Limpieza de baño', rondas: 1 },
 		{ id: 'cierre_limpieza_mesas', nombre: 'Limpieza de mesas y patio', rondas: 1 },
+		{ id: 'cierre_aguas_refri', nombre: '3 aguas horchata y 3 jamaica listas en refri', rondas: 1, requiereFoto: true },
+		{ id: 'cierre_refri_ordenado', nombre: 'Refrigerador acomodado (aguas arriba, topers, ensalada, lácteos, verdura)', rondas: 1, requiereFoto: true },
+		{ id: 'cierre_enchufes', nombre: 'Desconectar enchufes (solo dejar refri e internet)', rondas: 1 },
+		{ id: 'cierre_cocina_piso', nombre: 'Cocina: barrido y trapeado, tapetes sacudidos', rondas: 1, requiereFoto: true },
+		{ id: 'cierre_mesas_piso', nombre: 'Mesas interior: barrido y trapeado', rondas: 1, requiereFoto: true },
+		{ id: 'cierre_terraza', nombre: 'Terraza: barrido', rondas: 1, requiereFoto: true },
+		{ id: 'cierre_bano', nombre: 'Baño: lavabo, taza, barrido y trapeado', rondas: 1, requiereFoto: true },
+		{ id: 'cierre_tv_tablet', nombre: 'TV y tablet apagadas', rondas: 1 },
+		{ id: 'cierre_horno', nombre: 'Horno lavado', rondas: 1, requiereFoto: true },
+		{ id: 'cierre_meter_calle', nombre: 'Meter cosas de la calle (plantas, tapete, platos perro, foco)', rondas: 1 },
 		{ id: 'cierre_entregar_control', nombre: 'Entregar control de TV', rondas: 1 },
+		{ id: 'cierre_cortina_candado', nombre: 'Cortina cerrada con candado', rondas: 1 },
+		{ id: 'cierre_puerta_candado', nombre: 'Puerta trasera cerrada con candado', rondas: 1 },
 		{ id: 'cierre_corte_caja', nombre: 'Hacer corte de cobrado', rondas: 1 }
 	];
 

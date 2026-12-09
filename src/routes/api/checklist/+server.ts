@@ -41,12 +41,34 @@ const TAREAS: Record<string, TareaInfo> = {
 	rutina_foto_fregadero:     { bloque: 'rutina', label: 'Foto de fregadero y mesa de trabajo', requiereFoto: true },
 
 	// CIERRE — 1 vez, disponible 17:00–19:00
+	cierre_salsa_ponche:       { bloque: 'cierre', label: 'Salsa y ponche listos para mañana', requiereFoto: true },
+	cierre_parrilla_limpia:    { bloque: 'cierre', label: 'Parrilla limpia y alrededores sin grasa', requiereFoto: true },
+	cierre_parrilla_panini:    { bloque: 'cierre', label: 'Parrilla panini limpia', requiereFoto: true },
+	cierre_cafetera:           { bloque: 'cierre', label: 'Cafetera limpia y con agua para mañana', requiereFoto: true },
+	cierre_sin_basura:         { bloque: 'cierre', label: 'Sin basura (bote vacío)', requiereFoto: true },
+	cierre_contenedores:       { bloque: 'cierre', label: 'Sección de contenedores refilada', requiereFoto: true },
+	cierre_trapos:             { bloque: 'cierre', label: 'Trapos limpios', requiereFoto: true },
+	cierre_tarja:              { bloque: 'cierre', label: 'Tarja sin trastes mojados', requiereFoto: true },
+	cierre_utensilios:         { bloque: 'cierre', label: 'Utensilios acomodados al lado derecho', requiereFoto: true },
+	cierre_platos:             { bloque: 'cierre', label: 'Platos ordenados y secos', requiereFoto: true },
 	cierre_aguas:              { bloque: 'cierre', label: 'Dejar aguas listas (horchata y jamaica)' },
 	cierre_salsa_chilaquiles:  { bloque: 'cierre', label: 'Dejar salsa chilaquiles para ~6 órdenes' },
 	cierre_lista_insumos:      { bloque: 'cierre', label: 'Hacer lista de insumos faltantes' },
 	cierre_limpieza_bano:      { bloque: 'cierre', label: 'Limpieza de baño' },
 	cierre_limpieza_mesas:     { bloque: 'cierre', label: 'Limpieza de mesas y patio' },
+	cierre_aguas_refri:        { bloque: 'cierre', label: '3 aguas horchata y 3 jamaica listas en refri', requiereFoto: true },
+	cierre_refri_ordenado:     { bloque: 'cierre', label: 'Refrigerador acomodado', requiereFoto: true },
+	cierre_cocina_piso:        { bloque: 'cierre', label: 'Cocina: barrido y trapeado, tapetes sacudidos', requiereFoto: true },
+	cierre_mesas_piso:         { bloque: 'cierre', label: 'Mesas interior: barrido y trapeado', requiereFoto: true },
+	cierre_terraza:            { bloque: 'cierre', label: 'Terraza: barrido', requiereFoto: true },
+	cierre_bano:               { bloque: 'cierre', label: 'Baño: lavabo, taza, barrido y trapeado', requiereFoto: true },
+	cierre_tv_tablet:          { bloque: 'cierre', label: 'TV y tablet apagadas' },
+	cierre_horno:              { bloque: 'cierre', label: 'Horno lavado', requiereFoto: true },
+	cierre_enchufes:           { bloque: 'cierre', label: 'Desconectar enchufes (solo dejar refri e internet)' },
+	cierre_meter_calle:        { bloque: 'cierre', label: 'Meter cosas de la calle (plantas, tapete, platos perro, foco)' },
 	cierre_entregar_control:   { bloque: 'cierre', label: 'Entregar control de TV' },
+	cierre_cortina_candado:    { bloque: 'cierre', label: 'Cortina cerrada con candado' },
+	cierre_puerta_candado:     { bloque: 'cierre', label: 'Puerta trasera cerrada con candado' },
 	cierre_corte_caja:         { bloque: 'cierre', label: 'Hacer corte de cobrado' },
 
 	// SEMANAL — 1 vez por semana ISO, disponible a cualquier hora
@@ -128,8 +150,8 @@ export const POST: RequestHandler = async ({ request, locals }) =>
 
 		// ── Validate ronda ──────────────────────────────────────────────────
 		const ronda = parseInt(rondaStr, 10);
-		if (isNaN(ronda) || ronda < 1 || ronda > 3) {
-			throw new ErrorNegocio('Ronda inválida (1-3)');
+		if (isNaN(ronda) || ronda < 1 || ronda > 2) {
+			throw new ErrorNegocio('Ronda inválida (1-2)');
 		}
 
 		const hora = horaActualMX();
@@ -147,8 +169,8 @@ export const POST: RequestHandler = async ({ request, locals }) =>
 			if (hora < 10) {
 				throw new ErrorNegocio('Las tareas de rutina solo se pueden registrar después de las 10:00');
 			}
-			if (ronda < 1 || ronda > 3) {
-				throw new ErrorNegocio('Las tareas de rutina tienen 3 rondas (1-3)');
+			if (ronda < 1 || ronda > 2) {
+				throw new ErrorNegocio('Las tareas de rutina tienen 2 rondas (1-2)');
 			}
 		}
 
