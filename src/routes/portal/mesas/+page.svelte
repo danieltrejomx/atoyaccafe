@@ -150,24 +150,76 @@
 		enviandoPedido = false;
 	}
 
+	let esperandoTerminal = $state(false);
+	let ordenIdCobro = $state('');
+
 	async function cobrarYCerrar() {
 		if (!mesaActiva) return;
 		cerrando = true;
 		errorCobro = '';
 		try {
-			// Si hay pedidos pendientes de pago, confirmarlos
-			for (const p of pedidosPendientes) {
-				await api.confirmarPago(p.id, metodoPago);
+			if (metodoPago === 'tarjeta' && totalPendiente > 0) {
+				// Crear pedido consolidado para cobrar por terminal
+				const pedidoConsolidado = await api.crearPedido({
+					canal: 'mesa',
+					mesaId: mesaActiva.id,
+					pagoMetodo: 'tarjeta',
+					cliente: `Mesa ${mesaActiva.numero}`,
+					items: [{ nombre: `Cierre Mesa ${mesaActiva.numero}`, precioManual: totalPendiente, cantidad: 1, opcionIds: [] }]
+				});
+				// Iniciar cobro en terminal
+				const r = await fetch('/api/cobro', {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify({ pedidoId: pedidoConsolidado.id })
+				});
+				const data = await r.json();
+				if (!r.ok) throw new Error(data.error || 'No se pudo contactar la terminal');
+				ordenIdCobro = data.ordenId;
+				esperandoTerminal = true;
+				cerrando = false;
+				// Polling cada 2 seg
+				while (esperandoTerminal) {
+					await new Promise(resolve => setTimeout(resolve, 2000));
+					if (!esperandoTerminal) break;
+					const sr = await fetch(`/api/cobro/${encodeURIComponent(ordenIdCobro)}`);
+					const sd = await sr.json();
+					if (sd.estado === 'aprobado') {
+						esperandoTerminal = false;
+						for (const p of pedidosPendientes) {
+							await api.confirmarPago(p.id, 'tarjeta');
+						}
+						await api.cerrarMesa(mesaActiva!.id);
+						mesaActiva = null;
+						mostrarCobro = false;
+						await cargarMesas();
+						return;
+					} else if (sd.estado !== 'pendiente') {
+						esperandoTerminal = false;
+						errorCobro = 'No se pudo cobrar. Intenta de nuevo.';
+						cerrando = false;
+						return;
+					}
+				}
+			} else {
+				for (const p of pedidosPendientes) {
+					await api.confirmarPago(p.id, metodoPago);
+				}
+				await api.cerrarMesa(mesaActiva.id);
+				mesaActiva = null;
+				mostrarCobro = false;
+				await cargarMesas();
 			}
-			// Cerrar la mesa
-			await api.cerrarMesa(mesaActiva.id);
-			mesaActiva = null;
-			mostrarCobro = false;
-			await cargarMesas();
 		} catch (e) {
 			errorCobro = (e as Error).message;
 		}
 		cerrando = false;
+	}
+
+	function cancelarCobroTerminal() {
+		esperandoTerminal = false;
+		fetch(`/api/cobro/${encodeURIComponent(ordenIdCobro)}`, { method: 'DELETE' }).catch(() => {});
+		errorCobro = '';
 	}
 
 	async function eliminarMesa() {
@@ -359,56 +411,68 @@
 	{/if}
 </div>
 
-<!-- Modal: Agregar pedido -->
+<!-- Pantalla completa: Agregar pedido -->
 {#if mostrarPicker && mesaActiva}
-	<div class="modal-fondo" role="presentation" onclick={(e) => e.target === e.currentTarget && (mostrarPicker = false)}>
-		<div class="modal picker-modal" role="dialog" aria-modal="true" aria-label="Agregar pedido a mesa">
-			<div class="picker-header">
-				<h2>Agregar pedido — Mesa {mesaActiva.numero}</h2>
-				<button class="btn quieto chico" onclick={() => (mostrarPicker = false)}>✕</button>
-			</div>
+	<div class="picker-pantalla" role="dialog" aria-modal="true" aria-label="Agregar pedido a mesa">
+		<!-- Barra superior -->
+		<div class="picker-topbar">
+			<button class="picker-volver" onclick={() => (mostrarPicker = false)} aria-label="Volver a la mesa">
+				<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+			</button>
+			<span class="picker-titulo">Mesa {mesaActiva.numero}</span>
+		</div>
 
-			<div class="picker-contenido">
-				<div class="picker-cats">
-					{#each productosPorCategoria as [cat]}
-						<button class="picker-cat-btn" class:activa-cat={catActiva === cat} onclick={() => (catActiva = cat)}>{cat}</button>
-					{/each}
-				</div>
-				<div class="grilla-prods-cards">
-					{#each (productosPorCategoria.find(([c]) => c === catActiva)?.[1] ?? []) as prod (prod.id)}
-						{@const pf = PROMO_FOTOS[prod.nombre]}
-						<button class="prod-card" onclick={() => ajustarCantidad(prod.id, 1)}>
-							{#if pf}
-								<span class="prod-foto-promo">
-									<img src={pf[0]} alt="" class="promo-img-sm" />
-									<span class="promo-mas-sm">+</span>
-									<img src={pf[1]} alt="" class="promo-img-sm" />
-								</span>
-							{:else}
-								<span class="prod-foto">
-									{#if prod.foto}<img src={prod.foto} alt={prod.nombre} />{/if}
-								</span>
-							{/if}
-							<span class="prod-card-nombre">{prod.nombre}</span>
-							<span class="prod-card-precio">{pesos(prod.precio)}</span>
-							{#if cantidades[prod.id]}
-								<span class="prod-badge">{cantidades[prod.id]}</span>
-							{/if}
-						</button>
-					{/each}
-				</div>
-			</div>
+		<!-- Categorías horizontales -->
+		<div class="picker-cats-barra">
+			{#each productosPorCategoria as [cat]}
+				<button class="picker-cat-pill" class:activa-cat={catActiva === cat} onclick={() => (catActiva = cat)}>{cat}</button>
+			{/each}
+		</div>
 
-			<div class="picker-footer">
-				{#if errorPedido}<p class="error">{errorPedido}</p>{/if}
-				<div class="picker-resumen">
-					<span>{itemsSeleccionados.length} producto{itemsSeleccionados.length !== 1 ? 's' : ''} · {pesos(totalPicker)}</span>
-					<button class="btn" onclick={agregarPedido} disabled={enviandoPedido || itemsSeleccionados.length === 0}>
+		<!-- Grilla de productos -->
+		<div class="picker-scroll">
+			<div class="picker-grilla">
+				{#each (productosPorCategoria.find(([c]) => c === catActiva)?.[1] ?? []) as prod (prod.id)}
+					{@const pf = PROMO_FOTOS[prod.nombre]}
+					{@const cant = cantidades[prod.id] ?? 0}
+					<div class="kprod-card" class:seleccionado={cant > 0}>
+						{#if pf}
+							<div class="kprod-foto kprod-foto-promo" onclick={() => ajustarCantidad(prod.id, 1)}>
+								<img src={pf[0]} alt="" class="promo-img" />
+								<span class="promo-mas">+</span>
+								<img src={pf[1]} alt="" class="promo-img" />
+							</div>
+						{:else}
+							<div class="kprod-foto" onclick={() => ajustarCantidad(prod.id, 1)}>
+								{#if prod.foto}<img src={prod.foto} alt={prod.nombre} />{/if}
+							</div>
+						{/if}
+						<span class="kprod-nombre">{prod.nombre}</span>
+						<span class="kprod-precio">{pesos(prod.precio)}</span>
+						{#if cant > 0}
+							<div class="kprod-controles">
+								<button class="kprod-ctrl" onclick={() => ajustarCantidad(prod.id, -1)} aria-label="Quitar uno">−</button>
+								<span class="kprod-cant">{cant}</span>
+								<button class="kprod-ctrl" onclick={() => ajustarCantidad(prod.id, 1)} aria-label="Agregar uno">+</button>
+							</div>
+						{/if}
+					</div>
+				{/each}
+			</div>
+		</div>
+
+		<!-- Barra flotante inferior -->
+		{#if itemsSeleccionados.length > 0}
+			<div class="picker-barra-bottom">
+				{#if errorPedido}<p class="picker-error">{errorPedido}</p>{/if}
+				<div class="picker-barra-inner">
+					<span class="picker-resumen-txt">{itemsSeleccionados.length} producto{itemsSeleccionados.length !== 1 ? 's' : ''} · {pesos(totalPicker)}</span>
+					<button class="picker-agregar-btn" onclick={agregarPedido} disabled={enviandoPedido}>
 						{enviandoPedido ? 'Agregando…' : 'Agregar a mesa'}
 					</button>
 				</div>
 			</div>
-		</div>
+		{/if}
 	</div>
 {/if}
 
@@ -438,12 +502,20 @@
 
 			{#if errorCobro}<p class="error">{errorCobro}</p>{/if}
 
-			<div class="cobro-btns">
-				<button class="btn lg" onclick={cobrarYCerrar} disabled={cerrando}>
-					{cerrando ? 'Procesando…' : totalPendiente > 0 ? `Cobrar ${pesos(totalPendiente)} y cerrar` : 'Cerrar mesa'}
-				</button>
-				<button class="btn sec" onclick={() => (mostrarCobro = false)}>Cancelar</button>
-			</div>
+			{#if esperandoTerminal}
+				<div class="terminal-espera">
+					<p class="terminal-msg">📱 Acerca o inserta la tarjeta en la terminal</p>
+					<p class="suave">Esperando pago de {pesos(totalPendiente)}...</p>
+					<button class="btn sec" onclick={cancelarCobroTerminal}>Cancelar cobro</button>
+				</div>
+			{:else}
+				<div class="cobro-btns">
+					<button class="btn lg" onclick={cobrarYCerrar} disabled={cerrando}>
+						{cerrando ? 'Procesando…' : totalPendiente > 0 ? `Cobrar ${pesos(totalPendiente)} y cerrar` : 'Cerrar mesa'}
+					</button>
+					<button class="btn sec" onclick={() => (mostrarCobro = false)}>Cancelar</button>
+				</div>
+			{/if}
 		</div>
 	</div>
 {/if}
@@ -504,32 +576,166 @@
 	.chip-pagado { background: var(--c-listo-bg); color: var(--c-listo); }
 	.chip-pendiente { background: var(--c-cancelado-bg); color: var(--c-cancelado); }
 
-	/* Modal picker */
-	.picker-modal { display: flex; flex-direction: column; max-height: 90dvh; width: min(700px, 95vw); }
-	.picker-header { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--c-linea); flex-shrink: 0; }
-	.picker-header h2 { margin: 0; }
-	.picker-contenido { overflow-y: auto; padding: var(--sp-4) var(--sp-5); flex: 1; }
-	.picker-footer { padding: var(--sp-4) var(--sp-5); border-top: 1px solid var(--c-linea); flex-shrink: 0; }
-	.picker-cats { display: flex; gap: var(--sp-2); overflow-x: auto; padding-bottom: var(--sp-3); scrollbar-width: none; }
-	.picker-cats::-webkit-scrollbar { display: none; }
-	.picker-cat-btn { padding: var(--sp-2) var(--sp-3); border: 1.5px solid var(--c-linea-fuerte); border-radius: var(--r-pill); background: var(--c-papel); font: 600 var(--fs-14) var(--f-titulo); cursor: pointer; white-space: nowrap; flex-shrink: 0; }
-	.picker-cat-btn.activa-cat { background: var(--c-bosque); color: #fff; border-color: var(--c-bosque); }
-	.grilla-prods-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--sp-3); padding-top: var(--sp-2); }
-	.prod-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); padding: var(--sp-3) var(--sp-2); background: var(--c-papel); border: 1.5px solid var(--c-linea); border-radius: var(--r-lg); cursor: pointer; text-align: center; transition: transform 0.1s; }
-	.prod-card:active { transform: scale(0.96); }
-	.prod-foto { width: 72px; height: 72px; border-radius: 50%; background: var(--c-arena); overflow: hidden; display: grid; place-items: center; }
-	.prod-foto img { width: 100%; height: 100%; object-fit: cover; }
-	.prod-card-nombre { font: 600 var(--fs-12) var(--f-titulo); text-transform: uppercase; letter-spacing: 0.03em; }
-	.prod-card-precio { font: 600 var(--fs-16) var(--f-titulo); color: var(--c-bosque); }
-	.prod-badge { position: absolute; top: -6px; right: -6px; width: 28px; height: 28px; border-radius: 50%; background: var(--c-hoja-fuerte); color: #fff; font: 700 var(--fs-14) var(--f-titulo); display: grid; place-items: center; }
-	.prod-foto-promo { display: flex; align-items: center; gap: 4px; }
-	.promo-img-sm { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; box-shadow: var(--sh-1); }
-	.promo-mas-sm { font: 700 16px var(--f-titulo); color: var(--c-hoja-fuerte); }
+	/* Pantalla completa picker (kiosk-style) */
+	.picker-pantalla {
+		position: fixed;
+		inset: 0;
+		z-index: var(--z-modal, 200);
+		background: var(--c-blanco, #fff);
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+	}
+	.picker-topbar {
+		display: flex;
+		align-items: center;
+		gap: var(--sp-3);
+		padding: var(--sp-3) var(--sp-4);
+		background: var(--c-bosque);
+		color: var(--c-texto-inverso);
+		flex-shrink: 0;
+	}
+	.picker-volver {
+		border: 0;
+		background: none;
+		color: var(--c-texto-inverso);
+		cursor: pointer;
+		padding: var(--sp-1);
+		border-radius: var(--r-md);
+		display: grid;
+		place-items: center;
+		touch-action: manipulation;
+		flex-shrink: 0;
+	}
+	.picker-volver:hover { background: rgba(255,255,255,0.15); }
+	.picker-titulo { font: 700 var(--fs-20) var(--f-titulo); }
+	.picker-cats-barra {
+		display: flex;
+		gap: var(--sp-2);
+		padding: var(--sp-3) var(--sp-4);
+		overflow-x: auto;
+		scrollbar-width: none;
+		background: var(--c-papel);
+		border-bottom: 1px solid var(--c-linea);
+		flex-shrink: 0;
+	}
+	.picker-cats-barra::-webkit-scrollbar { display: none; }
+	.picker-cat-pill {
+		padding: var(--sp-2) var(--sp-4);
+		border: 1.5px solid var(--c-linea-fuerte);
+		border-radius: var(--r-pill);
+		background: var(--c-papel);
+		font: 600 var(--fs-14) var(--f-titulo);
+		cursor: pointer;
+		white-space: nowrap;
+		flex-shrink: 0;
+		touch-action: manipulation;
+		transition: background 0.12s, border-color 0.12s;
+	}
+	.picker-cat-pill.activa-cat { background: var(--c-bosque); color: #fff; border-color: var(--c-bosque); }
+	.picker-scroll { flex: 1; overflow-y: auto; padding: var(--sp-4); padding-bottom: 100px; }
+	.picker-grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--sp-4); }
+
+	/* Tarjeta de producto al estilo kiosco */
+	.kprod-card {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--sp-2);
+		padding: var(--sp-3) var(--sp-2) var(--sp-2);
+		background: var(--c-papel);
+		border: 1.5px solid var(--c-linea);
+		border-radius: var(--r-lg);
+		text-align: center;
+		cursor: pointer;
+		transition: transform 0.1s, border-color 0.12s;
+		touch-action: manipulation;
+	}
+	.kprod-card.seleccionado { border-color: var(--c-bosque); background: color-mix(in srgb, var(--c-bosque) 5%, var(--c-papel)); }
+	.kprod-card:active { transform: scale(0.96); }
+	.kprod-foto {
+		width: 80px;
+		height: 80px;
+		border-radius: 50%;
+		background: var(--c-arena);
+		overflow: hidden;
+		display: grid;
+		place-items: center;
+		cursor: pointer;
+		flex-shrink: 0;
+	}
+	.kprod-foto img { width: 100%; height: 100%; object-fit: cover; }
+	.kprod-foto-promo { display: flex; align-items: center; gap: 4px; border-radius: var(--r-lg); width: auto; height: auto; padding: 4px 6px; background: var(--c-arena); }
+	.promo-img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; box-shadow: var(--sh-1); }
+	.promo-mas { font: 700 16px var(--f-titulo); color: var(--c-hoja-fuerte); }
+	.kprod-nombre { font: 600 var(--fs-12) var(--f-titulo); text-transform: uppercase; letter-spacing: 0.03em; line-height: 1.3; }
+	.kprod-precio { font: 700 var(--fs-16) var(--f-titulo); color: var(--c-bosque); }
+	.kprod-controles {
+		display: flex;
+		align-items: center;
+		gap: var(--sp-1);
+		margin-top: var(--sp-1);
+	}
+	.kprod-ctrl {
+		width: 32px;
+		height: 32px;
+		border-radius: 50%;
+		border: 1.5px solid var(--c-linea-fuerte);
+		background: var(--c-papel);
+		color: var(--c-texto);
+		font-size: 18px;
+		font-weight: 700;
+		cursor: pointer;
+		display: grid;
+		place-items: center;
+		touch-action: manipulation;
+		transition: background 0.1s;
+	}
+	.kprod-ctrl:active { background: var(--c-bosque); color: #fff; border-color: var(--c-bosque); }
+	.kprod-cant { min-width: 24px; text-align: center; font: 700 var(--fs-16) var(--f-titulo); color: var(--c-bosque); }
+
+	/* Barra flotante inferior */
+	.picker-barra-bottom {
+		position: fixed;
+		bottom: 0;
+		left: 0;
+		right: 0;
+		background: var(--c-bosque);
+		color: var(--c-texto-inverso);
+		padding: var(--sp-3) var(--sp-5);
+		z-index: calc(var(--z-modal, 200) + 1);
+		animation: sube-barra 0.2s var(--ease-salida, ease-out);
+	}
+	@keyframes sube-barra { from { transform: translateY(100%); opacity: 0; } }
+	.picker-barra-inner {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--sp-3);
+		max-width: 800px;
+		margin: 0 auto;
+	}
+	.picker-resumen-txt { font: 600 var(--fs-16) var(--f-titulo); }
+	.picker-agregar-btn {
+		border: 0;
+		background: var(--c-papel);
+		color: var(--c-bosque);
+		font: 700 var(--fs-16) var(--f-titulo);
+		padding: var(--sp-2) var(--sp-5);
+		border-radius: var(--r-pill);
+		cursor: pointer;
+		touch-action: manipulation;
+		transition: opacity 0.1s;
+		white-space: nowrap;
+	}
+	.picker-agregar-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+	.picker-agregar-btn:active { opacity: 0.8; }
+	.picker-error { color: var(--c-maiz, #f5c842); font-size: var(--fs-13, 13px); margin: 0 0 var(--sp-1); text-align: center; }
+
 	.btn-eliminar-mesa { border: 1.5px solid var(--c-cancelado); background: none; color: var(--c-cancelado); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); font: 600 var(--fs-14) var(--f-titulo); cursor: pointer; }
 	.btn-eliminar-mesa:hover { background: var(--c-cancelado); color: #fff; }
 	.btn-eliminar { border: 0; background: none; color: var(--c-cancelado); font-size: var(--fs-16); font-weight: 700; cursor: pointer; padding: 2px 8px; border-radius: var(--r-sm); margin-left: var(--sp-2); }
 	.btn-eliminar:hover { background: var(--c-cancelado-bg); }
-	.picker-resumen { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
 
 	/* Modal cobro */
 	.cobro-modal { width: min(420px, 95vw); padding: var(--sp-6); display: grid; gap: var(--sp-4); }
@@ -557,4 +763,6 @@
 		.tabla-pedidos { min-width: 420px; font-size: var(--fs-13, 13px); }
 		.cobro-modal { padding: var(--sp-4); }
 	}
+	.terminal-espera { text-align: center; padding: var(--sp-4); }
+	.terminal-msg { font: 700 var(--fs-20) var(--f-titulo); margin: 0 0 var(--sp-2); }
 </style>

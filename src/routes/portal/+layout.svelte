@@ -10,6 +10,10 @@
 	let { data, children } = $props();
 	const items = $derived(data.usuario ? NAV.filter((n) => n.roles.includes(data.usuario!.rol)) : []);
 
+	// Hamburger menu state (mobile)
+	let menuAbierto = $state(false);
+	function cerrarMenu() { menuAbierto = false; }
+
 	let turno = $state<TurnoCaja | null>(null);
 	let cargandoTurno = $state(true);
 	let cajaInicial = $state('');
@@ -85,23 +89,66 @@
 	{#if data.usuario}
 		<nav>
 			<strong class="marca">Atoyac</strong>
-			{#each items as n}
-				<a href={n.href} aria-current={page.url.pathname.replace(/\/$/, '') === n.href ? 'page' : undefined}>{n.texto}</a>
-			{/each}
+
+			<!-- Desktop nav links -->
+			<div class="nav-links">
+				{#each items as n}
+					<a href={n.href} aria-current={page.url.pathname.replace(/\/$/, '') === n.href ? 'page' : undefined}>{n.texto}</a>
+				{/each}
+			</div>
+
 			{#if turno}
 				<span class="turno-info">Turno: {turno.nombre} · Caja inicial: {pesos(turno.cajaInicial)}</span>
 			{/if}
 			<span class="yo">{data.usuario.nombre}</span>
 			{#if esCajaOAdmin && turno}
-				<button class="btn quieto chico cerrar-btn" onclick={() => (cerrando = true)}>
+				<button class="btn quieto chico cerrar-btn desktop-only" onclick={() => (cerrando = true)}>
 					<Icono nombre="salir" /> Cerrar turno
 				</button>
 			{:else}
-				<button class="btn quieto chico cerrar-btn" onclick={salirSinCerrar}>
+				<button class="btn quieto chico cerrar-btn desktop-only" onclick={salirSinCerrar}>
 					<Icono nombre="salir" /> Salir
 				</button>
 			{/if}
+
+			<!-- Hamburger button (mobile only) -->
+			<button class="hamburguesa" onclick={() => (menuAbierto = true)} aria-label="Abrir menú" aria-expanded={menuAbierto}>
+				<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+					<line x1="2" y1="5" x2="20" y2="5"/>
+					<line x1="2" y1="11" x2="20" y2="11"/>
+					<line x1="2" y1="17" x2="20" y2="17"/>
+				</svg>
+			</button>
 		</nav>
+
+		<!-- Mobile slide-out menu backdrop -->
+		{#if menuAbierto}
+			<div class="menu-fondo" role="presentation" onclick={cerrarMenu}></div>
+			<aside class="menu-lateral" aria-label="Menú de navegación">
+				<div class="menu-lateral-links">
+					{#each items as n}
+						<a
+							href={n.href}
+							class="menu-lateral-link"
+							aria-current={page.url.pathname.replace(/\/$/, '') === n.href ? 'page' : undefined}
+							onclick={cerrarMenu}
+						>{n.texto}</a>
+					{/each}
+				</div>
+				<div class="menu-lateral-footer">
+					<span class="menu-usuario">{data.usuario.nombre}</span>
+					{#if esCajaOAdmin && turno}
+						<button class="btn sec" onclick={() => { cerrarMenu(); cerrando = true; }}>
+							<Icono nombre="salir" /> Cerrar turno
+						</button>
+					{:else}
+						<button class="btn sec" onclick={salirSinCerrar}>
+							<Icono nombre="salir" /> Salir
+						</button>
+					{/if}
+				</div>
+			</aside>
+		{/if}
 
 		{#if cargandoTurno}
 			<main class="centro-turno"><p>Cargando...</p></main>
@@ -161,23 +208,92 @@
 {/if}
 
 <style>
-	nav { display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-2) var(--sp-5); background: var(--c-bosque); color: var(--c-texto-inverso); position: sticky; top: 0; z-index: var(--z-barra); flex-wrap: wrap; }
-	.marca { font: 700 var(--fs-20) var(--f-titulo); margin-right: var(--sp-3); }
+	nav { display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-2) var(--sp-5); background: var(--c-bosque); color: var(--c-texto-inverso); position: sticky; top: 0; z-index: var(--z-barra); flex-wrap: nowrap; }
+	.marca { font: 700 var(--fs-20) var(--f-titulo); margin-right: var(--sp-3); flex-shrink: 0; }
+	.nav-links { display: flex; align-items: center; gap: var(--sp-1); flex: 1; flex-wrap: wrap; }
 	a { color: var(--c-menta-tv); text-decoration: none; font: 600 var(--fs-16) var(--f-titulo); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-pill); }
 	a[aria-current] { color: var(--c-bosque); background: var(--c-papel); }
 	a:focus-visible { outline: none; box-shadow: var(--foco); }
-	.yo { margin-left: auto; color: var(--c-menta-tv); font-size: var(--fs-14); }
-	.turno-info { color: var(--c-maiz); font-size: var(--fs-14); font-weight: 600; }
-	.cerrar-btn { color: var(--c-menta-tv) !important; margin-left: var(--sp-2); }
+	.yo { margin-left: auto; color: var(--c-menta-tv); font-size: var(--fs-14); flex-shrink: 0; }
+	.turno-info { color: var(--c-maiz); font-size: var(--fs-14); font-weight: 600; flex-shrink: 0; }
+	.cerrar-btn { color: var(--c-menta-tv) !important; margin-left: var(--sp-2); flex-shrink: 0; }
 	nav :global(.btn.quieto) { color: var(--c-menta-tv); }
 
+	/* Hamburger button — hidden on desktop */
+	.hamburguesa {
+		display: none;
+		border: 0;
+		background: none;
+		color: var(--c-texto-inverso);
+		cursor: pointer;
+		padding: var(--sp-1);
+		border-radius: var(--r-md);
+		touch-action: manipulation;
+		flex-shrink: 0;
+		margin-left: auto;
+	}
+	.hamburguesa:hover { background: rgba(255,255,255,0.15); }
+
+	/* Slide-out menu (mobile) */
+	.menu-fondo {
+		position: fixed;
+		inset: 0;
+		background: rgba(0,0,0,0.45);
+		z-index: calc(var(--z-barra) + 1);
+		animation: fondo-entra 0.2s ease;
+	}
+	@keyframes fondo-entra { from { opacity: 0; } }
+	.menu-lateral {
+		position: fixed;
+		top: 0;
+		left: 0;
+		bottom: 0;
+		width: 280px;
+		max-width: 85vw;
+		background: var(--c-bosque);
+		color: var(--c-texto-inverso);
+		z-index: calc(var(--z-barra) + 2);
+		display: flex;
+		flex-direction: column;
+		padding: var(--sp-6) 0 var(--sp-5);
+		animation: lateral-entra 0.22s var(--ease-salida, ease-out);
+		box-shadow: 4px 0 24px rgba(0,0,0,0.25);
+	}
+	@keyframes lateral-entra { from { transform: translateX(-100%); } }
+	.menu-lateral-links { flex: 1; display: flex; flex-direction: column; padding: var(--sp-4) 0; overflow-y: auto; }
+	.menu-lateral-link {
+		display: block;
+		padding: var(--sp-3) var(--sp-5);
+		color: var(--c-menta-tv);
+		text-decoration: none;
+		font: 600 var(--fs-18) var(--f-titulo);
+		border-left: 3px solid transparent;
+		transition: background 0.12s;
+	}
+	.menu-lateral-link[aria-current] {
+		color: #fff;
+		background: rgba(255,255,255,0.12);
+		border-left-color: var(--c-menta-tv);
+	}
+	.menu-lateral-link:hover { background: rgba(255,255,255,0.08); }
+	.menu-lateral-footer {
+		padding: var(--sp-4) var(--sp-5);
+		border-top: 1px solid rgba(255,255,255,0.15);
+		display: flex;
+		flex-direction: column;
+		gap: var(--sp-3);
+	}
+	.menu-usuario { font-size: var(--fs-14); color: var(--c-menta-tv); font-weight: 600; }
+	.menu-lateral-footer :global(.btn.sec) { width: 100%; justify-content: center; }
+
 	@media (max-width: 600px) {
-		nav { gap: 0; padding: 0; flex-wrap: wrap; }
-		.marca { padding: var(--sp-2) var(--sp-3); font-size: var(--fs-16); flex-shrink: 0; }
-		.yo { margin-left: auto; padding-right: var(--sp-3); font-size: var(--fs-12); }
+		nav { padding: var(--sp-2) var(--sp-3); gap: var(--sp-2); }
+		.marca { font-size: var(--fs-16); }
+		.nav-links { display: none; }
 		.turno-info { display: none; }
-		.cerrar-btn { padding: var(--sp-2) var(--sp-3) !important; font-size: var(--fs-12) !important; white-space: nowrap; }
-		nav a { font-size: var(--fs-12); padding: var(--sp-2) var(--sp-2); white-space: nowrap; }
+		.yo { display: none; }
+		.desktop-only { display: none !important; }
+		.hamburguesa { display: grid; place-items: center; margin-left: auto; }
 	}
 
 	.centro-turno { display: grid; place-content: center; min-height: calc(100dvh - 52px); padding: var(--sp-5); }
