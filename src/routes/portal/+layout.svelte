@@ -125,6 +125,9 @@
 				<button class="btn quieto chico cerrar-btn desktop-only" onclick={() => { cerrando = true; cargarResumenTurno(); }}>
 					<Icono nombre="salir" /> Cerrar turno
 				</button>
+				<button class="btn quieto chico cerrar-btn desktop-only" onclick={salirSinCerrar}>
+					Salir
+				</button>
 			{:else}
 				<button class="btn quieto chico cerrar-btn desktop-only" onclick={salirSinCerrar}>
 					<Icono nombre="salir" /> Salir
@@ -160,6 +163,9 @@
 					{#if esCajaOAdmin && turno}
 						<button class="btn sec" onclick={() => { cerrarMenu(); cerrando = true; cargarResumenTurno(); }}>
 							<Icono nombre="salir" /> Cerrar turno
+						</button>
+						<button class="btn sec" onclick={salirSinCerrar}>
+							Salir sin cerrar turno
 						</button>
 					{:else}
 						<button class="btn sec" onclick={salirSinCerrar}>
