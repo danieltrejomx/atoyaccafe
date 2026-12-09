@@ -130,7 +130,7 @@ export function crearPedido(input: CrearPedidoInput): { pedido: Pedido; creado: 
 			const cuponValido = !!input.cupon && env.cuponesDueno.includes(input.cupon.toLowerCase());
 			const fecha = fechaNegocio();
 			const turno = siguienteTurno(tx, fecha);
-			const externoPagado = input.canal !== 'kiosco' || cuponValido;
+			const externoPagado = (input.canal !== 'kiosco' && input.canal !== 'mesa') || cuponValido;
 			const [fila] = tx
 				.insert(pedidos)
 				.values({

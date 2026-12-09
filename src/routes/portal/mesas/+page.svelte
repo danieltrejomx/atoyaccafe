@@ -328,7 +328,7 @@
 				<div class="picker-resumen">
 					<span>{itemsSeleccionados.length} producto{itemsSeleccionados.length !== 1 ? 's' : ''} · {pesos(totalPicker)}</span>
 					<button class="btn" onclick={agregarPedido} disabled={enviandoPedido || itemsSeleccionados.length === 0}>
-						{enviandoPedido ? 'Enviando…' : 'Enviar a cocina'}
+						{enviandoPedido ? 'Agregando…' : 'Agregar a mesa'}
 					</button>
 				</div>
 			</div>

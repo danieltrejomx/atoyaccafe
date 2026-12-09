@@ -416,7 +416,7 @@
 		top: 80px;
 		right: 24px;
 		z-index: 100;
-		width: 420px;
+		width: min(420px, calc(100vw - 48px));
 		max-height: calc(100vh - 120px);
 		overflow-y: auto;
 		background: #fff;
