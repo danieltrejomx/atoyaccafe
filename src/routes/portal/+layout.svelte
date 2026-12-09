@@ -130,6 +130,13 @@
 				<button class="btn quieto chico cerrar-btn desktop-only" onclick={salirSinCerrar}>
 					Salir
 				</button>
+			{:else if adminSinTurno}
+				<button class="btn quieto chico cerrar-btn desktop-only" onclick={() => (adminSinTurno = false)}>
+					Abrir turno
+				</button>
+				<button class="btn quieto chico cerrar-btn desktop-only" onclick={salirSinCerrar}>
+					<Icono nombre="salir" /> Salir
+				</button>
 			{:else}
 				<button class="btn quieto chico cerrar-btn desktop-only" onclick={salirSinCerrar}>
 					<Icono nombre="salir" /> Salir
@@ -168,6 +175,13 @@
 						</button>
 						<button class="btn sec" onclick={salirSinCerrar}>
 							Salir sin cerrar turno
+						</button>
+					{:else if adminSinTurno}
+						<button class="btn sec" onclick={() => { cerrarMenu(); adminSinTurno = false; }}>
+							Abrir turno
+						</button>
+						<button class="btn sec" onclick={salirSinCerrar}>
+							<Icono nombre="salir" /> Salir
 						</button>
 					{:else}
 						<button class="btn sec" onclick={salirSinCerrar}>
