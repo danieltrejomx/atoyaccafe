@@ -170,6 +170,17 @@
 		cerrando = false;
 	}
 
+	async function eliminarMesa() {
+		if (!mesaActiva) return;
+		try {
+			await api.cerrarMesa(mesaActiva.id);
+			mesaActiva = null;
+			await cargarMesas();
+		} catch (e) {
+			error = (e as Error).message;
+		}
+	}
+
 	async function eliminarPedido(pedidoId: number) {
 		try {
 			await api.cambiarEstado(pedidoId, 'cancelado');
@@ -290,6 +301,11 @@
 					<button class="btn verde" onclick={() => { mostrarCobro = true; errorCobro = ''; }}>
 						Cerrar y cobrar
 					</button>
+					{#if mesaActiva.pedidos.filter(p => p.estado !== 'cancelado').length === 0}
+						<button class="btn-eliminar-mesa" onclick={eliminarMesa}>
+							Eliminar mesa
+						</button>
+					{/if}
 					<button class="btn quieto chico" onclick={() => (mesaActiva = null)}>✕</button>
 				</div>
 			</div>
@@ -509,6 +525,8 @@
 	.prod-foto-promo { display: flex; align-items: center; gap: 4px; }
 	.promo-img-sm { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; box-shadow: var(--sh-1); }
 	.promo-mas-sm { font: 700 16px var(--f-titulo); color: var(--c-hoja-fuerte); }
+	.btn-eliminar-mesa { border: 1.5px solid var(--c-cancelado); background: none; color: var(--c-cancelado); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); font: 600 var(--fs-14) var(--f-titulo); cursor: pointer; }
+	.btn-eliminar-mesa:hover { background: var(--c-cancelado); color: #fff; }
 	.btn-eliminar { border: 0; background: none; color: var(--c-cancelado); font-size: var(--fs-16); font-weight: 700; cursor: pointer; padding: 2px 8px; border-radius: var(--r-sm); margin-left: var(--sp-2); }
 	.btn-eliminar:hover { background: var(--c-cancelado-bg); }
 	.picker-resumen { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
