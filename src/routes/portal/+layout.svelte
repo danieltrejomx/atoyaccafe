@@ -59,11 +59,7 @@
 	}
 
 	function salirSinCerrar() {
-		const form = document.createElement('form');
-		form.method = 'POST';
-		form.action = '/api/logout';
-		document.body.appendChild(form);
-		form.submit();
+		window.location.href = '/api/logout';
 	}
 </script>
 
