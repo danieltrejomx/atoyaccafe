@@ -11,7 +11,7 @@ export const POST: RequestHandler = ({ request }) =>
 		const { pedidoId } = cobroSchema.parse(await cuerpo(request));
 		const p = obtenerPedido(pedidoId);
 		if (!p) throw new ErrorNegocio('Pedido no encontrado', 404);
-		if (p.canal !== 'kiosco' || p.pagoMetodo !== 'tarjeta' || p.pagoEstado !== 'pendiente' || p.estado === 'cancelado')
+		if ((p.canal !== 'kiosco' && p.canal !== 'mesa') || p.pagoMetodo !== 'tarjeta' || p.pagoEstado !== 'pendiente' || p.estado === 'cancelado')
 			throw new ErrorNegocio('Este pedido no se puede cobrar con tarjeta', 409);
 		try {
 			return await iniciarCobro(p.id, p.total + (p.propina ?? 0));
