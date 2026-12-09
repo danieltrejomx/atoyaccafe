@@ -50,17 +50,20 @@
 		errorTurno = '';
 		try {
 			await api.cerrarTurno(val);
-			await api.logout();
-			await goto('/portal/login');
 		} catch (e) {
 			errorTurno = (e as Error).message;
+			enviando = false;
+			return;
 		}
-		enviando = false;
+		salirSinCerrar();
 	}
 
-	async function salirSinCerrar() {
-		await api.logout();
-		await goto('/portal/login');
+	function salirSinCerrar() {
+		const form = document.createElement('form');
+		form.method = 'POST';
+		form.action = '/api/logout';
+		document.body.appendChild(form);
+		form.submit();
 	}
 </script>
 
