@@ -95,13 +95,19 @@
 
 	<div class="resumen">
 		<div class="panel tarjeta ventas-card">
-			<p class="etiqueta">Ventas</p>
-			<p class="gran verde">+{pesos(ventas)}</p>
-			<p class="sub">{numVentas} pedido{numVentas !== 1 ? 's' : ''}</p>
+			<p class="etiqueta">Ventas efectivo</p>
+			<p class="gran verde">+{pesos(ventas - ventasTarjeta)}</p>
+			<p class="sub">{movimientos.filter(m => m.tipo === 'venta_efectivo').length} pedidos</p>
+		</div>
+		<div class="panel tarjeta ventas-card">
+			<p class="etiqueta">Ventas tarjeta</p>
+			<p class="gran verde">+{pesos(ventasTarjeta)}</p>
+			<p class="sub">{movimientos.filter(m => m.tipo === 'venta_tarjeta').length} pedidos</p>
 		</div>
 		<div class="panel tarjeta entrada">
-			<p class="etiqueta">Total entradas</p>
-			<p class="gran verde">+{pesos(entradas)}</p>
+			<p class="etiqueta">Total ventas</p>
+			<p class="gran verde">+{pesos(ventas)}</p>
+			<p class="sub">{numVentas} pedidos total</p>
 		</div>
 		<div class="panel tarjeta salida">
 			<p class="etiqueta">Salidas</p>
