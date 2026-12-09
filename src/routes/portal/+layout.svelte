@@ -21,6 +21,8 @@
 	let errorTurno = $state('');
 	let cerrando = $state(false);
 	let enviando = $state(false);
+	let adminSinTurno = $state(false);
+	const esAdmin = $derived(data.usuario?.rol === 'admin');
 	interface ResumenTurno { efectivo: number; tarjeta: number; propinas: number; pedidos: { nombre: string; total: number; propina: number; metodo: string }[]; totalPedidos: number }
 	let resumenTurno = $state<ResumenTurno | null>(null);
 
@@ -178,8 +180,8 @@
 
 		{#if cargandoTurno}
 			<main class="centro-turno"><p>Cargando...</p></main>
-		{:else if turnoAjeno}
-			<!-- Hay un turno abierto de otra persona -->
+		{:else if turnoAjeno && !esAdmin}
+			<!-- Hay un turno abierto de otra persona (solo caja ve esto) -->
 			<main class="centro-turno">
 				<div class="tarjeta turno-card">
 					<h1>Turno abierto</h1>
@@ -192,7 +194,7 @@
 					<button class="btn lg" onclick={cerrarTurnoAjeno} disabled={enviando}>{enviando ? 'Cerrando…' : `Cerrar turno de ${turno?.nombre}`}</button>
 				</div>
 			</main>
-		{:else if !turno && esCajaOAdmin}
+		{:else if !turno && esCajaOAdmin && !adminSinTurno}
 			<!-- Pedir caja inicial para abrir turno -->
 			<main class="centro-turno">
 				<div class="tarjeta turno-card">
@@ -204,6 +206,9 @@
 					</label>
 					{#if errorTurno}<p class="error">{errorTurno}</p>{/if}
 					<button class="btn lg" onclick={abrirTurno} disabled={enviando}>{enviando ? 'Abriendo…' : 'Abrir turno'}</button>
+					{#if esAdmin}
+						<button class="btn sec" onclick={() => (adminSinTurno = true)}>Entrar sin abrir turno</button>
+					{/if}
 				</div>
 			</main>
 		{:else}
