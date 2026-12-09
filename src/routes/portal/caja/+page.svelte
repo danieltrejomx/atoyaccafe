@@ -11,6 +11,7 @@
 	let concepto = $state('');
 	let enviando = $state(false);
 	let intervalo: ReturnType<typeof setInterval>;
+	let propinasDia = $state(0);
 	let eliminandoId = $state<number | null>(null);
 	let pinAdmin = $state('');
 	let errorEliminar = $state('');
@@ -22,15 +23,24 @@
 		{ id: 'ajuste', nombre: 'Ajuste', signo: '+' }
 	];
 
-	const esEntrada = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'ajuste';
+	const esEntrada = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'venta_tarjeta' || t === 'ajuste';
 	const saldo = $derived(movimientos.reduce((acc, m) => acc + (esEntrada(m.tipo) ? m.monto : -m.monto), 0));
-	const ventas = $derived(movimientos.filter(m => m.tipo === 'venta_efectivo').reduce((a, m) => a + m.monto, 0));
-	const numVentas = $derived(movimientos.filter(m => m.tipo === 'venta_efectivo').length);
+	const ventas = $derived(movimientos.filter(m => m.tipo === 'venta_efectivo' || m.tipo === 'venta_tarjeta').reduce((a, m) => a + m.monto, 0));
+	const numVentas = $derived(movimientos.filter(m => m.tipo === 'venta_efectivo' || m.tipo === 'venta_tarjeta').length);
+	const ventasTarjeta = $derived(movimientos.filter(m => m.tipo === 'venta_tarjeta').reduce((a, m) => a + m.monto, 0));
 	const entradas = $derived(movimientos.filter(m => esEntrada(m.tipo)).reduce((a, m) => a + m.monto, 0));
 	const salidas = $derived(movimientos.filter(m => !esEntrada(m.tipo)).reduce((a, m) => a + m.monto, 0));
 
+	// Propina neta: propina - 2.5% comisión terminal
+	const comisionTerminal = 0.025;
+	const propinaNeta = $derived(Math.round(propinasDia * (1 - comisionTerminal)));
+
 	async function cargar() {
-		try { movimientos = await api.movimientosCaja(); } catch (e) { error = (e as Error).message; }
+		try {
+			movimientos = await api.movimientosCaja();
+			const pedidos = await api.pedidos({});
+			propinasDia = pedidos.filter(p => p.pagoEstado === 'pagado' && p.estado !== 'cancelado').reduce((s, p) => s + (p.propina ?? 0), 0);
+		} catch (e) { error = (e as Error).message; }
 	}
 
 	async function registrar() {
@@ -97,6 +107,15 @@
 			<p class="etiqueta">Salidas</p>
 			<p class="gran rojo">-{pesos(salidas)}</p>
 		</div>
+		{#if propinasDia > 0}
+			<div class="panel tarjeta propina-card">
+				<p class="etiqueta">💰 Tus propinas</p>
+				<p class="gran verde">{pesos(propinaNeta)}</p>
+				<p class="sub">Propina total: {pesos(propinasDia)}</p>
+				<p class="sub">- Comisión terminal 2.5%: -{pesos(propinasDia - propinaNeta)}</p>
+				<p class="sub" style="font-weight:600">Te llevas: {pesos(propinaNeta)}</p>
+			</div>
+		{/if}
 		<div class="panel tarjeta saldo">
 			<p class="etiqueta">Saldo en caja</p>
 			<p class="gran">{pesos(saldo)}</p>
