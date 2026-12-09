@@ -41,6 +41,30 @@
 	const comisionTerminal = 0.025;
 	const propinaNeta = $derived(Math.round(propinasDia * (1 - comisionTerminal)));
 
+	// Propinas desglosadas por persona
+	const propinasPorPersona = $derived(() => {
+		const pagados = pedidosDia.filter(p => p.pagoEstado === 'pagado' && p.estado !== 'cancelado' && p.propina > 0);
+		// Mapear pedidoId → nombre del cajero usando movimientos
+		const cajero = new Map<number, string>();
+		for (const m of movimientos) {
+			if (m.pedidoId && m.usuario) cajero.set(m.pedidoId, m.usuario);
+		}
+		const porPersona = new Map<string, { bruto: number; pedidos: { cliente: string; propina: number }[] }>();
+		for (const p of pagados) {
+			const nombre = cajero.get(p.id) ?? 'Sin asignar';
+			const actual = porPersona.get(nombre) ?? { bruto: 0, pedidos: [] };
+			actual.bruto += p.propina;
+			actual.pedidos.push({ cliente: p.cliente || `Pedido #${p.turno}`, propina: p.propina });
+			porPersona.set(nombre, actual);
+		}
+		return [...porPersona.entries()].map(([nombre, data]) => ({
+			nombre,
+			bruto: data.bruto,
+			neto: Math.round(data.bruto * (1 - comisionTerminal)),
+			pedidos: data.pedidos
+		})).sort((a, b) => b.bruto - a.bruto);
+	});
+
 	const topProductos = $derived(() => {
 		const pagados = pedidosDia.filter(p => p.pagoEstado === 'pagado' && p.estado !== 'cancelado');
 		const conteo = new Map<string, number>();
@@ -139,18 +163,43 @@
 
 			<!-- Saldo y propinas -->
 			<div class="grid-tarjetas sub-row">
-				{#if propinasDia > 0}
-					<div class="tarjeta propina">
-						<span class="etiqueta">Propinas</span>
-						<span class="valor verde">{pesos(propinaNeta)}</span>
-						<span class="detalle">Bruto {pesos(propinasDia)} - 2.5% terminal</span>
-					</div>
-				{/if}
 				<div class="tarjeta saldo-card">
 					<span class="etiqueta">Saldo en caja</span>
 					<span class="valor saldo-num">{pesos(saldo)}</span>
 				</div>
 			</div>
+
+			{#if propinasPorPersona().length > 0}
+				<div class="propinas-desglose">
+					<h3>Propinas del d&iacute;a</h3>
+					<div class="propinas-personas">
+						{#each propinasPorPersona() as pp}
+							<div class="propina-persona panel">
+								<div class="pp-cabecera">
+									<span class="pp-nombre">{pp.nombre}</span>
+									<span class="pp-neto verde">{pesos(pp.neto)}</span>
+								</div>
+								<div class="pp-detalle">
+									<span>Bruto: {pesos(pp.bruto)}</span>
+									<span>- 2.5% terminal: -{pesos(pp.bruto - pp.neto)}</span>
+								</div>
+								<div class="pp-pedidos">
+									{#each pp.pedidos as ped}
+										<div class="pp-pedido">
+											<span>{ped.cliente}</span>
+											<span class="verde">{pesos(ped.propina)}</span>
+										</div>
+									{/each}
+								</div>
+							</div>
+						{/each}
+					</div>
+					<div class="propina-total">
+						<span>Total propinas netas</span>
+						<strong class="verde">{pesos(propinaNeta)}</strong>
+					</div>
+				</div>
+			{/if}
 		</div>
 
 		<!-- Derecha: top productos -->
@@ -253,7 +302,19 @@
 	.rojo { color: var(--c-cancelado); }
 	.saldo-num { color: var(--c-bosque); font-size: var(--fs-28, 28px); }
 	.saldo-card { border-color: var(--c-bosque); background: var(--c-arena); }
-	.propina { border-color: var(--c-listo); }
+
+	/* Propinas desglose */
+	.propinas-desglose { margin-top: var(--sp-3); }
+	.propinas-desglose h3 { font-size: var(--fs-16); margin-bottom: var(--sp-2); }
+	.propinas-personas { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--sp-3); }
+	.propina-persona { padding: var(--sp-3) !important; }
+	.pp-cabecera { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--sp-2); }
+	.pp-nombre { font-weight: 700; font-size: var(--fs-16); }
+	.pp-neto { font: 700 var(--fs-24) var(--f-titulo); }
+	.pp-detalle { font-size: var(--fs-12); color: var(--c-hoja); display: flex; gap: var(--sp-3); margin-bottom: var(--sp-2); }
+	.pp-pedidos { font-size: var(--fs-13, 13px); border-top: 1px solid var(--c-linea); padding-top: var(--sp-2); }
+	.pp-pedido { display: flex; justify-content: space-between; padding: 2px 0; }
+	.propina-total { display: flex; justify-content: space-between; align-items: center; margin-top: var(--sp-3); padding: var(--sp-2) var(--sp-3); background: var(--c-arena); border-radius: var(--r-md); font-size: var(--fs-16); }
 
 	/* Top productos */
 	.col-top { max-height: 340px; overflow-y: auto; }
