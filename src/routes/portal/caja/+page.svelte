@@ -11,6 +11,9 @@
 	let concepto = $state('');
 	let enviando = $state(false);
 	let intervalo: ReturnType<typeof setInterval>;
+	let eliminandoId = $state<number | null>(null);
+	let pinAdmin = $state('');
+	let errorEliminar = $state('');
 
 	const TIPOS: { id: string; nombre: string; signo: '+' | '-' }[] = [
 		{ id: 'venta_efectivo', nombre: 'Venta efectivo', signo: '+' },
@@ -48,7 +51,26 @@
 		return new Date(ts).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Mexico_City' });
 	}
 
-	const nombreTipo = (t: string) => TIPOS.find(x => x.id === t)?.nombre ?? (t === 'fondo_inicial' ? 'Fondo inicial' : t);
+	const nombreTipo = (t: string) => TIPOS.find(x => x.id === t)?.nombre ?? (t === 'fondo_inicial' ? 'Fondo inicial' : t === 'venta_tarjeta' ? 'Venta tarjeta' : t);
+
+	async function eliminarMov() {
+		if (!eliminandoId || pinAdmin.length < 4) return;
+		errorEliminar = '';
+		try {
+			const r = await fetch(`/api/caja/${eliminandoId}`, {
+				method: 'DELETE',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ pin: pinAdmin })
+			});
+			const data = await r.json().catch(() => ({}));
+			if (!r.ok) throw new Error(data.error || 'No se pudo eliminar');
+			eliminandoId = null;
+			pinAdmin = '';
+			await cargar();
+		} catch (e) {
+			errorEliminar = (e as Error).message;
+		}
+	}
 
 	onMount(() => {
 		cargar();
@@ -100,7 +122,7 @@
 			<p class="vacio">Sin movimientos todavía.</p>
 		{:else}
 			<table>
-				<thead><tr><th>Hora</th><th>Tipo</th><th>Concepto</th><th class="num">Monto</th></tr></thead>
+				<thead><tr><th>Hora</th><th>Tipo</th><th>Concepto</th><th class="num">Monto</th><th></th></tr></thead>
 				<tbody>
 					{#each movimientos as m (m.id)}
 						<tr class:nueva={m.tipo === 'venta_efectivo'}>
@@ -110,6 +132,7 @@
 							<td class="num" class:verde={esEntrada(m.tipo)} class:rojo={!esEntrada(m.tipo)}>
 								{esEntrada(m.tipo) ? '+' : '-'}{pesos(m.monto)}
 							</td>
+							<td><button class="btn-del" onclick={() => { eliminandoId = m.id; pinAdmin = ''; errorEliminar = ''; }}>✕</button></td>
 						</tr>
 					{/each}
 				</tbody>
@@ -117,6 +140,20 @@
 		{/if}
 	</div>
 </div>
+
+{#if eliminandoId}
+	<div class="modal-fondo" role="presentation" onclick={(e) => e.target === e.currentTarget && (eliminandoId = null)}>
+		<div class="modal" role="dialog" aria-modal="true" style="max-width:340px;padding:var(--sp-5);display:grid;gap:var(--sp-3);text-align:center">
+			<h2>Eliminar movimiento</h2>
+			<p class="suave">Ingresa el PIN de administrador para confirmar</p>
+			<input type="password" bind:value={pinAdmin} placeholder="PIN admin" maxlength="4" inputmode="numeric" style="text-align:center;font-size:var(--fs-24);letter-spacing:0.3em"
+				onkeydown={(e) => e.key === 'Enter' && eliminarMov()} />
+			{#if errorEliminar}<p class="error">{errorEliminar}</p>{/if}
+			<button class="btn" onclick={eliminarMov} disabled={pinAdmin.length < 4} style="background:var(--c-cancelado);color:#fff">Eliminar</button>
+			<button class="btn sec" onclick={() => (eliminandoId = null)}>Cancelar</button>
+		</div>
+	</div>
+{/if}
 
 <style>
 	.resumen { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-4); }
@@ -130,6 +167,8 @@
 	.form-mov .btn { flex: none; }
 	h2 { margin-bottom: var(--sp-2); }
 	.auto-txt { font-size: var(--fs-14); color: var(--c-hoja); font-weight: 400; }
+	.btn-del { border: 0; background: none; color: var(--c-cancelado); font-size: var(--fs-14); cursor: pointer; opacity: 0.5; padding: 2px 6px; }
+	.btn-del:hover { opacity: 1; }
 	.chip-tipo { display: inline-block; padding: 2px 10px; border-radius: var(--r-pill); font-size: var(--fs-12); font-weight: 600; }
 	.chip-tipo.entrada { background: var(--c-listo-bg); color: var(--c-listo); }
 	.chip-tipo.salida { background: var(--c-cancelado-bg); color: var(--c-cancelado); }
