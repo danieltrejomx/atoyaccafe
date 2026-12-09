@@ -9,7 +9,7 @@
 		ocupado,
 		onpagar,
 		onvolver
-	}: { error: string; ocupado: boolean; onpagar: (m: PagoMetodo, cliente: string, paraLlevar: boolean, telefono: string, cupon?: string) => void; onvolver: () => void } = $props();
+	}: { error: string; ocupado: boolean; onpagar: (m: PagoMetodo, cliente: string, paraLlevar: boolean, telefono: string, cupon?: string, propina?: number) => void; onvolver: () => void } = $props();
 
 	let cliente = $state('');
 	let telefono = $state('');
@@ -21,6 +21,38 @@
 		{ id: 'efectivo', nombre: 'Efectivo', icono: 'efectivo' },
 		{ id: 'tarjeta', nombre: 'Tarjeta', icono: 'tarjeta' }
 	];
+
+	type OpcionPropina = '0' | '10' | '15' | '20' | 'otra';
+	let opcionPropina = $state<OpcionPropina>('0');
+	let otraCantidad = $state('');
+
+	const opcionesPropina: { val: OpcionPropina; etiqueta: string }[] = [
+		{ val: '0', etiqueta: 'Sin propina' },
+		{ val: '10', etiqueta: '10%' },
+		{ val: '15', etiqueta: '15%' },
+		{ val: '20', etiqueta: '20%' },
+		{ val: 'otra', etiqueta: 'Otra cantidad' }
+	];
+
+	const propinaCalculada = $derived.by(() => {
+		if (metodoSeleccionado !== 'tarjeta') return 0;
+		if (opcionPropina === '0') return 0;
+		if (opcionPropina === 'otra') {
+			const v = parseInt(otraCantidad, 10);
+			return isNaN(v) || v < 0 ? 0 : v;
+		}
+		return Math.round(carrito.total * (parseInt(opcionPropina) / 100));
+	});
+
+	const totalConPropina = $derived(carrito.total + propinaCalculada);
+
+	function handleMetodo(id: PagoMetodo) {
+		metodoSeleccionado = id;
+		if (id !== 'tarjeta') {
+			opcionPropina = '0';
+			otraCantidad = '';
+		}
+	}
 </script>
 
 <div class="pago">
@@ -77,12 +109,41 @@
 			{#if error}<p class="error" role="alert"><Icono nombre="alerta" tam={20} /> {error}</p>{/if}
 			<div class="metodos">
 				{#each metodos as m (m.id)}
-					<button class="metodo" class:metodo-on={metodoSeleccionado === m.id} disabled={ocupado} onclick={() => (metodoSeleccionado = m.id)}>
+					<button class="metodo" class:metodo-on={metodoSeleccionado === m.id} disabled={ocupado} onclick={() => handleMetodo(m.id)}>
 						<Icono nombre={m.icono} tam={36} />
 						<span>{m.nombre}</span>
 					</button>
 				{/each}
 			</div>
+
+			<!-- Propina (solo tarjeta) -->
+			{#if metodoSeleccionado === 'tarjeta'}
+				<div class="propina-bloque">
+					<h3>¿Deseas dejar propina?</h3>
+					<div class="propina-opciones" role="radiogroup" aria-label="Propina">
+						{#each opcionesPropina as op (op.val)}
+							<button
+								role="radio"
+								aria-checked={opcionPropina === op.val}
+								class="propina-btn"
+								class:propina-on={opcionPropina === op.val}
+								onclick={() => { opcionPropina = op.val; if (op.val !== 'otra') otraCantidad = ''; }}
+							>{op.etiqueta}</button>
+						{/each}
+					</div>
+					{#if opcionPropina === 'otra'}
+						<label class="otra-label">
+							<span>Monto de propina ($)</span>
+							<input class="otra-input" bind:value={otraCantidad} inputmode="numeric" maxlength="6" placeholder="0" autocomplete="off" />
+						</label>
+					{/if}
+					{#if propinaCalculada > 0}
+						<p class="propina-resumen">
+							Propina: <strong>${propinaCalculada}</strong> · Total a cobrar: <strong>${totalConPropina}</strong>
+						</p>
+					{/if}
+				</div>
+			{/if}
 
 			<!-- Cupón -->
 			{#if mostrarCupon}
@@ -101,9 +162,9 @@
 
 	<!-- Botón fijo abajo -->
 	{#if metodoSeleccionado}
-		<button class="pagar-ahora" disabled={ocupado} onclick={() => onpagar(metodoSeleccionado!, cliente.trim(), paraLlevar, telefono.trim())}>
+		<button class="pagar-ahora" disabled={ocupado} onclick={() => onpagar(metodoSeleccionado!, cliente.trim(), paraLlevar, telefono.trim(), undefined, metodoSeleccionado === 'tarjeta' ? propinaCalculada : 0)}>
 			<Icono nombre="carrito" tam={28} />
-			Comprar · ${carrito.total}
+			Comprar · ${metodoSeleccionado === 'tarjeta' ? totalConPropina : carrito.total}
 		</button>
 	{/if}
 </div>
@@ -215,6 +276,40 @@
 	.tel-input { height: 48px; font-size: var(--fs-20) !important; text-align: center; border: 1.5px solid var(--c-linea-fuerte); border-radius: var(--r-md); padding: 0 var(--sp-4); font-family: var(--f-texto); background: var(--c-blanco); font-variant-numeric: tabular-nums; letter-spacing: 0.05em; }
 	.tel-input:focus-visible { outline: none; box-shadow: var(--foco); }
 
+	/* Propina */
+	.propina-bloque {
+		width: 100%;
+		max-width: 400px;
+		display: flex;
+		flex-direction: column;
+		gap: var(--sp-2);
+		background: var(--c-papel);
+		border-radius: var(--r-lg);
+		padding: var(--sp-3) var(--sp-4);
+		box-shadow: var(--sh-1);
+	}
+	h3 { margin: 0; font: 600 var(--fs-16) var(--f-titulo); color: var(--c-bosque); }
+	.propina-opciones { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+	.propina-btn {
+		flex: 1;
+		min-width: 80px;
+		height: 44px;
+		border-radius: var(--r-pill);
+		border: 1.5px solid var(--c-linea-fuerte);
+		background: var(--c-blanco);
+		font: 600 var(--fs-14) var(--f-titulo);
+		cursor: pointer;
+		touch-action: manipulation;
+		transition: background var(--dur-1), color var(--dur-1), border-color var(--dur-1);
+	}
+	.propina-btn:active { transform: scale(0.97); }
+	.propina-on { background: var(--c-bosque); border-color: var(--c-bosque); color: #fff; }
+	.otra-label { display: grid; gap: var(--sp-1); font: 600 var(--fs-14) var(--f-titulo); width: 100%; }
+	.otra-input { height: 48px; font-size: var(--fs-20) !important; text-align: center; border: 1.5px solid var(--c-hoja-fuerte); border-radius: var(--r-md); padding: 0 var(--sp-4); font-family: var(--f-texto); background: var(--c-blanco); font-variant-numeric: tabular-nums; }
+	.otra-input:focus-visible { outline: none; box-shadow: var(--foco); }
+	.propina-resumen { margin: 0; font-size: var(--fs-14); color: var(--c-texto-suave); font-variant-numeric: tabular-nums; text-align: center; }
+	.propina-resumen strong { color: var(--c-bosque); }
+
 	/* Cupón */
 	.link-cupon { border: 0; background: none; color: var(--c-texto-suave); font: 400 var(--fs-14) var(--f-texto); text-decoration: underline; cursor: pointer; }
 	.cupon-zona { display: flex; gap: var(--sp-3); align-items: flex-end; width: 100%; max-width: 400px; }
@@ -249,6 +344,10 @@
 		h2 { font-size: var(--fs-16); align-self: flex-start; }
 		.metodos { width: 100%; justify-content: center; gap: var(--sp-2); }
 		.metodo { flex: 1; min-width: 0; width: auto; height: 80px; font-size: var(--fs-14); }
+
+		/* Tip block */
+		.propina-bloque { max-width: 100%; }
+		.propina-btn { min-width: 60px; font-size: var(--fs-12); }
 
 		/* Coupon zone: stack vertically */
 		.cupon-zona { flex-direction: column; max-width: 100%; }

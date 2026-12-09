@@ -7,6 +7,7 @@
 	import { carrito, precioUnit } from '$lib/kiosco/carrito.svelte';
 	import { cobro, enviarTicket } from '$lib/kiosco/cliente';
 	import { desbloquearAudio } from '$lib/turnos/anuncios';
+	import CobroLibre from '$lib/kiosco/CobroLibre.svelte';
 	import HojaProducto from '$lib/kiosco/HojaProducto.svelte';
 	import Pago from '$lib/kiosco/Pago.svelte';
 	import Turno from '$lib/kiosco/Turno.svelte';
@@ -21,7 +22,7 @@
 	const IDLE_CUENTA = 15;
 
 	let { data }: PageProps = $props();
-	type Paso = 'menu' | 'pago' | 'tarjeta' | 'turno';
+	type Paso = 'menu' | 'pago' | 'tarjeta' | 'turno' | 'cobro-libre';
 	let paso = $state<Paso>('menu');
 	let categoria = $state<string>(CATEGORIAS[0]);
 	let elegido = $state<Producto | null>(null);
@@ -40,7 +41,7 @@
 		stream.abrir();
 		const t = setInterval(() => {
 			inactivo++;
-			if (inactivo >= IDLE_AVISO + IDLE_CUENTA && !['menu', 'tarjeta', 'turno'].includes(paso)) reposo();
+			if (inactivo >= IDLE_AVISO + IDLE_CUENTA && !['menu', 'cobro-libre', 'tarjeta', 'turno'].includes(paso)) reposo();
 		}, 1000);
 		return () => (clearInterval(t), stream.cerrar());
 	});
@@ -52,7 +53,7 @@
 		return () => clearTimeout(t);
 	});
 
-	const avisando = $derived(inactivo >= IDLE_AVISO && !['menu', 'tarjeta', 'turno'].includes(paso));
+	const avisando = $derived(inactivo >= IDLE_AVISO && !['menu', 'cobro-libre', 'tarjeta', 'turno'].includes(paso));
 
 	function reposo() {
 		intento++;
@@ -68,7 +69,7 @@
 
 	let telefonoCliente = '';
 
-	async function pagar(metodo: PagoMetodo, cliente: string, paraLlevar: boolean, telefono: string, cupon?: string) {
+	async function pagar(metodo: PagoMetodo, cliente: string, paraLlevar: boolean, telefono: string, cupon?: string, propina?: number) {
 		ocupado = true;
 		error = '';
 		telefonoCliente = telefono;
@@ -79,6 +80,7 @@
 				pagoMetodo: metodo,
 				notas: paraLlevar ? 'Para llevar' : 'Comer aquí',
 				cupon: cupon || undefined,
+				propina: propina && propina > 0 ? propina : undefined,
 				items: carrito.items()
 			});
 			// Enviar recibo por WhatsApp en segundo plano
@@ -90,6 +92,26 @@
 			else paso = 'turno';
 		} catch (e) {
 			error = (e as Error).message;
+		} finally {
+			ocupado = false;
+		}
+	}
+
+	async function pagarLibre(monto: number, metodo: PagoMetodo) {
+		ocupado = true;
+		error = '';
+		paso = 'menu'; // cerrar modal antes de continuar
+		try {
+			pedido = await api.crearPedido({
+				canal: 'kiosco',
+				pagoMetodo: metodo,
+				items: [{ nombre: 'Cobro libre', precioManual: monto, cantidad: 1, opcionIds: [] }]
+			});
+			if (metodo === 'tarjeta') await cobrar(pedido);
+			else paso = 'turno';
+		} catch (e) {
+			error = (e as Error).message;
+			paso = 'menu';
 		} finally {
 			ocupado = false;
 		}
@@ -139,11 +161,15 @@
 <svelte:window onpointerdown={() => { inactivo = 0; desbloquearAudio(); }} oncontextmenu={(e) => e.preventDefault()} />
 
 <main>
-	{#if paso === 'menu'}
+	{#if paso === 'menu' || paso === 'cobro-libre'}
 		<div class="menu">
 			<nav>
 				<img src="/img/logo.svg" alt="Atoyac Café" />
 				<RielCategorias categorias={CATEGORIAS} activa={categoria} oncambiar={(c) => (categoria = c)} />
+				<button class="btn-cobro-libre" onclick={() => (paso = 'cobro-libre')}>
+					<Icono nombre="efectivo" tam={20} />
+					<span>Cobro libre</span>
+				</button>
 			</nav>
 			<section>
 				<h1>{categoria}</h1>
@@ -193,6 +219,9 @@
 			{/if}
 		</div>
 		<HojaProducto producto={elegido} onagregar={agregar} oncerrar={() => (elegido = null)} />
+		{#if paso === 'cobro-libre'}
+			<CobroLibre oncobrar={pagarLibre} oncerrar={() => (paso = 'menu')} />
+		{/if}
 	{:else if paso === 'pago'}
 		<Pago {error} {ocupado} onpagar={pagar} onvolver={() => (paso = 'menu')} />
 	{:else if paso === 'tarjeta'}
@@ -236,6 +265,24 @@
 	nav { background: var(--c-arena); display: flex; flex-direction: column; align-items: center; padding: var(--sp-6) var(--sp-3); gap: var(--sp-6); }
 	nav img { width: 72px; }
 	nav :global(.riel) { margin: auto 0; }
+	.btn-cobro-libre {
+		width: 100%;
+		border: 0;
+		border-radius: var(--r-md);
+		background: var(--c-bosque);
+		color: var(--c-texto-inverso);
+		font: 600 var(--fs-14) var(--f-titulo);
+		padding: var(--sp-2) var(--sp-3);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 4px;
+		cursor: pointer;
+		touch-action: manipulation;
+		transition: background var(--dur-1);
+	}
+	.btn-cobro-libre:active { background: var(--c-hoja-fuerte); }
+	.btn-cobro-libre:focus-visible { outline: none; box-shadow: var(--foco); }
 	section { padding: var(--sp-6); overflow-y: auto; }
 	h1 { margin: 0 0 var(--sp-5); font: 600 var(--fs-40) var(--f-titulo); }
 	.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--sp-5); padding-bottom: 420px; }

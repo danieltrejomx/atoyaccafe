@@ -14,7 +14,7 @@ export const POST: RequestHandler = ({ request }) =>
 		if (p.canal !== 'kiosco' || p.pagoMetodo !== 'tarjeta' || p.pagoEstado !== 'pendiente' || p.estado === 'cancelado')
 			throw new ErrorNegocio('Este pedido no se puede cobrar con tarjeta', 409);
 		try {
-			return await iniciarCobro(p.id, p.total);
+			return await iniciarCobro(p.id, p.total + (p.propina ?? 0));
 		} catch (e) {
 			soltarPedido(p.id); // la terminal no respondió: no dejar el pedido colgado en caja
 			throw e;

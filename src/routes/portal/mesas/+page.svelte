@@ -1,0 +1,435 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { api, type MesaAbierta, type MesaConPedidos } from '$lib/api';
+	import { pesos } from '$lib/portal/acceso';
+	import type { Pedido, Producto, PagoMetodo } from '$lib/types';
+	import type { PageData } from './$types';
+
+	let { data }: { data: PageData } = $props();
+
+	// ── Estado global ────────────────────────────────────────────────────────
+	let mesas = $state<MesaAbierta[]>([]);
+	let mesaActiva = $state<MesaConPedidos | null>(null);
+	let error = $state('');
+	let cargando = $state(false);
+
+	// ── Abrir mesa ───────────────────────────────────────────────────────────
+	let numeroMesa = $state('');
+	let abriendo = $state(false);
+
+	// ── Agregar pedido ───────────────────────────────────────────────────────
+	let mostrarPicker = $state(false);
+	let cantidades = $state<Record<number, number>>({});
+	let enviandoPedido = $state(false);
+	let errorPedido = $state('');
+
+	// ── Cerrar y cobrar ──────────────────────────────────────────────────────
+	let mostrarCobro = $state(false);
+	let metodoPago = $state<PagoMetodo>('efectivo');
+	let cerrando = $state(false);
+	let errorCobro = $state('');
+
+	// ── Totales de mesa activa ───────────────────────────────────────────────
+	const pedidosPagados = $derived(
+		mesaActiva?.pedidos.filter((p) => p.pagoEstado === 'pagado' && p.estado !== 'cancelado') ?? []
+	);
+	const pedidosPendientes = $derived(
+		mesaActiva?.pedidos.filter((p) => p.pagoEstado === 'pendiente' && p.estado !== 'cancelado') ?? []
+	);
+	const totalPagado = $derived(pedidosPagados.reduce((s, p) => s + p.total, 0));
+	const totalPendiente = $derived(pedidosPendientes.reduce((s, p) => s + p.total, 0));
+	const totalMesa = $derived(totalPagado + totalPendiente);
+
+	// Productos agrupados por categoría para el picker
+	const productosPorCategoria = $derived(
+		Object.entries(
+			Object.groupBy(
+				data.productos.filter((p) => p.activo && p.disponible),
+				(p) => p.categoria
+			)
+		) as [string, Producto[]][]
+	);
+
+	// Items seleccionados en el picker
+	const itemsSeleccionados = $derived(
+		Object.entries(cantidades)
+			.filter(([, c]) => c > 0)
+			.map(([id, cantidad]) => {
+				const prod = data.productos.find((p) => p.id === Number(id))!;
+				return { prod, cantidad };
+			})
+	);
+	const totalPicker = $derived(itemsSeleccionados.reduce((s, { prod, cantidad }) => s + prod.precio * cantidad, 0));
+
+	// ── Funciones ────────────────────────────────────────────────────────────
+	async function cargarMesas() {
+		try {
+			mesas = await api.mesasAbiertas();
+		} catch (e) {
+			error = (e as Error).message;
+		}
+	}
+
+	async function cargarMesaActiva() {
+		if (!mesaActiva) return;
+		try {
+			mesaActiva = await api.mesa(mesaActiva.id);
+		} catch (e) {
+			error = (e as Error).message;
+		}
+	}
+
+	async function abrirMesa() {
+		const n = parseInt(numeroMesa);
+		if (isNaN(n) || n < 1) { error = 'Número de mesa inválido'; return; }
+		abriendo = true;
+		error = '';
+		try {
+			await api.abrirMesa(n);
+			numeroMesa = '';
+			await cargarMesas();
+		} catch (e) {
+			error = (e as Error).message;
+		}
+		abriendo = false;
+	}
+
+	async function seleccionarMesa(mesa: MesaAbierta) {
+		cargando = true;
+		error = '';
+		try {
+			mesaActiva = await api.mesa(mesa.id);
+		} catch (e) {
+			error = (e as Error).message;
+		}
+		cargando = false;
+	}
+
+	function ajustarCantidad(productoId: number, delta: number) {
+		const actual = cantidades[productoId] ?? 0;
+		const nueva = Math.max(0, actual + delta);
+		if (nueva === 0) {
+			const { [productoId]: _, ...resto } = cantidades;
+			cantidades = resto;
+		} else {
+			cantidades = { ...cantidades, [productoId]: nueva };
+		}
+	}
+
+	async function agregarPedido() {
+		if (!mesaActiva || itemsSeleccionados.length === 0) return;
+		enviandoPedido = true;
+		errorPedido = '';
+		try {
+			await api.crearPedido({
+				canal: 'mesa',
+				mesaId: mesaActiva.id,
+				pagoMetodo: 'efectivo',
+				items: itemsSeleccionados.map(({ prod, cantidad }) => ({
+					productoId: prod.id,
+					cantidad,
+					opcionIds: []
+				}))
+			});
+			cantidades = {};
+			mostrarPicker = false;
+			await cargarMesaActiva();
+			await cargarMesas();
+		} catch (e) {
+			errorPedido = (e as Error).message;
+		}
+		enviandoPedido = false;
+	}
+
+	async function cobrarYCerrar() {
+		if (!mesaActiva) return;
+		cerrando = true;
+		errorCobro = '';
+		try {
+			// Si hay pedidos pendientes de pago, confirmarlos
+			for (const p of pedidosPendientes) {
+				await api.confirmarPago(p.id, metodoPago);
+			}
+			// Cerrar la mesa
+			await api.cerrarMesa(mesaActiva.id);
+			mesaActiva = null;
+			mostrarCobro = false;
+			await cargarMesas();
+		} catch (e) {
+			errorCobro = (e as Error).message;
+		}
+		cerrando = false;
+	}
+
+	function tiempoAbierta(abiertaEn: number): string {
+		const min = Math.floor((Date.now() - abiertaEn) / 60000);
+		if (min < 1) return 'recién abierta';
+		if (min < 60) return `${min} min`;
+		const h = Math.floor(min / 60);
+		const m = min % 60;
+		return m > 0 ? `${h}h ${m}min` : `${h}h`;
+	}
+
+	function hora(ts: number) {
+		return new Date(ts).toLocaleTimeString('es-MX', {
+			hour: '2-digit',
+			minute: '2-digit',
+			timeZone: 'America/Mexico_City'
+		});
+	}
+
+	onMount(() => {
+		cargarMesas();
+		const intervalo = setInterval(cargarMesas, 15_000);
+		return () => clearInterval(intervalo);
+	});
+</script>
+
+<div class="pagina">
+	<div class="encabezado">
+		<h1>Mesas</h1>
+		<div class="form-abrir">
+			<input
+				type="number"
+				bind:value={numeroMesa}
+				placeholder="Nº de mesa"
+				min="1"
+				max="99"
+				onkeydown={(e) => e.key === 'Enter' && abrirMesa()}
+			/>
+			<button class="btn" onclick={abrirMesa} disabled={abriendo}>
+				{abriendo ? 'Abriendo…' : 'Abrir mesa'}
+			</button>
+		</div>
+	</div>
+
+	{#if error}<p class="error" role="alert">{error}</p>{/if}
+
+	{#if mesas.length === 0}
+		<div class="panel vacio-panel">
+			<p class="vacio">No hay mesas abiertas. Abre una para comenzar.</p>
+		</div>
+	{:else}
+		<div class="grilla-mesas">
+			{#each mesas as mesa (mesa.id)}
+				<button
+					class="tarjeta-mesa"
+					class:activa={mesaActiva?.id === mesa.id}
+					onclick={() => seleccionarMesa(mesa)}
+				>
+					<span class="num-mesa">Mesa {mesa.numero}</span>
+					<span class="total-mesa">{pesos(mesa.total)}</span>
+					<span class="tiempo-mesa">{tiempoAbierta(mesa.abiertaEn)}</span>
+				</button>
+			{/each}
+		</div>
+	{/if}
+
+	<!-- Panel de mesa activa -->
+	{#if cargando}
+		<div class="panel"><p>Cargando mesa…</p></div>
+	{:else if mesaActiva}
+		<div class="panel mesa-detalle">
+			<div class="mesa-header">
+				<h2>Mesa {mesaActiva.numero}</h2>
+				<div class="mesa-acciones">
+					<button class="btn sec" onclick={() => { mostrarPicker = true; cantidades = {}; errorPedido = ''; }}>
+						+ Agregar pedido
+					</button>
+					<button class="btn verde" onclick={() => { mostrarCobro = true; errorCobro = ''; }}>
+						Cerrar y cobrar
+					</button>
+					<button class="btn quieto chico" onclick={() => (mesaActiva = null)}>✕</button>
+				</div>
+			</div>
+
+			<div class="totales-mesa">
+				<div class="total-item">
+					<span class="etiqueta">Total consumido</span>
+					<span class="monto">{pesos(totalMesa)}</span>
+				</div>
+				<div class="total-item">
+					<span class="etiqueta">Pagado</span>
+					<span class="monto verde">{pesos(totalPagado)}</span>
+				</div>
+				<div class="total-item">
+					<span class="etiqueta">Por cobrar</span>
+					<span class="monto {totalPendiente > 0 ? 'rojo' : ''}">{pesos(totalPendiente)}</span>
+				</div>
+			</div>
+
+			{#if mesaActiva.pedidos.length === 0}
+				<p class="vacio">Sin pedidos en esta mesa todavía.</p>
+			{:else}
+				<table class="tabla-pedidos">
+					<thead>
+						<tr><th>Hora</th><th>Productos</th><th class="num">Total</th><th>Estado pago</th></tr>
+					</thead>
+					<tbody>
+						{#each mesaActiva.pedidos.filter(p => p.estado !== 'cancelado') as p (p.id)}
+							<tr>
+								<td class="hora-col">{hora(p.creadoEn)}</td>
+								<td>
+									{#each p.items as it}
+										<span class="item-linea">{it.cantidad}× {it.nombre}</span>
+									{/each}
+								</td>
+								<td class="num">{pesos(p.total)}</td>
+								<td>
+									<span class="chip {p.pagoEstado === 'pagado' ? 'chip-pagado' : 'chip-pendiente'}">
+										{p.pagoEstado === 'pagado' ? 'Pagado' : 'Pendiente'}
+									</span>
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			{/if}
+		</div>
+	{/if}
+</div>
+
+<!-- Modal: Agregar pedido -->
+{#if mostrarPicker && mesaActiva}
+	<div class="modal-fondo" role="presentation" onclick={(e) => e.target === e.currentTarget && (mostrarPicker = false)}>
+		<div class="modal picker-modal" role="dialog" aria-modal="true" aria-label="Agregar pedido a mesa">
+			<div class="picker-header">
+				<h2>Agregar pedido — Mesa {mesaActiva.numero}</h2>
+				<button class="btn quieto chico" onclick={() => (mostrarPicker = false)}>✕</button>
+			</div>
+
+			<div class="picker-contenido">
+				{#each productosPorCategoria as [cat, prods]}
+					<h3 class="cat-titulo">{cat}</h3>
+					<div class="grilla-prods">
+						{#each prods as prod (prod.id)}
+							<div class="prod-item">
+								<span class="prod-nombre">{prod.nombre}</span>
+								<span class="prod-precio">{pesos(prod.precio)}</span>
+								<div class="contador">
+									<button class="btn-cnt" onclick={() => ajustarCantidad(prod.id, -1)} disabled={!cantidades[prod.id]}>−</button>
+									<span class="cnt-val">{cantidades[prod.id] ?? 0}</span>
+									<button class="btn-cnt" onclick={() => ajustarCantidad(prod.id, 1)}>+</button>
+								</div>
+							</div>
+						{/each}
+					</div>
+				{/each}
+			</div>
+
+			<div class="picker-footer">
+				{#if errorPedido}<p class="error">{errorPedido}</p>{/if}
+				<div class="picker-resumen">
+					<span>{itemsSeleccionados.length} producto{itemsSeleccionados.length !== 1 ? 's' : ''} · {pesos(totalPicker)}</span>
+					<button class="btn" onclick={agregarPedido} disabled={enviandoPedido || itemsSeleccionados.length === 0}>
+						{enviandoPedido ? 'Enviando…' : 'Enviar a cocina'}
+					</button>
+				</div>
+			</div>
+		</div>
+	</div>
+{/if}
+
+<!-- Modal: Cobrar y cerrar -->
+{#if mostrarCobro && mesaActiva}
+	<div class="modal-fondo" role="presentation" onclick={(e) => e.target === e.currentTarget && (mostrarCobro = false)}>
+		<div class="modal cobro-modal" role="dialog" aria-modal="true" aria-label="Cobrar y cerrar mesa">
+			<h2>Cobrar y cerrar — Mesa {mesaActiva.numero}</h2>
+
+			<div class="cobro-resumen">
+				<div class="total-item">
+					<span class="etiqueta">Total a cobrar</span>
+					<span class="monto grande">{pesos(totalPendiente)}</span>
+				</div>
+				{#if totalPagado > 0}
+					<p class="suave">Ya pagado previamente: {pesos(totalPagado)}</p>
+				{/if}
+			</div>
+
+			{#if totalPendiente > 0}
+				<fieldset class="metodo-pago">
+					<legend>Forma de pago</legend>
+					<label><input type="radio" bind:group={metodoPago} value="efectivo" /> Efectivo</label>
+					<label><input type="radio" bind:group={metodoPago} value="tarjeta" /> Tarjeta</label>
+					<label><input type="radio" bind:group={metodoPago} value="transferencia" /> Transferencia</label>
+				</fieldset>
+			{/if}
+
+			{#if errorCobro}<p class="error">{errorCobro}</p>{/if}
+
+			<div class="cobro-btns">
+				<button class="btn lg" onclick={cobrarYCerrar} disabled={cerrando}>
+					{cerrando ? 'Procesando…' : totalPendiente > 0 ? `Cobrar ${pesos(totalPendiente)} y cerrar` : 'Cerrar mesa'}
+				</button>
+				<button class="btn sec" onclick={() => (mostrarCobro = false)}>Cancelar</button>
+			</div>
+		</div>
+	</div>
+{/if}
+
+<style>
+	.encabezado { display: flex; align-items: center; gap: var(--sp-4); flex-wrap: wrap; margin-bottom: var(--sp-5); }
+	.encabezado h1 { margin: 0; }
+	.form-abrir { display: flex; gap: var(--sp-2); align-items: center; }
+	.form-abrir input { width: 120px; }
+
+	.grilla-mesas { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--sp-3); margin-bottom: var(--sp-5); }
+	.tarjeta-mesa { display: grid; gap: var(--sp-1); padding: var(--sp-4); background: var(--c-papel); border: 2px solid var(--c-linea); border-radius: var(--r-lg); cursor: pointer; text-align: center; transition: border-color 0.15s, box-shadow 0.15s; }
+	.tarjeta-mesa:hover { border-color: var(--c-bosque); box-shadow: var(--sombra-sm); }
+	.tarjeta-mesa.activa { border-color: var(--c-bosque); background: color-mix(in srgb, var(--c-bosque) 8%, var(--c-papel)); }
+	.num-mesa { font: 700 var(--fs-24) var(--f-titulo); }
+	.total-mesa { font: 600 var(--fs-20) var(--f-titulo); color: var(--c-bosque); }
+	.tiempo-mesa { font-size: var(--fs-12); color: var(--c-hoja); }
+	.vacio-panel { text-align: center; padding: var(--sp-6); }
+
+	.mesa-detalle { }
+	.mesa-header { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; margin-bottom: var(--sp-4); }
+	.mesa-header h2 { margin: 0; flex: 1; }
+	.mesa-acciones { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+
+	.totales-mesa { display: flex; gap: var(--sp-5); flex-wrap: wrap; margin-bottom: var(--sp-4); padding: var(--sp-3) var(--sp-4); background: color-mix(in srgb, var(--c-bosque) 5%, transparent); border-radius: var(--r-md); }
+	.total-item { display: flex; flex-direction: column; gap: 2px; }
+	.monto { font: 700 var(--fs-20) var(--f-titulo); }
+	.monto.grande { font-size: var(--fs-32); }
+	.verde { color: var(--c-listo); }
+	.rojo { color: var(--c-cancelado); }
+
+	.tabla-pedidos { width: 100%; border-collapse: collapse; }
+	.tabla-pedidos th { text-align: left; font-size: var(--fs-12); text-transform: uppercase; opacity: 0.6; padding-bottom: var(--sp-1); }
+	.tabla-pedidos td { padding: var(--sp-2) var(--sp-2) var(--sp-2) 0; border-top: 1px solid var(--c-linea); vertical-align: top; }
+	.hora-col { white-space: nowrap; width: 4rem; }
+	.num { text-align: right; }
+	.item-linea { display: block; font-size: var(--fs-14); }
+	.chip { display: inline-block; padding: 2px 10px; border-radius: var(--r-pill); font-size: var(--fs-12); font-weight: 600; }
+	.chip-pagado { background: var(--c-listo-bg); color: var(--c-listo); }
+	.chip-pendiente { background: var(--c-cancelado-bg); color: var(--c-cancelado); }
+
+	/* Modal picker */
+	.picker-modal { display: flex; flex-direction: column; max-height: 90dvh; width: min(700px, 95vw); }
+	.picker-header { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--c-linea); flex-shrink: 0; }
+	.picker-header h2 { margin: 0; }
+	.picker-contenido { overflow-y: auto; padding: var(--sp-4) var(--sp-5); flex: 1; }
+	.picker-footer { padding: var(--sp-4) var(--sp-5); border-top: 1px solid var(--c-linea); flex-shrink: 0; }
+	.cat-titulo { font-size: var(--fs-14); text-transform: uppercase; opacity: 0.6; margin: var(--sp-3) 0 var(--sp-2); }
+	.grilla-prods { display: grid; gap: var(--sp-2); }
+	.prod-item { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; border-bottom: 1px solid var(--c-linea); }
+	.prod-nombre { flex: 1; font-weight: 500; }
+	.prod-precio { font-size: var(--fs-14); color: var(--c-hoja); min-width: 4rem; text-align: right; }
+	.contador { display: flex; align-items: center; gap: var(--sp-2); }
+	.btn-cnt { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--c-linea-fuerte); background: var(--c-papel); font-size: var(--fs-18); font-weight: 700; cursor: pointer; display: grid; place-content: center; }
+	.btn-cnt:disabled { opacity: 0.3; cursor: default; }
+	.cnt-val { min-width: 1.5rem; text-align: center; font-weight: 700; }
+	.picker-resumen { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+
+	/* Modal cobro */
+	.cobro-modal { width: min(420px, 95vw); padding: var(--sp-6); display: grid; gap: var(--sp-4); }
+	.cobro-modal h2 { margin: 0; }
+	.cobro-resumen { padding: var(--sp-3) var(--sp-4); background: color-mix(in srgb, var(--c-bosque) 5%, transparent); border-radius: var(--r-md); }
+	.suave { margin: var(--sp-1) 0 0; font-size: var(--fs-14); opacity: 0.7; }
+	.metodo-pago { border: 1.5px solid var(--c-linea); border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4); display: flex; gap: var(--sp-4); flex-wrap: wrap; }
+	.metodo-pago legend { font-weight: 600; font-size: var(--fs-14); padding: 0 var(--sp-1); }
+	.metodo-pago label { display: flex; align-items: center; gap: var(--sp-2); cursor: pointer; }
+	.cobro-btns { display: grid; gap: var(--sp-2); }
+	.btn.verde { background: var(--c-listo); color: white; }
+	.btn.lg { font-size: var(--fs-16); padding: var(--sp-3) var(--sp-5); }
+</style>

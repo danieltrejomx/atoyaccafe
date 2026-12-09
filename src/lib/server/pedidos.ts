@@ -8,7 +8,7 @@ import { moverStock, obtenerInsumo } from './insumos';
 import { emitir } from './sse';
 import { fechaNegocio, siguienteTurno } from './turnos';
 
-const { pedidos, pedidoItems, productos, opciones, recetas, movimientosInsumo, movimientosCaja, turnosCaja } = schema;
+const { pedidos, pedidoItems, productos, opciones, recetas, movimientosInsumo, movimientosCaja, turnosCaja, mesas } = schema;
 
 function armar(conn: Db | Tx, filas: (typeof pedidos.$inferSelect)[]): Pedido[] {
 	if (!filas.length) return [];
@@ -89,21 +89,27 @@ export function crearPedido(input: CrearPedidoInput): { pedido: Pedido; creado: 
 				if (previo) return { pedido: obtenerPedido(previo.id, tx)!, creado: false };
 			}
 
-			const prods = tx
-				.select()
-				.from(productos)
-				.where(
-					inArray(
-						productos.id,
-						input.items.map((i) => i.productoId)
-					)
-				)
-				.all();
+			if (input.mesaId !== undefined) {
+				const mesa = tx.select().from(mesas).where(eq(mesas.id, input.mesaId)).get();
+				if (!mesa) throw new ErrorNegocio('Mesa no encontrada', 404);
+				if (mesa.estado !== 'abierta') throw new ErrorNegocio('La mesa ya está cerrada', 409);
+			}
+
+			const prodIds = input.items.map((i) => i.productoId).filter((id): id is number => id !== undefined);
+			const prods = prodIds.length
+				? tx.select().from(productos).where(inArray(productos.id, prodIds)).all()
+				: [];
 			const ids = input.items.flatMap((i) => i.opcionIds);
 			const ops = ids.length ? tx.select().from(opciones).where(inArray(opciones.id, ids)).all() : [];
 
 			let total = 0;
 			const lineas = input.items.map((it) => {
+				// Cobro libre: sin productoId, usar nombre y precioManual directamente
+				if (it.productoId === undefined) {
+					const precioUnit = it.precioManual!;
+					total += precioUnit * it.cantidad;
+					return { it, p: null, elegidas: [], precioUnit, nombre: it.nombre! };
+				}
 				const p = prods.find((x) => x.id === it.productoId);
 				if (!p)
 					throw new ErrorNegocio('Un producto del ticket ya no existe en el menú (el catálogo se actualizó). Quítalo y vuelve a agregarlo.');
@@ -118,7 +124,7 @@ export function crearPedido(input: CrearPedidoInput): { pedido: Pedido; creado: 
 					throw new ErrorNegocio(`Solo puedes elegir una opción por grupo en ${p.nombre}`);
 				const precioUnit = p.precio + elegidas.reduce((s, o) => s + o.precioExtra, 0);
 				total += precioUnit * it.cantidad;
-				return { it, p, elegidas, precioUnit };
+				return { it, p, elegidas, precioUnit, nombre: p.nombre };
 			});
 
 			const cuponValido = !!input.cupon && env.cuponesDueno.includes(input.cupon.toLowerCase());
@@ -139,17 +145,19 @@ export function crearPedido(input: CrearPedidoInput): { pedido: Pedido; creado: 
 					// Pagado = la cocina lo prepara de inmediato; no hay paso "Empezar a preparar".
 					estado: externoPagado ? 'preparando' : 'nuevo',
 					total: cuponValido ? 0 : total,
-					notas: cuponValido ? [input.notas, `Cupón dueño: ${input.cupon}`].filter(Boolean).join(' · ') : input.notas
+					propina: cuponValido ? 0 : (input.propina ?? 0),
+					notas: cuponValido ? [input.notas, `Cupón dueño: ${input.cupon}`].filter(Boolean).join(' · ') : input.notas,
+					mesaId: input.mesaId ?? null
 				})
 				.returning()
 				.all();
 
 			tx.insert(pedidoItems)
 				.values(
-					lineas.map(({ it, p, elegidas, precioUnit }) => ({
+					lineas.map(({ it, p, elegidas, precioUnit, nombre }) => ({
 						pedidoId: fila.id,
-						productoId: p.id,
-						nombre: p.nombre,
+						productoId: p?.id ?? null,
+						nombre,
 						cantidad: it.cantidad,
 						precioUnit,
 						opciones: elegidas.map((o) => ({ id: o.id, nombre: o.nombre, precioExtra: o.precioExtra })),
@@ -160,7 +168,9 @@ export function crearPedido(input: CrearPedidoInput): { pedido: Pedido; creado: 
 
 			for (const [insumoId, cantidad] of consumo(
 				tx,
-				input.items.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad, opcionIds: i.opcionIds }))
+				input.items
+					.filter((i): i is typeof i & { productoId: number } => i.productoId !== undefined)
+					.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad, opcionIds: i.opcionIds }))
 			)) {
 				if (cantidad === 0) continue;
 				moverStock(tx, insumoId, -cantidad, 'consumo', { pedidoId: fila.id });

@@ -4,28 +4,42 @@ import { CANALES, ESTADOS, PAGO_METODOS } from './types';
 
 const id = z.number().int().positive();
 
-export const crearPedidoSchema = z.object({
-	canal: z.enum(CANALES),
-	/** Id del pedido en la app externa; con él la creación es idempotente. Convención: "didi:123". */
-	externoId: z.string().min(1).max(100).optional(),
-	cliente: z.string().trim().max(60).optional(),
-	/** WhatsApp para el ticket, solo dígitos con lada (ej. 5215512345678) */
-	telefono: z.string().regex(/^\d{10,15}$/).optional(),
-	pagoMetodo: z.enum(PAGO_METODOS).optional(),
-	notas: z.string().max(300).optional(),
-	cupon: z.string().max(30).optional(),
-	items: z
-		.array(
-			z.object({
-				productoId: id,
-				cantidad: z.number().int().min(1).max(50),
-				opcionIds: z.array(id).max(20).default([]),
-				notas: z.string().max(200).optional()
-			})
-		)
-		.min(1)
-		.max(50)
-});
+export const crearPedidoSchema = z
+	.object({
+		canal: z.enum(CANALES),
+		/** Id del pedido en la app externa; con él la creación es idempotente. Convención: "didi:123". */
+		externoId: z.string().min(1).max(100).optional(),
+		cliente: z.string().trim().max(60).optional(),
+		/** WhatsApp para el ticket, solo dígitos con lada (ej. 5215512345678) */
+		telefono: z.string().regex(/^\d{10,15}$/).optional(),
+		pagoMetodo: z.enum(PAGO_METODOS).optional(),
+		notas: z.string().max(300).optional(),
+		cupon: z.string().max(30).optional(),
+		propina: z.number().int().min(0).optional(),
+		mesaId: z.number().int().positive().optional(),
+		items: z
+			.array(
+				z
+					.object({
+						productoId: id.optional(),
+						/** Nombre para ítem de cobro libre (requerido si no hay productoId) */
+						nombre: z.string().trim().min(1).max(100).optional(),
+						/** Precio manual en pesos para cobro libre (requerido si no hay productoId) */
+						precioManual: z.number().int().positive().optional(),
+						cantidad: z.number().int().min(1).max(50),
+						opcionIds: z.array(id).max(20).default([]),
+						notas: z.string().max(200).optional()
+					})
+					.refine(
+						(item) =>
+							item.productoId !== undefined ||
+							(item.nombre !== undefined && item.precioManual !== undefined),
+						{ message: 'Si no hay productoId, nombre y precioManual son requeridos' }
+					)
+			)
+			.min(1)
+			.max(50)
+	});
 export type CrearPedidoInput = z.infer<typeof crearPedidoSchema>;
 
 export const patchPedidoSchema = z

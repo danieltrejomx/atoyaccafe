@@ -1,6 +1,7 @@
 // Tipos y constantes compartidos entre servidor y frontends. Sin dependencias de servidor.
 
-export const CANALES = ['interno', 'kiosco', 'didi', 'rappi', 'uber'] as const;
+export const CANALES = ['interno', 'kiosco', 'didi', 'rappi', 'uber', 'mesa'] as const;
+export const MESA_ESTADOS = ['abierta', 'cerrada'] as const;
 export const PAGO_METODOS = ['efectivo', 'tarjeta', 'transferencia'] as const;
 export const PAGO_ESTADOS = ['pendiente', 'pagado'] as const;
 export const ESTADOS = ['nuevo', 'preparando', 'listo', 'entregado', 'cancelado'] as const;
@@ -16,6 +17,7 @@ export type Estado = (typeof ESTADOS)[number];
 export type Rol = (typeof ROLES)[number];
 export type Categoria = (typeof CATEGORIAS)[number];
 export type MovimientoTipo = (typeof MOVIMIENTO_TIPOS)[number];
+export type MesaEstado = (typeof MESA_ESTADOS)[number];
 
 /** Todos los montos son pesos MXN enteros. */
 export interface Opcion {
@@ -78,10 +80,21 @@ export interface Pedido {
 	pagoEstado: PagoEstado;
 	estado: Estado;
 	total: number;
+	propina: number;
+	mesaId?: number | null;
 	notas: string | null;
 	creadoEn: number;
 	actualizadoEn: number;
 	items: PedidoItem[];
+}
+
+export interface Mesa {
+	id: number;
+	numero: number;
+	estado: MesaEstado;
+	empleadoId: number | null;
+	abiertaEn: number;
+	cerradaEn: number | null;
 }
 
 export interface TurnoVista {

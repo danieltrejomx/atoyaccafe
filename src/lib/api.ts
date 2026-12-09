@@ -4,6 +4,7 @@ import type {
 	Canal,
 	Estado,
 	Insumo,
+	Mesa,
 	PagoMetodo,
 	Pedido,
 	Producto,
@@ -58,6 +59,14 @@ export interface HorarioCelda {
 	hora: number;
 	empleado: string;
 	actualizadoEn: number;
+}
+
+export interface MesaAbierta extends Mesa {
+	total: number;
+}
+
+export interface MesaConPedidos extends Mesa {
+	pedidos: Pedido[];
 }
 
 export class ApiFallo extends Error {
@@ -129,6 +138,11 @@ export function crearApi(f?: typeof fetch) {
 		horarios: (semana: string) => pedir<HorarioCelda[]>(`/api/horarios?semana=${semana}`),
 		guardarCelda: (p: { semana: string; dia: number; hora: number; empleado: string }) => pedir('/api/horarios', 'PUT', p),
 		copiarSemana: (desde: string, hasta: string) => pedir<{ copiados: number }>('/api/horarios', 'POST', { desde, hasta }),
+		// Mesas
+		mesasAbiertas: () => pedir<MesaAbierta[]>('/api/mesas'),
+		mesa: (id: number) => pedir<MesaConPedidos>(`/api/mesas/${id}`),
+		abrirMesa: (numero: number) => pedir<Mesa>('/api/mesas', 'POST', { numero }),
+		cerrarMesa: (id: number) => pedir<Mesa>(`/api/mesas/${id}`, 'PATCH', { accion: 'cerrar' }),
 		// Checklist
 		checklist: () => pedir<ChecklistItem[]>('/api/checklist'),
 		completarTarea: async (tarea: string, ronda: number, foto?: File, nota?: string) => {

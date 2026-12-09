@@ -78,6 +78,15 @@ export const recetas = sqliteTable(
 	]
 );
 
+export const mesas = sqliteTable('mesas', {
+	id: integer('id').primaryKey({ autoIncrement: true }),
+	numero: integer('numero').notNull(),
+	estado: text('estado', { enum: ['abierta', 'cerrada'] }).notNull().default('abierta'),
+	empleadoId: integer('empleado_id').references(() => usuarios.id, { onDelete: 'set null' }),
+	abiertaEn: integer('abierta_en').notNull().$defaultFn(() => Date.now()),
+	cerradaEn: integer('cerrada_en')
+});
+
 export const pedidos = sqliteTable(
 	'pedidos',
 	{
@@ -92,6 +101,8 @@ export const pedidos = sqliteTable(
 		pagoEstado: text('pago_estado', { enum: PAGO_ESTADOS }).notNull().default('pendiente'),
 		estado: text('estado', { enum: ESTADOS }).notNull().default('nuevo'),
 		total: integer('total').notNull(),
+		propina: integer('propina').notNull().default(0),
+		mesaId: integer('mesa_id').references(() => mesas.id, { onDelete: 'set null' }),
 		notas: text('notas'),
 		creadoEn: integer('creado_en').notNull().$defaultFn(ahora),
 		actualizadoEn: integer('actualizado_en').notNull().$defaultFn(ahora)

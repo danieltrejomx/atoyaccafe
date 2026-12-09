@@ -2,6 +2,7 @@ import type { Canal, Rol } from '$lib/types';
 
 export const NAV: { href: string; texto: string; roles: Rol[] }[] = [
 	{ href: '/portal', texto: 'Monitor', roles: ['admin', 'caja', 'cocina'] },
+	{ href: '/portal/mesas', texto: 'Mesas', roles: ['admin', 'caja'] },
 	{ href: '/portal/caja', texto: 'Caja', roles: ['admin', 'caja'] },
 	{ href: '/portal/recetas', texto: 'Recetario', roles: ['admin', 'caja', 'cocina'] },
 	{ href: '/portal/insumos', texto: 'Insumos', roles: ['admin', 'caja', 'cocina'] },
@@ -19,14 +20,14 @@ export const permitido = (rol: Rol, ruta: string) => {
 };
 
 export const ETIQUETA_CANAL: Record<Canal, string> = {
-	didi: 'DIDI', rappi: 'RAPPI', uber: 'UBER', interno: 'INTERNO', kiosco: 'KIOSCO'
+	didi: 'DIDI', rappi: 'RAPPI', uber: 'UBER', interno: 'INTERNO', kiosco: 'KIOSCO', mesa: 'MESA'
 };
 /** Canales visibles en el monitor de pedidos */
 export const TABS: Canal[] = ['interno', 'kiosco'];
 /** Todos los canales, para captura manual en caja */
 export const CANALES_CAPTURA: Canal[] = ['interno', 'kiosco', 'didi', 'rappi', 'uber'];
 export const NOMBRE_CANAL: Record<Canal, string> = {
-	didi: 'DiDi', rappi: 'Rappi', uber: 'Uber Eats', interno: 'Mostrador', kiosco: 'Kiosco'
+	didi: 'DiDi', rappi: 'Rappi', uber: 'Uber Eats', interno: 'Mostrador', kiosco: 'Kiosco', mesa: 'Mesa'
 };
 export const SIGUIENTE: Partial<Record<string, { estado: 'preparando' | 'listo' | 'entregado'; texto: string }>> = {
 	preparando: { estado: 'listo', texto: 'Marcar listo' },
