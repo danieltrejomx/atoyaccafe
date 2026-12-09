@@ -160,4 +160,31 @@
 	.cont button { width: var(--toque-kiosco); height: var(--toque-kiosco); border-radius: 50%; background: var(--c-arena); display: grid; place-items: center; }
 	.cont button:disabled { opacity: 0.45; }
 	output { min-width: 32px; text-align: center; font: 600 var(--fs-24) var(--f-titulo); font-variant-numeric: tabular-nums; }
+	@media (max-width: 600px) {
+		dialog {
+			width: 100%;
+			max-width: 100%;
+			max-height: 92dvh;
+			margin: auto auto 0;
+			border-radius: var(--r-lg) var(--r-lg) 0 0;
+		}
+		.cuerpo {
+			grid-template-columns: 1fr;
+			gap: var(--sp-3);
+			padding: var(--sp-4) var(--sp-4) var(--sp-2);
+		}
+		.foto {
+			width: 100px;
+			height: 100px;
+			margin: 0 auto;
+		}
+		h2 { font-size: var(--fs-22); margin-right: var(--sp-7); }
+		p { font-size: var(--fs-14); margin-bottom: var(--sp-2); }
+		.pildoras button { min-height: 40px; font-size: var(--fs-14); padding: 0 14px; }
+		.fila { font-size: var(--fs-14); min-height: 40px; }
+		.ing-pill { min-height: 36px; font-size: var(--fs-12); padding: 0 10px; }
+		footer { padding: var(--sp-3) var(--sp-4); gap: var(--sp-3); }
+		.cont button { width: 44px; height: 44px; }
+		output { font-size: var(--fs-20); }
+	}
 </style>

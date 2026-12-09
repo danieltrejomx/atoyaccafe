@@ -223,4 +223,37 @@
 	.cupon-zona input:focus-visible { outline: none; box-shadow: var(--foco); }
 
 	button:focus-visible { outline: none; box-shadow: var(--foco); }
+	@media (max-width: 600px) {
+		/* Order summary: smaller photos, tighter layout */
+		.resumen { padding: var(--sp-2) var(--sp-3) var(--sp-2); }
+		.res-foto { width: 40px; height: 40px; }
+		.res-lista li { font-size: var(--fs-14); gap: var(--sp-2); }
+		.res-total { font-size: var(--fs-18); }
+
+		/* Central content: full-width, less horizontal padding */
+		.centro { padding: var(--sp-3) var(--sp-3) var(--sp-5); gap: var(--sp-3); align-items: stretch; }
+
+		/* Where to eat buttons */
+		.donde { max-width: 100%; }
+		.donde button { min-height: 44px; font-size: var(--fs-14); }
+
+		/* Name input */
+		.nombre-label { max-width: 100%; text-align: left; }
+		.nombre-input { height: 48px; font-size: var(--fs-18) !important; }
+
+		/* Phone input */
+		.tel-label { max-width: 100%; text-align: left; }
+		.tel-input { height: 44px; font-size: var(--fs-16) !important; }
+
+		/* Payment methods: stack side by side, full available width */
+		h2 { font-size: var(--fs-16); align-self: flex-start; }
+		.metodos { width: 100%; justify-content: center; gap: var(--sp-2); }
+		.metodo { flex: 1; min-width: 0; width: auto; height: 80px; font-size: var(--fs-14); }
+
+		/* Coupon zone: stack vertically */
+		.cupon-zona { flex-direction: column; max-width: 100%; }
+
+		/* Pay button */
+		.pagar-ahora { height: 56px; font-size: var(--fs-18); }
+	}
 </style>

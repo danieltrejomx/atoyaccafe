@@ -105,4 +105,11 @@
 	}
 
 	@keyframes entra { from { transform: scale(0.7); opacity: 0; } }
+	@media (max-width: 600px) {
+		.ov-nombre { font-size: var(--fs-24); }
+		.ov-etq { font-size: var(--fs-16); }
+		.ov-num { font-size: 100px; line-height: 1; }
+		.ov-pago { font-size: var(--fs-16); }
+		.boton-terminar { bottom: 24px; }
+	}
 </style>

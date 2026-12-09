@@ -332,5 +332,59 @@
 		.rejilla { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--sp-3); padding-bottom: 80px; }
 		.flotante-panel { right: var(--sp-3); bottom: var(--sp-3); width: calc(100% - var(--sp-6)); }
 	}
+	@media (max-width: 600px) {
+		/* Layout: single column, nav on top as horizontal scroll strip */
+		.menu { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+		nav {
+			flex-direction: row;
+			align-items: center;
+			padding: var(--sp-2) var(--sp-3);
+			gap: var(--sp-2);
+			overflow-x: auto;
+			-webkit-overflow-scrolling: touch;
+			scrollbar-width: none;
+		}
+		nav::-webkit-scrollbar { display: none; }
+		nav img { width: 36px; flex-shrink: 0; }
+		nav :global(.riel) { margin: 0; flex-direction: row; flex-wrap: nowrap; gap: var(--sp-1); }
+
+		/* Product grid: 2 columns */
+		section { padding: var(--sp-3); padding-bottom: 180px; overflow-y: auto; }
+		h1 { font-size: var(--fs-20); margin-bottom: var(--sp-2); }
+		.rejilla {
+			grid-template-columns: repeat(2, 1fr);
+			gap: var(--sp-2);
+			padding-bottom: 0;
+		}
+
+		/* Floating cart panel: full width, anchored to bottom of viewport */
+		.flotante-panel {
+			position: fixed;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			width: 100%;
+			max-height: 55vh;
+			border-radius: var(--r-lg) var(--r-lg) 0 0;
+			box-shadow: 0 -4px 24px rgba(0,0,0,0.18);
+		}
+		.flotante-btn {
+			font-size: var(--fs-16);
+			height: 48px;
+		}
+		.flot-ctrl { width: 28px; height: 28px; }
+		.flot-borrar { width: 28px; height: 28px; }
+		.flot-cant { font-size: var(--fs-14); }
+
+		/* Terminal waiting screen */
+		.espera h1 { font-size: var(--fs-32); }
+		.espera p { font-size: var(--fs-18); }
+
+		/* Idle overlay */
+		[role='alertdialog'] { padding: var(--sp-5); margin: var(--sp-3); }
+		[role='alertdialog'] h2 { font-size: var(--fs-32); }
+		[role='alertdialog'] p { font-size: var(--fs-18); }
+		[role='alertdialog'] div { flex-direction: column; gap: var(--sp-3); }
+	}
 	@media (prefers-reduced-motion: reduce) { .entra, .flotante { animation: none; } }
 </style>

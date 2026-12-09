@@ -142,4 +142,27 @@
 		padding: 6px 12px;
 		border-radius: var(--r-pill);
 	}
+	@media (max-width: 600px) {
+		.tarjeta {
+			padding: var(--sp-3) var(--sp-2) var(--sp-2);
+			gap: var(--sp-1);
+		}
+		.foto {
+			width: 90px;
+			height: 90px;
+		}
+		.promo-img {
+			width: 56px;
+			height: 56px;
+		}
+		.promo-mas { font-size: 20px; }
+		.nombre { font-size: var(--fs-12); }
+		.desc { font-size: var(--fs-12); min-height: 0; -webkit-line-clamp: 2; }
+		.precio { font-size: var(--fs-18); }
+		.mas {
+			width: 36px;
+			height: 36px;
+		}
+		.agot { font-size: var(--fs-12); padding: 4px 8px; }
+	}
 </style>

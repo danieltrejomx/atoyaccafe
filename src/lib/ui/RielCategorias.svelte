@@ -41,4 +41,25 @@
 	}
 	button.activa { background: var(--c-blanco); color: var(--c-bosque); font-weight: 700; box-shadow: var(--sh-1); }
 	button:focus-visible { outline: none; box-shadow: var(--foco); }
+	@media (max-width: 600px) {
+		.riel {
+			flex-direction: row;
+			flex-wrap: nowrap;
+			gap: var(--sp-1);
+			width: auto;
+			overflow-x: auto;
+			-webkit-overflow-scrolling: touch;
+			scrollbar-width: none;
+		}
+		.riel::-webkit-scrollbar { display: none; }
+		button {
+			min-height: 40px;
+			min-width: max-content;
+			padding: 0 var(--sp-3);
+			font-size: var(--fs-12);
+			white-space: nowrap;
+			flex-shrink: 0;
+		}
+		button.activa { background: var(--c-bosque); color: #fff; }
+	}
 </style>
