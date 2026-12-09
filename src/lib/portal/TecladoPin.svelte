@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Icono from './Icono.svelte';
 
-	let { pin = $bindable(''), max = 6, alCompletar }: { pin?: string; max?: number; alCompletar?: () => void } = $props();
+	let { pin = $bindable(''), max = 4, alCompletar }: { pin?: string; max?: number; alCompletar?: () => void } = $props();
 	const teclas = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'borrar'];
 
 	function tocar(t: string) {
