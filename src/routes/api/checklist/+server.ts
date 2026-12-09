@@ -159,29 +159,31 @@ export const POST: RequestHandler = async ({ request, locals }) =>
 		}
 
 		const hora = horaActualMX();
+		const minutos = parseInt(new Date().toLocaleString('en-US', { timeZone: 'America/Mexico_City', minute: 'numeric' }));
 
-		// ── Block-specific time/round validation ────────────────────────────
+		// ── Determine if task is late ────────────────────────────────────────
+		// Apertura normal window: 7:00–8:00 (after 8:00 = late)
+		// Cierre normal window: 18:00–19:30 (before 18:00 or after 19:30 = late)
+		let retardo = false;
 		if (info.bloque === 'apertura') {
-			const min = parseInt(new Date().toLocaleString('en-US', { timeZone: 'America/Mexico_City', minute: 'numeric' }));
-			if (hora < 7 || hora > 7 || (hora === 7 && min > 40)) {
-				throw new ErrorNegocio('Las tareas de apertura solo se pueden registrar entre 7:00 y 7:40');
-			}
+			retardo = hora > 8 || (hora === 8 && minutos > 0);
+		} else if (info.bloque === 'cierre') {
+			const totalMin = hora * 60 + minutos;
+			retardo = totalMin < 18 * 60 || totalMin > 19 * 60 + 30;
+		}
+
+		// ── Block-specific round validation (no time blocking) ───────────────
+		if (info.bloque === 'apertura') {
 			if (ronda !== 1) throw new ErrorNegocio('Las tareas de apertura solo tienen 1 ronda');
 		}
 
 		if (info.bloque === 'rutina') {
-			if (hora < 10) {
-				throw new ErrorNegocio('Las tareas de rutina solo se pueden registrar después de las 10:00');
-			}
 			if (ronda < 1 || ronda > 2) {
 				throw new ErrorNegocio('Las tareas de rutina tienen 2 rondas (1-2)');
 			}
 		}
 
 		if (info.bloque === 'cierre') {
-			if (hora < 17 || hora >= 19) {
-				throw new ErrorNegocio('Las tareas de cierre solo se pueden registrar entre 17:00 y 19:00');
-			}
 			if (ronda !== 1) throw new ErrorNegocio('Las tareas de cierre solo tienen 1 ronda');
 		}
 
@@ -262,5 +264,5 @@ export const POST: RequestHandler = async ({ request, locals }) =>
 			.returning()
 			.all();
 
-		return json(row, { status: 201 });
+		return json({ ...row, retardo }, { status: 201 });
 	});

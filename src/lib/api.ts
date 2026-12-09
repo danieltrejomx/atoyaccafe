@@ -50,6 +50,7 @@ export interface ChecklistItem {
 	nota: string | null;
 	usuarioId: number | null;
 	completadoEn: number;
+	retardo?: boolean;
 }
 
 export interface HorarioCelda {

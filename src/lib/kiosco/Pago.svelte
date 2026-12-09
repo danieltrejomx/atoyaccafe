@@ -167,6 +167,7 @@
 			Comprar · ${metodoSeleccionado === 'tarjeta' ? totalConPropina : carrito.total}
 		</button>
 	{/if}
+
 </div>
 
 <style>
@@ -228,14 +229,24 @@
 		padding: var(--sp-4) var(--sp-5) var(--sp-6);
 	}
 
+	/* Keyframes for pagar-ahora button */
+	@keyframes pagar-entrada {
+		from { transform: translateY(100%); opacity: 0; }
+		to   { transform: translateY(0);    opacity: 1; }
+	}
+	@keyframes pagar-pulso {
+		0%,  100% { transform: scale(1);    box-shadow: 0 4px 18px rgba(76, 175, 80, 0.45); }
+		50%        { transform: scale(1.025); box-shadow: 0 6px 28px rgba(76, 175, 80, 0.70); }
+	}
+
 	/* Botón fijo pagar ahora */
 	.pagar-ahora {
 		flex-shrink: 0;
 		width: 100%;
 		height: 64px;
 		border: 0;
-		background: var(--c-bosque);
-		color: var(--c-texto-inverso);
+		background: linear-gradient(135deg, #2e7d32, #4caf50);
+		color: #fff;
 		font: 700 var(--fs-24) var(--f-titulo);
 		font-variant-numeric: tabular-nums;
 		display: flex;
@@ -244,10 +255,14 @@
 		gap: var(--sp-3);
 		cursor: pointer;
 		touch-action: manipulation;
-		transition: background var(--dur-1);
+		box-shadow: 0 4px 18px rgba(76, 175, 80, 0.45);
+		animation:
+			pagar-entrada 0.35s cubic-bezier(0.22, 1, 0.36, 1) both,
+			pagar-pulso   2s ease-in-out 0.5s infinite;
+		transition: filter var(--dur-1);
 	}
-	.pagar-ahora:active { background: var(--c-hoja-fuerte); }
-	.pagar-ahora:disabled { opacity: 0.45; }
+	.pagar-ahora:active { filter: brightness(0.9); }
+	.pagar-ahora:disabled { opacity: 0.45; animation: pagar-entrada 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
 	.pagar-ahora:focus-visible { outline: none; box-shadow: var(--foco); }
 
 	/* Comer aquí / Para llevar */
@@ -353,6 +368,6 @@
 		.cupon-zona { flex-direction: column; max-width: 100%; }
 
 		/* Pay button */
-		.pagar-ahora { height: 56px; font-size: var(--fs-18); }
+		.pagar-ahora { height: 56px; font-size: var(--fs-18); box-shadow: 0 4px 14px rgba(76, 175, 80, 0.45); }
 	}
 </style>

@@ -86,17 +86,37 @@
 
 	// Reactive hour that updates every minute
 	function horaActual(): number {
-		return new Date().toLocaleTimeString('en-US', { timeZone: 'America/Mexico_City', hour12: false, hour: '2-digit' }).split(':').map(Number)[0];
+		return parseInt(new Date().toLocaleTimeString('en-US', { timeZone: 'America/Mexico_City', hour12: false, hour: '2-digit' }), 10);
 	}
 
 	let horaAhora = $state(horaActual());
 
 	let intervaloHora: ReturnType<typeof setInterval>;
 
-	const minutoAhora = $derived(new Date().getMinutes());
-	const enVentanaApertura = $derived(horaAhora === 7 && minutoAhora <= 40);
-	const enVentanaRutina = $derived(horaAhora >= 10);
-	const enVentanaCierre = $derived(horaAhora >= 17 && horaAhora < 19);
+	// Shift selector: 'matutino' | 'vespertino' | 'ambos'
+	type Turno = 'matutino' | 'vespertino' | 'ambos';
+	function turnoDefault(): Turno {
+		const h = horaActual();
+		if (h < 13) return 'matutino';
+		return 'vespertino';
+	}
+	let turnoSeleccionado = $state<Turno>(turnoDefault());
+
+	const mostrarApertura = $derived(turnoSeleccionado === 'matutino' || turnoSeleccionado === 'ambos');
+	const mostrarCierre = $derived(turnoSeleccionado === 'vespertino' || turnoSeleccionado === 'ambos');
+
+	// Late detection helpers (for UI badge only)
+	function esRetardoApertura(): boolean {
+		const h = horaActual();
+		const m = new Date().getMinutes();
+		return h > 8 || (h === 8 && m > 0);
+	}
+	function esRetardoCierre(): boolean {
+		const h = horaActual();
+		const m = new Date().getMinutes();
+		const total = h * 60 + m;
+		return total < 18 * 60 || total > 19 * 60 + 30;
+	}
 
 	function completado(tareaId: string, ronda: number): ChecklistItem | undefined {
 		return items.find((i) => i.tarea === tareaId && i.ronda === ronda);
@@ -182,13 +202,39 @@
 	{#if cargando}
 		<p>Cargando...</p>
 	{:else}
+		<!-- TURNO SELECTOR -->
+		<div class="turno-selector">
+			<button
+				class="turno-pill"
+				class:activo={turnoSeleccionado === 'matutino'}
+				onclick={() => turnoSeleccionado = 'matutino'}
+			>
+				Matutino (7am-1pm)
+			</button>
+			<button
+				class="turno-pill"
+				class:activo={turnoSeleccionado === 'vespertino'}
+				onclick={() => turnoSeleccionado = 'vespertino'}
+			>
+				Vespertino (1pm-7pm)
+			</button>
+			<button
+				class="turno-pill"
+				class:activo={turnoSeleccionado === 'ambos'}
+				onclick={() => turnoSeleccionado = 'ambos'}
+			>
+				Ambos (todo el día)
+			</button>
+		</div>
+
 		<!-- APERTURA -->
+		{#if mostrarApertura}
 		<div class="panel">
 			<div class="seccion-header apertura">
 				<h2>Apertura</h2>
-				<span class="ventana-nota">Disponible de 7:00 a 7:40</span>
+				<span class="ventana-nota">Ventana normal: 7:00 a 8:00</span>
 			</div>
-			<ul class="lista-tareas" class:bloqueada={!enVentanaApertura}>
+			<ul class="lista-tareas">
 				{#each TAREAS_APERTURA as t (t.id)}
 					{@const hecho = completado(t.id, 1)}
 					<li class="tarea-item" class:hecho>
@@ -202,6 +248,9 @@
 						{#if hecho}
 							<div class="tarea-meta">
 								<small class="hora-done">{hora(hecho.completadoEn)}</small>
+								{#if hecho.retardo}
+									<span class="badge-retardo">⏰ Retardo</span>
+								{/if}
 								{#if hecho.foto}
 									<a href="/api/avisos/fotos/{hecho.foto}" target="_blank" class="foto-link">Ver foto</a>
 								{/if}
@@ -213,18 +262,18 @@
 							<div class="tarea-acciones">
 								<button
 									class="btn chico"
-									disabled={!enVentanaApertura || enviando === `${t.id}_1`}
+									class:btn-retardo={esRetardoApertura()}
+									disabled={enviando === `${t.id}_1`}
 									onclick={() => marcar(t.id, 1)}
 								>
 									Completar
 								</button>
-								<label class="btn chico sec foto-btn" class:disabled-label={!enVentanaApertura}>
+								<label class="btn chico sec foto-btn">
 									&#128247;
 									<input
 										type="file"
 										accept="image/*"
 										capture="environment"
-										disabled={!enVentanaApertura}
 										onchange={(e) => subirFotoTarea(t.id, 1, e)}
 										hidden
 									/>
@@ -235,14 +284,15 @@
 				{/each}
 			</ul>
 		</div>
+		{/if}
 
 		<!-- RUTINA -->
 		<div class="panel">
 			<div class="seccion-header rutina">
 				<h2>Rutina</h2>
-				<span class="ventana-nota">Disponible después de las 10:00</span>
+				<span class="ventana-nota">2 rondas durante el día</span>
 			</div>
-			<ul class="lista-tareas" class:bloqueada={!enVentanaRutina}>
+			<ul class="lista-tareas">
 				{#each TAREAS_RUTINA as t (t.id)}
 					<li class="tarea-item tarea-3x">
 						<div class="tarea-info">
@@ -264,7 +314,7 @@
 										{#if t.requiereFoto}
 											<button
 												class="ronda-circulo pendiente"
-												disabled={!enVentanaRutina || enviando === `${t.id}_${r}`}
+												disabled={enviando === `${t.id}_${r}`}
 												onclick={() => marcarConFoto(t.id, r)}
 											>
 												{r}
@@ -272,18 +322,17 @@
 										{:else}
 											<button
 												class="ronda-circulo pendiente"
-												disabled={!enVentanaRutina || enviando === `${t.id}_${r}`}
+												disabled={enviando === `${t.id}_${r}`}
 												onclick={() => marcar(t.id, r)}
 											>
 												{r}
 											</button>
-											<label class="foto-mini-btn" class:disabled-label={!enVentanaRutina}>
+											<label class="foto-mini-btn">
 												&#128247;
 												<input
 													type="file"
 													accept="image/*"
 													capture="environment"
-													disabled={!enVentanaRutina}
 													onchange={(e) => subirFotoTarea(t.id, r, e)}
 													hidden
 												/>
@@ -299,12 +348,13 @@
 		</div>
 
 		<!-- CIERRE -->
+		{#if mostrarCierre}
 		<div class="panel">
 			<div class="seccion-header cierre">
 				<h2>Cierre</h2>
-				<span class="ventana-nota">Disponible de 17:00 a 19:00</span>
+				<span class="ventana-nota">Ventana normal: 18:00 a 19:30</span>
 			</div>
-			<ul class="lista-tareas" class:bloqueada={!enVentanaCierre}>
+			<ul class="lista-tareas">
 				{#each TAREAS_CIERRE as t (t.id)}
 					{@const hecho = completado(t.id, 1)}
 					<li class="tarea-item" class:hecho>
@@ -318,6 +368,9 @@
 						{#if hecho}
 							<div class="tarea-meta">
 								<small class="hora-done">{hora(hecho.completadoEn)}</small>
+								{#if hecho.retardo}
+									<span class="badge-retardo">⏰ Retardo</span>
+								{/if}
 								{#if hecho.foto}
 									<a href="/api/avisos/fotos/{hecho.foto}" target="_blank" class="foto-link">Ver foto</a>
 								{/if}
@@ -330,16 +383,17 @@
 								<div class="compras-row">
 									<label>
 										<span class="etiqueta">Normal</span>
-										<input type="text" bind:value={insumosNormal} placeholder="Ej: Aguacate, Tomate..." disabled={!enVentanaCierre} />
+										<input type="text" bind:value={insumosNormal} placeholder="Ej: Aguacate, Tomate..." />
 									</label>
 									<label>
 										<span class="etiqueta">Urgente</span>
-										<input type="text" bind:value={insumosUrgente} placeholder="Ej: Crema..." disabled={!enVentanaCierre} />
+										<input type="text" bind:value={insumosUrgente} placeholder="Ej: Crema..." />
 									</label>
 								</div>
 								<button
 									class="btn chico"
-									disabled={!enVentanaCierre || enviando === `${t.id}_1`}
+									class:btn-retardo={esRetardoCierre()}
+									disabled={enviando === `${t.id}_1`}
 									onclick={marcarInsumos}
 								>
 									Guardar lista
@@ -349,18 +403,18 @@
 							<div class="tarea-acciones">
 								<button
 									class="btn chico"
-									disabled={!enVentanaCierre || enviando === `${t.id}_1`}
+									class:btn-retardo={esRetardoCierre()}
+									disabled={enviando === `${t.id}_1`}
 									onclick={() => marcar(t.id, 1)}
 								>
 									Completar
 								</button>
-								<label class="btn chico sec foto-btn" class:disabled-label={!enVentanaCierre}>
+								<label class="btn chico sec foto-btn">
 									&#128247;
 									<input
 										type="file"
 										accept="image/*"
 										capture="environment"
-										disabled={!enVentanaCierre}
 										onchange={(e) => subirFotoTarea(t.id, 1, e)}
 										hidden
 									/>
@@ -371,6 +425,7 @@
 				{/each}
 			</ul>
 		</div>
+		{/if}
 
 		<!-- SEMANALES -->
 		<div class="panel">
@@ -425,6 +480,53 @@
 </div>
 
 <style>
+	/* Turno / shift selector */
+	.turno-selector {
+		display: flex;
+		gap: var(--sp-2);
+		flex-wrap: wrap;
+		margin-bottom: var(--sp-4);
+	}
+	.turno-pill {
+		padding: var(--sp-2) var(--sp-4);
+		border-radius: 999px;
+		border: 2px solid var(--c-linea-fuerte);
+		background: var(--c-blanco);
+		color: var(--c-texto);
+		font: 600 var(--fs-14) var(--f-titulo);
+		cursor: pointer;
+		transition: background var(--dur-1), color var(--dur-1), border-color var(--dur-1);
+	}
+	.turno-pill:hover {
+		background: var(--c-arena);
+	}
+	.turno-pill.activo {
+		background: var(--c-hoja-fuerte, #2e7d32);
+		color: #fff;
+		border-color: var(--c-hoja-fuerte, #2e7d32);
+	}
+
+	/* Late / retardo badge */
+	.badge-retardo {
+		display: inline-flex;
+		align-items: center;
+		gap: 2px;
+		background: #fff3e0;
+		color: #e65100;
+		border: 1px solid #ffcc80;
+		border-radius: 999px;
+		font-size: var(--fs-12, 12px);
+		font-weight: 700;
+		padding: 1px 8px;
+		white-space: nowrap;
+	}
+
+	/* Retardo-aware complete button (subtle orange tint when outside window) */
+	.btn-retardo {
+		border-color: #ff8f00 !important;
+		color: #e65100 !important;
+	}
+
 	/* Section headers */
 	.seccion-header {
 		display: flex;
