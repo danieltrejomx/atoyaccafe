@@ -1,4 +1,4 @@
-// Cobro con terminal Mercado Pago Point (API payment-intents). Credenciales solo de env (MP_TOKEN, MP_TERMINAL).
+// Cobro con terminal Mercado Pago Point (API payment-intents) y Checkout Pro (pagos online).
 // Sin credenciales y fuera de producción responde en modo simulado: nunca toca la API real.
 import { randomUUID } from 'node:crypto';
 import { env } from './env';
@@ -40,6 +40,63 @@ async function mp(url: string, init: RequestInit = {}) {
 	}
 	return data;
 }
+
+// ── Checkout Pro (pagos online: tarjeta, Apple Pay, etc.) ──
+
+export interface PreferenciaMP {
+	initPoint: string;
+	sandboxInitPoint: string;
+	preferenceId: string;
+}
+
+/** Crea una preferencia de pago Checkout Pro. Items es [{titulo, cantidad, precioUnit}]. */
+export async function crearPreferencia(
+	pedidoId: number,
+	items: { titulo: string; cantidad: number; precioUnit: number }[],
+	backUrl: string
+): Promise<PreferenciaMP> {
+	if (simulado()) {
+		if (env.prod) throw new ErrorNegocio('MercadoPago no está configurado', 503);
+		return { initPoint: `${backUrl}/pedir/gracias?pedido=${pedidoId}&sim=1`, sandboxInitPoint: '', preferenceId: `sim-${pedidoId}` };
+	}
+	const data = await mp('https://api.mercadopago.com/checkout/preferences', {
+		method: 'POST',
+		body: JSON.stringify({
+			items: items.map(i => ({
+				title: i.titulo,
+				quantity: i.cantidad,
+				unit_price: i.precioUnit,
+				currency_id: 'MXN'
+			})),
+			external_reference: String(pedidoId),
+			back_urls: {
+				success: `${backUrl}/pedir/gracias?pedido=${pedidoId}`,
+				failure: `${backUrl}/pedir/gracias?pedido=${pedidoId}&error=1`,
+				pending: `${backUrl}/pedir/gracias?pedido=${pedidoId}&pendiente=1`
+			},
+			auto_return: 'approved',
+			notification_url: `${backUrl}/api/cobro/webhook`,
+			statement_descriptor: 'ATOYAC CAFE'
+		})
+	});
+	return {
+		initPoint: String(data.init_point),
+		sandboxInitPoint: String(data.sandbox_init_point),
+		preferenceId: String(data.id)
+	};
+}
+
+/** Consulta un pago por ID. */
+export async function consultarPago(paymentId: string) {
+	const data = await mp(`https://api.mercadopago.com/v1/payments/${paymentId}`);
+	return {
+		status: String(data.status),
+		externalReference: String(data.external_reference ?? ''),
+		total: Number(data.transaction_amount ?? 0)
+	};
+}
+
+// ── Terminal Point (cobro presencial) ──
 
 /** Envía el monto (pesos enteros) a la terminal Point. */
 export async function iniciarCobro(pedidoId: number, monto: number): Promise<CobroMP> {

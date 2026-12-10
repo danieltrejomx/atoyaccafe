@@ -1,6 +1,6 @@
 // Tipos y constantes compartidos entre servidor y frontends. Sin dependencias de servidor.
 
-export const CANALES = ['interno', 'kiosco', 'didi', 'rappi', 'uber', 'mesa'] as const;
+export const CANALES = ['interno', 'kiosco', 'didi', 'rappi', 'uber', 'mesa', 'online'] as const;
 export const MESA_ESTADOS = ['abierta', 'cerrada'] as const;
 export const PAGO_METODOS = ['efectivo', 'tarjeta', 'transferencia'] as const;
 export const PAGO_ESTADOS = ['pendiente', 'pagado'] as const;
