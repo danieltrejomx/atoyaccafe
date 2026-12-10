@@ -92,7 +92,16 @@
 			const r = await api.abrirTurno(val);
 			turno = r.turno;
 		} catch (e) {
-			errorTurno = (e as Error).message;
+			const msg = (e as Error).message;
+			// Si ya hay turno abierto, recuperarlo y continuar
+			if (msg.includes('Ya hay un turno abierto')) {
+				try {
+					const r = await api.turnoActivo();
+					turno = r.turno;
+				} catch { errorTurno = msg; }
+			} else {
+				errorTurno = msg;
+			}
 		}
 		enviando = false;
 	}
@@ -239,17 +248,13 @@
 				</div>
 			</main>
 		{:else if !turno && esCajaOAdmin && !adminSinTurno}
-			<!-- Pedir caja inicial para abrir turno -->
+			<!-- Abrir turno con $400 fijos -->
 			<main class="centro-turno">
 				<div class="tarjeta turno-card">
 					<h1>Abrir turno</h1>
-					<p class="suave">Hola, {data.usuario.nombre}. Ingresa el monto de caja inicial para comenzar tu turno.</p>
-					<label class="campo">Caja inicial ($)
-						<input type="number" bind:value={cajaInicial} placeholder="0" min="0" autofocus
-							onkeydown={(e) => e.key === 'Enter' && abrirTurno()} />
-					</label>
+					<p class="suave">Hola, {data.usuario.nombre}. Se abrirá tu turno con caja inicial de <strong>$400</strong>.</p>
 					{#if errorTurno}<p class="error">{errorTurno}</p>{/if}
-					<button class="btn lg" onclick={abrirTurno} disabled={enviando}>{enviando ? 'Abriendo…' : 'Abrir turno'}</button>
+					<button class="btn lg" onclick={() => { cajaInicial = '400'; abrirTurno(); }} disabled={enviando}>{enviando ? 'Abriendo…' : 'Abrir turno · $400'}</button>
 					{#if esAdmin}
 						<button class="btn sec" onclick={() => (adminSinTurno = true)}>Entrar sin abrir turno</button>
 					{/if}
