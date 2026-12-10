@@ -120,6 +120,7 @@ export interface EventosSSE {
 	'turno.listo': { turno: number; pedidoId: number; cliente: string | null };
 	'insumo.actualizado': Insumo;
 	'frase.hablar': { texto: string };
+	'intercom.signal': { tipo: 'offer' | 'answer' | 'ice' | 'colgar'; data: any; de: string };
 }
 export type NombreEvento = keyof EventosSSE;
 

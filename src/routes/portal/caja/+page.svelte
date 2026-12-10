@@ -37,25 +37,24 @@
 	];
 
 	const esEntrada = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'venta_tarjeta' || t === 'ajuste';
-	/** Saldo en caja = solo efectivo físico desde el último fondo inicial (turno actual). */
+	/** Saldo en caja = solo efectivo físico desde el fondo inicial de esa persona. */
 	const esEfectivoCaja = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'ajuste';
 	const saldo = $derived.by(() => {
-		// Contar solo desde el fondo_inicial más reciente (array viene desc por fecha)
-		const ultimoFondo = movimientos.findIndex(m => m.tipo === 'fondo_inicial');
-		const desde = ultimoFondo >= 0 ? 0 : 0;
-		const hasta = ultimoFondo >= 0 ? ultimoFondo + 1 : movimientos.length;
-		return movimientos.slice(0, hasta).reduce((acc, m) => {
+		const src = movsFiltrados;
+		const fondoIdx = src.findIndex(m => m.tipo === 'fondo_inicial');
+		const hasta = fondoIdx >= 0 ? fondoIdx + 1 : src.length;
+		return src.slice(0, hasta).reduce((acc, m) => {
 			if (esEfectivoCaja(m.tipo)) return acc + m.monto;
 			if (!esEntrada(m.tipo)) return acc - m.monto;
 			return acc;
 		}, 0);
 	});
-	const ventasEfectivo = $derived(movimientos.filter(m => m.tipo === 'venta_efectivo').reduce((a, m) => a + m.monto, 0));
-	const ventasTarjeta = $derived(movimientos.filter(m => m.tipo === 'venta_tarjeta').reduce((a, m) => a + m.monto, 0));
+	const ventasEfectivo = $derived(movsFiltrados.filter(m => m.tipo === 'venta_efectivo').reduce((a, m) => a + m.monto, 0));
+	const ventasTarjeta = $derived(movsFiltrados.filter(m => m.tipo === 'venta_tarjeta').reduce((a, m) => a + m.monto, 0));
 	const ventas = $derived(ventasEfectivo + ventasTarjeta);
-	const numEfectivo = $derived(movimientos.filter(m => m.tipo === 'venta_efectivo').length);
-	const numTarjeta = $derived(movimientos.filter(m => m.tipo === 'venta_tarjeta').length);
-	const salidas = $derived(movimientos.filter(m => !esEntrada(m.tipo)).reduce((a, m) => a + m.monto, 0));
+	const numEfectivo = $derived(movsFiltrados.filter(m => m.tipo === 'venta_efectivo').length);
+	const numTarjeta = $derived(movsFiltrados.filter(m => m.tipo === 'venta_tarjeta').length);
+	const salidas = $derived(movsFiltrados.filter(m => !esEntrada(m.tipo)).reduce((a, m) => a + m.monto, 0));
 
 	const comisionTerminal = 0.025;
 	const propinaNeta = $derived(Math.round(propinasDia * (1 - comisionTerminal)));
@@ -170,6 +169,16 @@
 		</div>
 	</div>
 
+	<!-- ── Pestañas por persona ── -->
+	{#if personas.length > 0}
+		<div class="tabs-persona">
+			<button class="tab-persona" class:tab-on={filtroUsuario === 'todos'} onclick={() => (filtroUsuario = 'todos')}>Todos</button>
+			{#each personas as p}
+				<button class="tab-persona" class:tab-on={filtroUsuario === p} onclick={() => (filtroUsuario = p)}>{p}</button>
+			{/each}
+		</div>
+	{/if}
+
 	<!-- ── Fila principal: resumen + top productos ── -->
 	<div class="fila-principal">
 
@@ -274,13 +283,7 @@
 	<!-- ── Movimientos del día ── -->
 	<div class="panel">
 		<div class="mov-header">
-			<h2>Movimientos{#if esHoy} <span class="auto-txt">(se actualiza solo)</span>{/if}</h2>
-			{#if personas.length > 1}
-				<select class="filtro-persona" bind:value={filtroUsuario}>
-					<option value="todos">Todos</option>
-					{#each personas as p}<option value={p}>{p}</option>{/each}
-				</select>
-			{/if}
+			<h2>Movimientos{#if esHoy} <span class="auto-txt">(se actualiza solo)</span>{/if}{#if filtroUsuario !== 'todos'} <span class="filtro-activo">· {filtroUsuario}</span>{/if}</h2>
 		</div>
 		{#if movimientos.length === 0}
 			<p class="vacio">Sin movimientos todav&iacute;a.</p>
@@ -335,6 +338,23 @@
 		color: inherit; font-weight: 700;
 	}
 	.btn-fecha:hover { background: var(--c-arena); }
+
+	/* ── Pestañas por persona ── */
+	.tabs-persona { display: flex; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+	.tab-persona {
+		border: 1.5px solid var(--c-linea-fuerte);
+		background: var(--c-papel);
+		color: var(--c-texto);
+		font: 600 var(--fs-14) var(--f-titulo);
+		padding: var(--sp-2) var(--sp-4);
+		border-radius: var(--r-pill);
+		cursor: pointer;
+		transition: background 0.15s, color 0.15s;
+	}
+	.tab-persona:hover { background: var(--c-arena); }
+	.tab-on { background: var(--c-bosque); color: #fff; border-color: var(--c-bosque); }
+	.tab-on:hover { background: var(--c-hoja-fuerte); }
+	.filtro-activo { color: var(--c-bosque); font-weight: 700; }
 
 	/* ── Fila principal: resumen + top ── */
 	.fila-principal { display: grid; grid-template-columns: 1fr 320px; gap: var(--sp-4); align-items: start; }
