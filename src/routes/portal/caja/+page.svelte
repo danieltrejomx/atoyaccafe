@@ -309,45 +309,6 @@
 	</div>
 	{/if}
 
-	<!-- ── Resumen gastos e ingresos manuales (todos los usuarios) ── -->
-	{#if resumenGastosIngresos.filas.length > 0}
-		<div class="panel">
-			<h2>Gastos e ingresos del d&iacute;a</h2>
-			<div class="gi-resumen-cards">
-				<div class="gi-card gi-gastos">
-					<span class="gi-label">Total gastos/retiros</span>
-					<strong class="rojo">-{pesos(resumenGastosIngresos.totalGastos)}</strong>
-				</div>
-				<div class="gi-card gi-ingresos">
-					<span class="gi-label">Total ingresos/ajustes</span>
-					<strong class="verde">+{pesos(resumenGastosIngresos.totalIngresos)}</strong>
-				</div>
-				<div class="gi-card">
-					<span class="gi-label">Balance</span>
-					<strong class:verde={resumenGastosIngresos.balance >= 0} class:rojo={resumenGastosIngresos.balance < 0}>
-						{resumenGastosIngresos.balance >= 0 ? '+' : '-'}{pesos(Math.abs(resumenGastosIngresos.balance))}
-					</strong>
-				</div>
-			</div>
-			<table class="gi-tabla">
-				<thead><tr><th>Hora</th><th>Qui&eacute;n</th><th>Tipo</th><th>Concepto</th><th class="num">Monto</th></tr></thead>
-				<tbody>
-					{#each resumenGastosIngresos.filas as f}
-						<tr>
-							<td>{f.hora}</td>
-							<td class="col-quien">{f.usuario}</td>
-							<td><span class="chip-tipo" class:entrada={f.esIngreso} class:salida={!f.esIngreso}>{f.tipo === 'retiro' ? 'Retiro' : f.tipo === 'gasto' ? 'Gasto' : f.tipo === 'ingreso' ? 'Ingreso' : 'Ajuste'}</span></td>
-							<td>{f.concepto}</td>
-							<td class="num" class:verde={f.esIngreso} class:rojo={!f.esIngreso}>
-								{f.esIngreso ? '+' : '-'}{pesos(f.monto)}
-							</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
-	{/if}
-
 	<!-- ── Movimientos del día ── -->
 	<div class="panel">
 		<div class="mov-header">
