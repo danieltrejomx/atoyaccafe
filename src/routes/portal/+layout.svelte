@@ -23,8 +23,10 @@
 	let enviando = $state(false);
 	let adminSinTurno = $state(false);
 	const esAdmin = $derived(data.usuario?.rol === 'admin');
-	interface ResumenTurno { efectivo: number; tarjeta: number; propinas: number; pedidos: { nombre: string; total: number; propina: number; metodo: string }[]; totalPedidos: number }
+	interface PropinaPersona { nombre: string; bruto: number; neto: number }
+	interface ResumenTurno { efectivo: number; tarjeta: number; propinas: number; saldoCaja: number; propinasPorPersona: PropinaPersona[]; pedidos: { nombre: string; total: number; propina: number; metodo: string }[]; totalPedidos: number }
 	let resumenTurno = $state<ResumenTurno | null>(null);
+	const COMISION = 0.025;
 
 	async function cargarResumenTurno() {
 		resumenTurno = null;
@@ -32,15 +34,35 @@
 			const [movs, pedidos] = await Promise.all([api.movimientosCaja(), api.pedidos({ estado: undefined as any })]);
 			const efectivo = movs.filter(m => m.tipo === 'venta_efectivo').reduce((s, m) => s + m.monto, 0);
 			const tarjeta = movs.filter(m => m.tipo === 'venta_tarjeta').reduce((s, m) => s + m.monto, 0);
+			// Saldo en caja = solo efectivo físico (no tarjeta)
+			const esEfectivoCaja = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'ajuste';
+			const esEntrada = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'venta_tarjeta' || t === 'ajuste';
+			const saldoCaja = movs.reduce((acc, m) => {
+				if (esEfectivoCaja(m.tipo)) return acc + m.monto;
+				if (!esEntrada(m.tipo)) return acc - m.monto;
+				return acc;
+			}, 0);
 			const hoy = pedidos.filter(p => p.pagoEstado === 'pagado' && p.estado !== 'cancelado');
 			const propinas = hoy.reduce((s, p) => s + (p.propina ?? 0), 0);
+			// Propinas por persona
+			const cajero = new Map<number, string>();
+			for (const m of movs) if (m.pedidoId && m.usuario) cajero.set(m.pedidoId, m.usuario);
+			const porPersona = new Map<string, number>();
+			for (const p of hoy) {
+				if ((p.propina ?? 0) <= 0) continue;
+				const nombre = cajero.get(p.id) ?? 'Sin asignar';
+				porPersona.set(nombre, (porPersona.get(nombre) ?? 0) + p.propina);
+			}
+			const propinasPorPersona = [...porPersona.entries()]
+				.map(([nombre, bruto]) => ({ nombre, bruto, neto: Math.round(bruto * (1 - COMISION)) }))
+				.sort((a, b) => b.bruto - a.bruto);
 			const lista = hoy.map(p => ({
 				nombre: p.cliente || `Pedido #${p.turno}`,
 				total: p.total,
 				propina: p.propina ?? 0,
 				metodo: p.pagoMetodo ?? 'efectivo'
 			}));
-			resumenTurno = { efectivo, tarjeta, propinas, pedidos: lista, totalPedidos: hoy.reduce((s, p) => s + p.total, 0) };
+			resumenTurno = { efectivo, tarjeta, propinas, saldoCaja, propinasPorPersona, pedidos: lista, totalPedidos: hoy.reduce((s, p) => s + p.total, 0) };
 		} catch {}
 	}
 
@@ -244,10 +266,27 @@
 					<div class="rt-fila"><span>Ventas efectivo</span><strong>{pesos(resumenTurno.efectivo)}</strong></div>
 					<div class="rt-fila"><span>Ventas tarjeta</span><strong>{pesos(resumenTurno.tarjeta)}</strong></div>
 					<div class="rt-fila rt-total"><span>Total ventas</span><strong>{pesos(resumenTurno.efectivo + resumenTurno.tarjeta)}</strong></div>
-					{#if resumenTurno.propinas > 0}
-						<div class="rt-fila rt-propina"><span>💰 Propinas del turno</span><strong>{pesos(resumenTurno.propinas)}</strong></div>
-						<p class="suave" style="margin:0;font-size:12px">Restar propinas de la caja como salida</p>
+
+					<!-- Efectivo a entregar -->
+					<div class="rt-fila rt-saldo"><span>Efectivo a entregar</span><strong>{pesos(resumenTurno.saldoCaja)}</strong></div>
+					<p class="suave" style="margin:0;font-size:11px">Caja inicial + ventas efectivo − retiros/gastos</p>
+
+					<!-- Propinas por persona -->
+					{#if resumenTurno.propinasPorPersona.length > 0}
+						<div class="rt-propinas-bloque">
+							<div class="rt-fila rt-propina-titulo"><span>Propinas</span><strong>{pesos(resumenTurno.propinas)}</strong></div>
+							{#each resumenTurno.propinasPorPersona as pp}
+								<div class="rt-propina-persona">
+									<span class="rt-pp-nombre">{pp.nombre}</span>
+									<span class="rt-pp-detalle">
+										<strong>{pesos(pp.neto)}</strong>
+										<small>(bruto {pesos(pp.bruto)} − 2.5% terminal)</small>
+									</span>
+								</div>
+							{/each}
+						</div>
 					{/if}
+
 					{#if resumenTurno.pedidos.length > 0}
 						<div class="rt-pedidos">
 							{#each resumenTurno.pedidos as p}
@@ -372,6 +411,15 @@
 	.resumen-turno { background: var(--c-arena); border-radius: var(--r-md); padding: var(--sp-3); display: grid; gap: var(--sp-2); font-size: var(--fs-14); }
 	.rt-fila { display: flex; justify-content: space-between; }
 	.rt-total { border-top: 1.5px solid var(--c-linea-fuerte); padding-top: var(--sp-2); font-size: var(--fs-16); }
+	.rt-saldo { border-top: 2px solid var(--c-bosque); padding-top: var(--sp-2); margin-top: var(--sp-1); }
+	.rt-saldo strong { color: var(--c-bosque); font-size: var(--fs-20); }
+	.rt-propinas-bloque { border-top: 1.5px solid var(--c-linea-fuerte); padding-top: var(--sp-2); display: grid; gap: var(--sp-1); }
+	.rt-propina-titulo { font-weight: 600; }
+	.rt-propina-persona { display: flex; justify-content: space-between; align-items: center; padding: var(--sp-1) var(--sp-2); background: var(--c-blanco); border-radius: var(--r-sm); }
+	.rt-pp-nombre { font-weight: 700; color: var(--c-hoja-fuerte); }
+	.rt-pp-detalle { text-align: right; }
+	.rt-pp-detalle strong { color: var(--c-listo); }
+	.rt-pp-detalle small { display: block; font-size: 11px; color: var(--c-texto-suave); }
 	.rt-propina { color: var(--c-hoja-fuerte); }
 	.rt-pedidos { max-height: 150px; overflow-y: auto; font-size: var(--fs-12); padding: var(--sp-2); background: var(--c-blanco); border-radius: var(--r-sm); margin-top: var(--sp-1); }
 	.rt-pedido { display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid var(--c-linea); }
