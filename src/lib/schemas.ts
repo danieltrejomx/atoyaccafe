@@ -81,5 +81,7 @@ export interface RecetaRespuesta extends RecetaInput {
 export const pedidosQuerySchema = z.object({
 	canal: z.enum(CANALES).optional(),
 	estado: z.enum(ESTADOS).optional(),
-	fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()
+	fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+	desde: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+	hasta: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()
 });

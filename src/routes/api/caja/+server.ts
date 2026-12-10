@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import { eq, desc } from 'drizzle-orm';
+import { and, between, eq, desc, gte, lte } from 'drizzle-orm';
 import { z } from 'zod';
 import { cuerpo, ErrorNegocio, manejar } from '$lib/server/http';
 import { exigirRol } from '$lib/server/auth';
@@ -13,11 +13,18 @@ const crearMovSchema = z.object({
 	concepto: z.string().max(200).optional()
 });
 
+const esFechaValida = (s: string | null) => s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
+
 export const GET: RequestHandler = ({ locals, url }) =>
 	manejar(() => {
 		exigirRol(locals, 'admin', 'caja');
-		const fechaParam = url.searchParams.get('fecha');
-		const fecha = fechaParam && /^\d{4}-\d{2}-\d{2}$/.test(fechaParam) ? fechaParam : fechaNegocio();
+		const desde = esFechaValida(url.searchParams.get('desde'));
+		const hasta = esFechaValida(url.searchParams.get('hasta'));
+		const fechaParam = esFechaValida(url.searchParams.get('fecha'));
+		// Rango o fecha individual
+		const filtro = desde && hasta
+			? and(gte(schema.movimientosCaja.fecha, desde), lte(schema.movimientosCaja.fecha, hasta))
+			: eq(schema.movimientosCaja.fecha, fechaParam ?? fechaNegocio());
 		const rows = getDb()
 			.select({
 				id: schema.movimientosCaja.id,
@@ -32,7 +39,7 @@ export const GET: RequestHandler = ({ locals, url }) =>
 			})
 			.from(schema.movimientosCaja)
 			.leftJoin(schema.usuarios, eq(schema.movimientosCaja.usuarioId, schema.usuarios.id))
-			.where(eq(schema.movimientosCaja.fecha, fecha))
+			.where(filtro)
 			.orderBy(desc(schema.movimientosCaja.creadoEn))
 			.all();
 		return rows;

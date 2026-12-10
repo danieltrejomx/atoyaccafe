@@ -120,7 +120,8 @@ export function crearApi(f?: typeof fetch) {
 		abrirTurno: (cajaInicial: number) => pedir<{ turno: TurnoCaja }>('/api/turno-caja', 'POST', { cajaInicial }),
 		cerrarTurno: (cajaCierre: number) => pedir<{ ok: true; turno: TurnoCaja }>('/api/turno-caja', 'PATCH', { cajaCierre }),
 		// Caja
-		movimientosCaja: (fecha?: string) => pedir<CajaMov[]>(`/api/caja${fecha ? `?fecha=${fecha}` : ''}`),
+		movimientosCaja: (fecha?: string, rango?: { desde: string; hasta: string }) =>
+			pedir<CajaMov[]>(`/api/caja${rango ? `?desde=${rango.desde}&hasta=${rango.hasta}` : fecha ? `?fecha=${fecha}` : ''}`),
 		crearMovCaja: (p: { tipo: string; monto: number; concepto?: string }) => pedir<CajaMov>('/api/caja', 'POST', p),
 		// Avisos
 		avisos: () => pedir<AvisosResp>('/api/avisos'),

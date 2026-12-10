@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
 import type { CrearPedidoInput } from '../schemas';
 import type { Canal, Estado, Pedido, PagoMetodo } from '../types';
 import { getDb, schema, type Db, type Tx } from './db';
@@ -34,10 +34,12 @@ export function obtenerPedido(id: number, conn: Db | Tx = getDb()): Pedido | und
 	return armar(conn, conn.select().from(pedidos).where(eq(pedidos.id, id)).all())[0];
 }
 
-/** Pedidos del día del negocio (los más nuevos primero), filtrables. */
-export function listarPedidos(f: { canal?: Canal; estado?: Estado; fecha?: string } = {}): Pedido[] {
+/** Pedidos del día del negocio (los más nuevos primero), filtrables. Soporta rango con desde/hasta. */
+export function listarPedidos(f: { canal?: Canal; estado?: Estado; fecha?: string; desde?: string; hasta?: string } = {}): Pedido[] {
 	const db = getDb();
-	const fecha = f.fecha ?? fechaNegocio();
+	const filtroFecha = f.desde && f.hasta
+		? and(gte(pedidos.fecha, f.desde), lte(pedidos.fecha, f.hasta))
+		: eq(pedidos.fecha, f.fecha ?? fechaNegocio());
 	return armar(
 		db,
 		db
@@ -45,7 +47,7 @@ export function listarPedidos(f: { canal?: Canal; estado?: Estado; fecha?: strin
 			.from(pedidos)
 			.where(
 				and(
-					eq(pedidos.fecha, fecha),
+					filtroFecha,
 					f.canal ? eq(pedidos.canal, f.canal) : undefined,
 					f.estado ? eq(pedidos.estado, f.estado) : undefined
 				)

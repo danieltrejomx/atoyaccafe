@@ -9,8 +9,10 @@
 		return new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Mexico_City' });
 	}
 
-	let fechaSel = $state(hoyStr());
-	const esHoy = $derived(fechaSel === hoyStr());
+	let fechaDesde = $state(hoyStr());
+	let fechaHasta = $state(hoyStr());
+	const esHoy = $derived(fechaDesde === hoyStr() && fechaHasta === hoyStr());
+	const esRango = $derived(fechaDesde !== fechaHasta);
 
 	let movimientos = $state<CajaMov[]>([]);
 	let error = $state('');
@@ -25,9 +27,15 @@
 	let pinAdmin = $state('');
 	let errorEliminar = $state('');
 	let filtroUsuario = $state<string>('todos');
+	let filtroTipoMov = $state<string>('todos');
 
 	const personas = $derived([...new Set(movimientos.map(m => m.usuario).filter(Boolean))] as string[]);
-	const movsFiltrados = $derived(filtroUsuario === 'todos' ? movimientos : movimientos.filter(m => m.usuario === filtroUsuario));
+	const movsFiltrados = $derived(() => {
+		let res = filtroUsuario === 'todos' ? movimientos : movimientos.filter(m => m.usuario === filtroUsuario);
+		if (filtroTipoMov === 'efectivo') res = res.filter(m => m.tipo !== 'venta_tarjeta');
+		else if (filtroTipoMov === 'tarjeta') res = res.filter(m => m.tipo === 'venta_tarjeta');
+		return res;
+	});
 
 	const TIPOS: { id: string; nombre: string; signo: '+' | '-' }[] = [
 		{ id: 'venta_efectivo', nombre: 'Venta efectivo', signo: '+' },
@@ -41,7 +49,7 @@
 	/** Saldo en caja = solo efectivo físico desde el fondo inicial de esa persona. */
 	const esEfectivoCaja = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'ajuste' || t === 'ingreso';
 	const saldo = $derived.by(() => {
-		const src = movsFiltrados;
+		const src = movsFiltrados();
 		const fondoIdx = src.findIndex(m => m.tipo === 'fondo_inicial');
 		const hasta = fondoIdx >= 0 ? fondoIdx + 1 : src.length;
 		return src.slice(0, hasta).reduce((acc, m) => {
@@ -50,13 +58,13 @@
 			return acc;
 		}, 0);
 	});
-	const ventasEfectivo = $derived(movsFiltrados.filter(m => m.tipo === 'venta_efectivo').reduce((a, m) => a + m.monto, 0));
-	const ventasTarjeta = $derived(movsFiltrados.filter(m => m.tipo === 'venta_tarjeta').reduce((a, m) => a + m.monto, 0));
+	const ventasEfectivo = $derived(movsFiltrados().filter(m => m.tipo === 'venta_efectivo').reduce((a, m) => a + m.monto, 0));
+	const ventasTarjeta = $derived(movsFiltrados().filter(m => m.tipo === 'venta_tarjeta').reduce((a, m) => a + m.monto, 0));
 	const ventas = $derived(ventasEfectivo + ventasTarjeta);
-	const numEfectivo = $derived(movsFiltrados.filter(m => m.tipo === 'venta_efectivo').length);
-	const numTarjeta = $derived(movsFiltrados.filter(m => m.tipo === 'venta_tarjeta').length);
-	const salidas = $derived(movsFiltrados.filter(m => !esEntrada(m.tipo)).reduce((a, m) => a + m.monto, 0));
-	const detalleSalidas = $derived(movsFiltrados.filter(m => !esEntrada(m.tipo)).map(m => ({ concepto: m.concepto || m.tipo, monto: m.monto, usuario: m.usuario })));
+	const numEfectivo = $derived(movsFiltrados().filter(m => m.tipo === 'venta_efectivo').length);
+	const numTarjeta = $derived(movsFiltrados().filter(m => m.tipo === 'venta_tarjeta').length);
+	const salidas = $derived(movsFiltrados().filter(m => !esEntrada(m.tipo)).reduce((a, m) => a + m.monto, 0));
+	const detalleSalidas = $derived(movsFiltrados().filter(m => !esEntrada(m.tipo)).map(m => ({ concepto: m.concepto || m.tipo, monto: m.monto, usuario: m.usuario })));
 
 	/** Tabla de gastos e ingresos manuales (no ventas automáticas) del día completo, siempre todos los usuarios. */
 	const tiposManuales = ['retiro', 'gasto', 'ingreso', 'ajuste'];
@@ -127,16 +135,20 @@
 
 	async function cargar() {
 		try {
-			const f = esHoy ? undefined : fechaSel;
-			movimientos = await api.movimientosCaja(f);
-			const pedidos = await api.pedidos(f ? { fecha: f } : {});
+			const rango = esRango ? { desde: fechaDesde, hasta: fechaHasta } : undefined;
+			const fechaUnica = esHoy ? undefined : fechaDesde;
+			movimientos = await api.movimientosCaja(fechaUnica, rango);
+			const pedidos = rango
+				? await api.pedidos({ desde: rango.desde, hasta: rango.hasta } as any)
+				: await api.pedidos(fechaUnica ? { fecha: fechaUnica } : {});
 			pedidosDia = pedidos;
 			propinasDia = pedidos.filter(p => p.pagoEstado === 'pagado' && p.estado !== 'cancelado').reduce((s, p) => s + (p.propina ?? 0), 0);
 		} catch (e) { error = (e as Error).message; }
 	}
 
-	function cambiarFecha(nueva: string) {
-		fechaSel = nueva;
+	function cambiarFechas(desde: string, hasta: string) {
+		fechaDesde = desde;
+		fechaHasta = hasta;
 		filtroUsuario = 'todos';
 		cargar();
 	}
@@ -189,13 +201,13 @@
 
 <div class="pagina">
 	<div class="titulo-fecha">
-		<h1>{esHoy ? 'Caja del día' : `Caja del ${new Date(fechaSel + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })}`}</h1>
+		<h1>{esHoy ? 'Caja del día' : esRango ? 'Caja por período' : `Caja del ${new Date(fechaDesde + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })}`}</h1>
 		<div class="fecha-controles">
-			<button class="btn-fecha" onclick={() => { const d = new Date(fechaSel + 'T12:00:00'); d.setDate(d.getDate() - 1); cambiarFecha(d.toLocaleDateString('sv-SE')); }}>&#8249;</button>
-			<input type="date" value={fechaSel} max={hoyStr()} onchange={(e) => cambiarFecha((e.target as HTMLInputElement).value)} />
+			<button class="btn-fecha" onclick={() => { const d = new Date(fechaDesde + 'T12:00:00'); d.setDate(d.getDate() - 1); cambiarFechas(d.toLocaleDateString('sv-SE'), d.toLocaleDateString('sv-SE')); }}>&#8249;</button>
+			<label class="fecha-rango-label">Desde <input type="date" value={fechaDesde} max={hoyStr()} onchange={(e) => cambiarFechas((e.target as HTMLInputElement).value, fechaHasta)} /></label>
+			<label class="fecha-rango-label">Hasta <input type="date" value={fechaHasta} max={hoyStr()} onchange={(e) => cambiarFechas(fechaDesde, (e.target as HTMLInputElement).value)} /></label>
 			{#if !esHoy}
-				<button class="btn-fecha" onclick={() => { const d = new Date(fechaSel + 'T12:00:00'); d.setDate(d.getDate() + 1); cambiarFecha(d.toLocaleDateString('sv-SE')); }}>&#8250;</button>
-				<button class="btn sec chico" onclick={() => cambiarFecha(hoyStr())}>Hoy</button>
+				<button class="btn sec chico" onclick={() => cambiarFechas(hoyStr(), hoyStr())}>Hoy</button>
 			{/if}
 		</div>
 	</div>
@@ -220,6 +232,10 @@
 					<span class="etiqueta">Total ingresos</span>
 					<span class="valor verde">+{pesos(ventas)}</span>
 					<span class="detalle">{numEfectivo + numTarjeta} pedidos</span>
+					<div class="desglose-ingresos">
+						<span>Efectivo: {pesos(ventasEfectivo)}</span>
+						<span>Tarjeta: {pesos(ventasTarjeta)}</span>
+					</div>
 				</div>
 				<div class="tarjeta tarjeta-salidas">
 					<span class="etiqueta">Salidas</span>
@@ -315,6 +331,11 @@
 	<div class="panel">
 		<div class="mov-header">
 			<h2>Movimientos{#if esHoy} <span class="auto-txt">(se actualiza solo)</span>{/if}{#if filtroUsuario !== 'todos'} <span class="filtro-activo">· {filtroUsuario}</span>{/if}</h2>
+			<div class="filtros-mov">
+				<button class="filtro-btn" class:filtro-on={filtroTipoMov === 'todos'} onclick={() => (filtroTipoMov = 'todos')}>Todos</button>
+				<button class="filtro-btn" class:filtro-on={filtroTipoMov === 'efectivo'} onclick={() => (filtroTipoMov = 'efectivo')}>Efectivo</button>
+				<button class="filtro-btn" class:filtro-on={filtroTipoMov === 'tarjeta'} onclick={() => (filtroTipoMov = 'tarjeta')}>Tarjeta</button>
+			</div>
 		</div>
 		{#if movimientos.length === 0}
 			<p class="vacio">Sin movimientos todav&iacute;a.</p>
@@ -322,7 +343,7 @@
 			<table>
 				<thead><tr><th>Hora</th><th>Qui&eacute;n</th><th>Tipo</th><th>Concepto</th><th class="num">Monto</th><th></th></tr></thead>
 				<tbody>
-					{#each movsFiltrados as m (m.id)}
+					{#each movsFiltrados() as m (m.id)}
 						<tr class:nueva={m.tipo === 'venta_efectivo'}>
 							<td>{hora(m.creadoEn)}</td>
 							<td class="col-quien">{m.usuario || '—'}</td>
@@ -386,6 +407,14 @@
 	.tab-on { background: var(--c-bosque); color: #fff; border-color: var(--c-bosque); }
 	.tab-on:hover { background: var(--c-hoja-fuerte); }
 	.filtro-activo { color: var(--c-bosque); font-weight: 700; }
+	/* Rango de fechas */
+	.fecha-rango-label { display: flex; align-items: center; gap: 4px; font-size: var(--fs-12); font-weight: 600; color: var(--c-hoja); }
+	.fecha-rango-label input[type="date"] { padding: 4px 8px; border-radius: var(--r-md); border: 1.5px solid var(--c-linea-fuerte); font-size: var(--fs-14); font-family: inherit; background: var(--c-papel); color: inherit; }
+	/* Filtros movimientos */
+	.filtros-mov { display: flex; gap: var(--sp-1); }
+	.filtro-btn { border: 1px solid var(--c-linea-fuerte); background: var(--c-papel); color: var(--c-texto); font: 600 var(--fs-12) var(--f-titulo); padding: 4px 12px; border-radius: var(--r-pill); cursor: pointer; }
+	.filtro-btn:hover { background: var(--c-arena); }
+	.filtro-on { background: var(--c-bosque); color: #fff; border-color: var(--c-bosque); }
 
 	/* ── Fila principal: resumen + top ── */
 	.fila-principal { display: grid; grid-template-columns: 1fr 320px; gap: var(--sp-4); align-items: start; }
@@ -402,6 +431,7 @@
 	.etiqueta { font-size: var(--fs-12); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--c-hoja); }
 	.valor { font: 700 var(--fs-24) var(--f-titulo); }
 	.detalle { font-size: var(--fs-12); color: var(--c-hoja); }
+	.desglose-ingresos { display: flex; gap: var(--sp-3); font-size: var(--fs-12); color: var(--c-texto-suave); font-weight: 600; margin-top: 2px; }
 	.verde { color: var(--c-listo); }
 	.rojo { color: var(--c-cancelado); }
 	.saldo-num { color: var(--c-bosque); font-size: var(--fs-28, 28px); }
