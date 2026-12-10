@@ -25,7 +25,8 @@
 	let adminSinTurno = $state(false);
 	const esAdmin = $derived(data.usuario?.rol === 'admin');
 	interface PropinaPersona { nombre: string; bruto: number; neto: number }
-	interface ResumenTurno { efectivo: number; tarjeta: number; propinas: number; saldoCaja: number; propinasPorPersona: PropinaPersona[]; pedidos: { nombre: string; total: number; propina: number; metodo: string }[]; totalPedidos: number }
+	const CAJA_BASE = 400;
+	interface ResumenTurno { efectivo: number; tarjeta: number; propinas: number; propinasNetas: number; saldoCaja: number; entregarDueno: number; propinasPorPersona: PropinaPersona[]; pedidos: { nombre: string; total: number; propina: number; metodo: string }[]; totalPedidos: number }
 	let resumenTurno = $state<ResumenTurno | null>(null);
 	const COMISION = 0.025;
 
@@ -65,7 +66,9 @@
 				propina: p.propina ?? 0,
 				metodo: p.pagoMetodo ?? 'efectivo'
 			}));
-			resumenTurno = { efectivo, tarjeta, propinas, saldoCaja, propinasPorPersona, pedidos: lista, totalPedidos: hoy.reduce((s, p) => s + p.total, 0) };
+			const propinasNetas = propinasPorPersona.reduce((s, p) => s + p.neto, 0);
+			const entregarDueno = Math.max(0, saldoCaja - CAJA_BASE - propinasNetas);
+			resumenTurno = { efectivo, tarjeta, propinas, propinasNetas, saldoCaja, entregarDueno, propinasPorPersona, pedidos: lista, totalPedidos: hoy.reduce((s, p) => s + p.total, 0) };
 		} catch {}
 	}
 
@@ -292,25 +295,31 @@
 					<div class="rt-fila"><span>Ventas tarjeta</span><strong>{pesos(resumenTurno.tarjeta)}</strong></div>
 					<div class="rt-fila rt-total"><span>Total ventas</span><strong>{pesos(resumenTurno.efectivo + resumenTurno.tarjeta)}</strong></div>
 
-					<!-- Efectivo a entregar -->
-					<div class="rt-fila rt-saldo"><span>Efectivo a entregar</span><strong>{pesos(resumenTurno.saldoCaja)}</strong></div>
-					<p class="suave" style="margin:0;font-size:11px">Caja inicial + ventas efectivo − retiros/gastos</p>
+					<!-- Efectivo en caja -->
+					<div class="rt-fila rt-saldo"><span>Efectivo en caja</span><strong>{pesos(resumenTurno.saldoCaja)}</strong></div>
 
-					<!-- Propinas por persona -->
-					{#if resumenTurno.propinasPorPersona.length > 0}
-						<div class="rt-propinas-bloque">
-							<div class="rt-fila rt-propina-titulo"><span>Propinas</span><strong>{pesos(resumenTurno.propinas)}</strong></div>
+					<!-- Desglose del corte -->
+					<div class="rt-corte">
+						<h3>Corte de caja</h3>
+						<!-- Propinas -->
+						{#if resumenTurno.propinasPorPersona.length > 0}
 							{#each resumenTurno.propinasPorPersona as pp}
-								<div class="rt-propina-persona">
-									<span class="rt-pp-nombre">{pp.nombre}</span>
-									<span class="rt-pp-detalle">
-										<strong>{pesos(pp.neto)}</strong>
-										<small>(bruto {pesos(pp.bruto)} − 2.5% terminal)</small>
-									</span>
+								<div class="rt-fila rt-corte-fila">
+									<span>Propina {pp.nombre}</span>
+									<strong class="rt-propina-color">{pesos(pp.neto)}</strong>
 								</div>
+								<p class="suave" style="margin:0;font-size:10px;padding-left:8px">Bruto {pesos(pp.bruto)} − 2.5% terminal</p>
 							{/each}
+						{/if}
+						<div class="rt-fila rt-corte-fila rt-dueno">
+							<span>Entregar a dueño</span>
+							<strong>{pesos(resumenTurno.entregarDueno)}</strong>
 						</div>
-					{/if}
+						<div class="rt-fila rt-corte-fila rt-queda">
+							<span>Queda en caja para mañana</span>
+							<strong>{pesos(CAJA_BASE)}</strong>
+						</div>
+					</div>
 
 					{#if resumenTurno.pedidos.length > 0}
 						<div class="rt-pedidos">
@@ -324,13 +333,9 @@
 					{/if}
 				</div>
 			{/if}
-			<label class="campo">Caja de cierre ($)
-				<input type="number" bind:value={cajaCierre} placeholder="0" min="0" autofocus
-					onkeydown={(e) => e.key === 'Enter' && cerrarTurnoYSalir()} />
-			</label>
 			{#if errorTurno}<p class="error">{errorTurno}</p>{/if}
 			<div class="turno-btns">
-				<button class="btn lg" onclick={cerrarTurnoYSalir} disabled={enviando}>{enviando ? 'Cerrando…' : 'Cerrar turno y salir'}</button>
+				<button class="btn lg" onclick={() => { cajaCierre = String(CAJA_BASE); cerrarTurnoYSalir(); }} disabled={enviando}>{enviando ? 'Cerrando…' : 'Cerrar turno · dejar $400 en caja'}</button>
 				<button class="btn sec" onclick={() => (cerrando = false)}>Cancelar</button>
 			</div>
 		</div>
@@ -445,6 +450,13 @@
 	.rt-pp-detalle { text-align: right; }
 	.rt-pp-detalle strong { color: var(--c-listo); }
 	.rt-pp-detalle small { display: block; font-size: 11px; color: var(--c-texto-suave); }
+	.rt-corte { border-top: 2px solid var(--c-bosque); padding-top: var(--sp-2); margin-top: var(--sp-1); display: grid; gap: var(--sp-1); }
+	.rt-corte h3 { margin: 0; font-size: var(--fs-14); color: var(--c-bosque); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+	.rt-corte-fila { padding: var(--sp-1) 0; }
+	.rt-propina-color { color: var(--c-listo); }
+	.rt-dueno { border-top: 1px solid var(--c-linea); padding-top: var(--sp-2); }
+	.rt-dueno strong { color: var(--c-bosque); font-size: var(--fs-20); }
+	.rt-queda strong { color: var(--c-hoja); }
 	.rt-propina { color: var(--c-hoja-fuerte); }
 	.rt-pedidos { max-height: 150px; overflow-y: auto; font-size: var(--fs-12); padding: var(--sp-2); background: var(--c-blanco); border-radius: var(--r-sm); margin-top: var(--sp-1); }
 	.rt-pedido { display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid var(--c-linea); }
