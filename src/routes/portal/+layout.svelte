@@ -77,6 +77,8 @@
 		try {
 			const r = await api.turnoActivo();
 			turno = r.turno;
+			// Admin entra directo si ya hay turno abierto (se suma al turno existente)
+			if (turno && esAdmin) adminSinTurno = true;
 		} catch { /* sin turno */ }
 		cargandoTurno = false;
 	});
