@@ -55,6 +55,7 @@
 	const numEfectivo = $derived(movsFiltrados.filter(m => m.tipo === 'venta_efectivo').length);
 	const numTarjeta = $derived(movsFiltrados.filter(m => m.tipo === 'venta_tarjeta').length);
 	const salidas = $derived(movsFiltrados.filter(m => !esEntrada(m.tipo)).reduce((a, m) => a + m.monto, 0));
+	const detalleSalidas = $derived(movsFiltrados.filter(m => !esEntrada(m.tipo)).map(m => ({ concepto: m.concepto || m.tipo, monto: m.monto, usuario: m.usuario })));
 
 	const comisionTerminal = 0.025;
 	const propinaNeta = $derived(Math.round(propinasDia * (1 - comisionTerminal)));
@@ -200,9 +201,19 @@
 					<span class="valor verde">+{pesos(ventas)}</span>
 					<span class="detalle">{numEfectivo + numTarjeta} pedidos</span>
 				</div>
-				<div class="tarjeta">
+				<div class="tarjeta tarjeta-salidas">
 					<span class="etiqueta">Salidas</span>
 					<span class="valor rojo">-{pesos(salidas)}</span>
+					{#if detalleSalidas.length > 0}
+						<div class="tooltip-salidas">
+							{#each detalleSalidas as s}
+								<div class="ts-fila">
+									<span>{s.concepto}{s.usuario ? ` (${s.usuario})` : ''}</span>
+									<strong>-{pesos(s.monto)}</strong>
+								</div>
+							{/each}
+						</div>
+					{/if}
 				</div>
 			</div>
 
@@ -374,6 +385,27 @@
 	.verde { color: var(--c-listo); }
 	.rojo { color: var(--c-cancelado); }
 	.saldo-num { color: var(--c-bosque); font-size: var(--fs-28, 28px); }
+	/* Tooltip salidas */
+	.tarjeta-salidas { position: relative; cursor: pointer; }
+	.tooltip-salidas {
+		display: none;
+		position: absolute;
+		top: 100%;
+		left: 50%;
+		transform: translateX(-50%);
+		background: var(--c-papel);
+		border: 1.5px solid var(--c-linea-fuerte);
+		border-radius: var(--r-md);
+		padding: var(--sp-2) var(--sp-3);
+		box-shadow: var(--sh-3);
+		z-index: 10;
+		min-width: 220px;
+		margin-top: 6px;
+	}
+	.tarjeta-salidas:hover .tooltip-salidas { display: block; }
+	.ts-fila { display: flex; justify-content: space-between; gap: var(--sp-3); padding: 3px 0; font-size: var(--fs-12); border-bottom: 1px solid var(--c-linea); white-space: nowrap; }
+	.ts-fila:last-child { border-bottom: none; }
+	.ts-fila strong { color: var(--c-cancelado); }
 	.saldo-card { border-color: var(--c-bosque); background: var(--c-arena); }
 
 	/* Propinas desglose */
