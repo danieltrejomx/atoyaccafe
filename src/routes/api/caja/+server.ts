@@ -8,7 +8,7 @@ import { fechaNegocio } from '$lib/server/turnos';
 import type { RequestHandler } from './$types';
 
 const crearMovSchema = z.object({
-	tipo: z.enum(['fondo_inicial', 'venta_efectivo', 'retiro', 'gasto', 'ajuste']),
+	tipo: z.enum(['fondo_inicial', 'venta_efectivo', 'retiro', 'gasto', 'ingreso', 'ajuste']),
 	monto: z.number().int(),
 	concepto: z.string().max(200).optional()
 });

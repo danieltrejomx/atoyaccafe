@@ -35,8 +35,8 @@
 			const efectivo = movs.filter(m => m.tipo === 'venta_efectivo').reduce((s, m) => s + m.monto, 0);
 			const tarjeta = movs.filter(m => m.tipo === 'venta_tarjeta').reduce((s, m) => s + m.monto, 0);
 			// Saldo en caja = solo efectivo físico desde el último fondo inicial (turno actual)
-			const esEfectivoCaja = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'ajuste';
-			const esEntrada = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'venta_tarjeta' || t === 'ajuste';
+			const esEfectivoCaja = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'ajuste' || t === 'ingreso';
+			const esEntrada = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'venta_tarjeta' || t === 'ajuste' || t === 'ingreso';
 			const primerFondo = movs.findIndex((m: any) => m.tipo === 'fondo_inicial');
 			const hasta = primerFondo >= 0 ? primerFondo + 1 : movs.length;
 			const saldoCaja = movs.slice(0, hasta).reduce((acc: number, m: any) => {

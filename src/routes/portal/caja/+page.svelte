@@ -33,12 +33,13 @@
 		{ id: 'venta_efectivo', nombre: 'Venta efectivo', signo: '+' },
 		{ id: 'retiro', nombre: 'Retiro', signo: '-' },
 		{ id: 'gasto', nombre: 'Gasto', signo: '-' },
+		{ id: 'ingreso', nombre: 'Ingreso', signo: '+' },
 		{ id: 'ajuste', nombre: 'Ajuste', signo: '+' }
 	];
 
-	const esEntrada = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'venta_tarjeta' || t === 'ajuste';
+	const esEntrada = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'venta_tarjeta' || t === 'ajuste' || t === 'ingreso';
 	/** Saldo en caja = solo efectivo físico desde el fondo inicial de esa persona. */
-	const esEfectivoCaja = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'ajuste';
+	const esEfectivoCaja = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'ajuste' || t === 'ingreso';
 	const saldo = $derived.by(() => {
 		const src = movsFiltrados;
 		const fondoIdx = src.findIndex(m => m.tipo === 'fondo_inicial');
@@ -56,6 +57,23 @@
 	const numTarjeta = $derived(movsFiltrados.filter(m => m.tipo === 'venta_tarjeta').length);
 	const salidas = $derived(movsFiltrados.filter(m => !esEntrada(m.tipo)).reduce((a, m) => a + m.monto, 0));
 	const detalleSalidas = $derived(movsFiltrados.filter(m => !esEntrada(m.tipo)).map(m => ({ concepto: m.concepto || m.tipo, monto: m.monto, usuario: m.usuario })));
+
+	/** Tabla de gastos e ingresos manuales (no ventas automáticas) del día completo, siempre todos los usuarios. */
+	const tiposManuales = ['retiro', 'gasto', 'ingreso', 'ajuste'];
+	const movsManuales = $derived(movimientos.filter(m => tiposManuales.includes(m.tipo)));
+	const resumenGastosIngresos = $derived.by(() => {
+		const filas = movsManuales.map(m => ({
+			hora: new Date(m.creadoEn).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Mexico_City' }),
+			usuario: m.usuario || '—',
+			tipo: m.tipo,
+			concepto: m.concepto || '—',
+			monto: m.monto,
+			esIngreso: m.tipo === 'ingreso' || m.tipo === 'ajuste'
+		}));
+		const totalGastos = filas.filter(f => !f.esIngreso).reduce((s, f) => s + f.monto, 0);
+		const totalIngresos = filas.filter(f => f.esIngreso).reduce((s, f) => s + f.monto, 0);
+		return { filas, totalGastos, totalIngresos, balance: totalIngresos - totalGastos };
+	});
 
 	const comisionTerminal = 0.025;
 	const propinaNeta = $derived(Math.round(propinasDia * (1 - comisionTerminal)));
@@ -291,6 +309,45 @@
 	</div>
 	{/if}
 
+	<!-- ── Resumen gastos e ingresos manuales (todos los usuarios) ── -->
+	{#if resumenGastosIngresos.filas.length > 0}
+		<div class="panel">
+			<h2>Gastos e ingresos del d&iacute;a</h2>
+			<div class="gi-resumen-cards">
+				<div class="gi-card gi-gastos">
+					<span class="gi-label">Total gastos/retiros</span>
+					<strong class="rojo">-{pesos(resumenGastosIngresos.totalGastos)}</strong>
+				</div>
+				<div class="gi-card gi-ingresos">
+					<span class="gi-label">Total ingresos/ajustes</span>
+					<strong class="verde">+{pesos(resumenGastosIngresos.totalIngresos)}</strong>
+				</div>
+				<div class="gi-card">
+					<span class="gi-label">Balance</span>
+					<strong class:verde={resumenGastosIngresos.balance >= 0} class:rojo={resumenGastosIngresos.balance < 0}>
+						{resumenGastosIngresos.balance >= 0 ? '+' : '-'}{pesos(Math.abs(resumenGastosIngresos.balance))}
+					</strong>
+				</div>
+			</div>
+			<table class="gi-tabla">
+				<thead><tr><th>Hora</th><th>Qui&eacute;n</th><th>Tipo</th><th>Concepto</th><th class="num">Monto</th></tr></thead>
+				<tbody>
+					{#each resumenGastosIngresos.filas as f}
+						<tr>
+							<td>{f.hora}</td>
+							<td class="col-quien">{f.usuario}</td>
+							<td><span class="chip-tipo" class:entrada={f.esIngreso} class:salida={!f.esIngreso}>{f.tipo === 'retiro' ? 'Retiro' : f.tipo === 'gasto' ? 'Gasto' : f.tipo === 'ingreso' ? 'Ingreso' : 'Ajuste'}</span></td>
+							<td>{f.concepto}</td>
+							<td class="num" class:verde={f.esIngreso} class:rojo={!f.esIngreso}>
+								{f.esIngreso ? '+' : '-'}{pesos(f.monto)}
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+	{/if}
+
 	<!-- ── Movimientos del día ── -->
 	<div class="panel">
 		<div class="mov-header">
@@ -435,6 +492,13 @@
 	.es-top .top-num { color: var(--c-bosque); }
 	.top-nombre { flex: 1; }
 	.top-cant { font-weight: 700; color: var(--c-bosque); min-width: 28px; text-align: right; }
+
+	/* Gastos e ingresos */
+	.gi-resumen-cards { display: flex; gap: var(--sp-3); margin-bottom: var(--sp-3); flex-wrap: wrap; }
+	.gi-card { display: flex; flex-direction: column; gap: 2px; padding: var(--sp-2) var(--sp-4); background: var(--c-arena); border-radius: var(--r-md); min-width: 140px; }
+	.gi-label { font-size: var(--fs-12); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--c-hoja); }
+	.gi-card strong { font: 700 var(--fs-20) var(--f-titulo); }
+	.gi-tabla { width: 100%; }
 
 	/* Form movimiento */
 	.form-mov { display: flex; gap: var(--sp-3); flex-wrap: wrap; align-items: center; margin-top: var(--sp-3); }
