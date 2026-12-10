@@ -37,13 +37,18 @@
 	];
 
 	const esEntrada = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'venta_tarjeta' || t === 'ajuste';
-	/** Saldo en caja = solo efectivo físico (no incluye tarjeta, eso va al banco). */
+	/** Saldo en caja = solo efectivo físico desde el último fondo inicial (turno actual). */
 	const esEfectivoCaja = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'ajuste';
-	const saldo = $derived(movimientos.reduce((acc, m) => {
-		if (esEfectivoCaja(m.tipo)) return acc + m.monto;
-		if (!esEntrada(m.tipo)) return acc - m.monto; // retiros, gastos
-		return acc; // venta_tarjeta: no afecta caja física
-	}, 0));
+	const saldo = $derived.by(() => {
+		// Contar solo desde el último fondo_inicial para no mezclar turnos
+		const ultimoFondo = movimientos.findLastIndex(m => m.tipo === 'fondo_inicial');
+		const desde = ultimoFondo >= 0 ? ultimoFondo : 0;
+		return movimientos.slice(desde).reduce((acc, m) => {
+			if (esEfectivoCaja(m.tipo)) return acc + m.monto;
+			if (!esEntrada(m.tipo)) return acc - m.monto;
+			return acc;
+		}, 0);
+	});
 	const ventasEfectivo = $derived(movimientos.filter(m => m.tipo === 'venta_efectivo').reduce((a, m) => a + m.monto, 0));
 	const ventasTarjeta = $derived(movimientos.filter(m => m.tipo === 'venta_tarjeta').reduce((a, m) => a + m.monto, 0));
 	const ventas = $derived(ventasEfectivo + ventasTarjeta);

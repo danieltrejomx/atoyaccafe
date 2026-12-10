@@ -270,8 +270,8 @@ export function cancelar(id: number): Pedido {
 	const p = requerir(id);
 	if (p.estado === 'cancelado') return p;
 	if (p.estado === 'entregado') throw new ErrorNegocio('Un pedido entregado no se puede cancelar', 409);
-	// Revertir venta en caja si ya se había registrado
-	if (p.pagoEstado === 'pagado' && p.total > 0) {
+	// Revertir venta en caja si ya se había registrado (solo efectivo; tarjeta va al banco)
+	if (p.pagoEstado === 'pagado' && p.total > 0 && p.pagoMetodo !== 'tarjeta') {
 		const turno = db.select().from(turnosCaja).where(isNull(turnosCaja.cerradoEn)).limit(1).get();
 		db.insert(movimientosCaja).values({
 			fecha: fechaNegocio(),
