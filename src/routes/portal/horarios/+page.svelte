@@ -4,7 +4,7 @@
 
 	const EMPLEADOS = ['', 'Claudia', 'Daniel', 'Ambos'];
 	const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-	const HORAS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
+	const HORAS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
 	const fmtHora = (h: number) => `${h.toString().padStart(2, '0')}:00`;
 
 	let semana = $state(semanaISO(new Date()));

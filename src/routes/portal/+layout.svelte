@@ -6,6 +6,7 @@
 	import { NAV, pesos } from '$lib/portal/acceso';
 	import { api, type TurnoCaja } from '$lib/api';
 	import Icono from '$lib/portal/Icono.svelte';
+	import Intercom from '$lib/portal/Intercom.svelte';
 
 	let { data, children } = $props();
 	const items = $derived(data.usuario ? NAV.filter((n) => n.roles.includes(data.usuario!.rol)) : []);
@@ -145,6 +146,9 @@
 
 			{#if turno}
 				<span class="turno-info">Turno: {turno.nombre} · Caja inicial: {pesos(turno.cajaInicial)}</span>
+			{/if}
+			{#if data.usuario}
+				<Intercom rol={data.usuario.rol} />
 			{/if}
 			<span class="yo">{data.usuario.nombre}</span>
 			{#if esCajaOAdmin && turno}

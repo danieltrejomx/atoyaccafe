@@ -34,14 +34,6 @@
 		{ id: 'apertura_apps_delivery', nombre: 'Activar Rappi, Uber Eats y DiDi', rondas: 1 },
 	];
 
-	const TAREAS_RUTINA: Tarea[] = [
-		{ id: 'rutina_revisar_bano', nombre: 'Revisar baño', rondas: 2 },
-		{ id: 'rutina_revisar_mesas', nombre: 'Revisar mesas', rondas: 2 },
-		{ id: 'rutina_foto_refrigerador', nombre: 'Foto de refrigerador ordenado', rondas: 2, requiereFoto: true },
-		{ id: 'rutina_foto_parrilla', nombre: 'Foto de parrilla limpia', rondas: 2, requiereFoto: true },
-		{ id: 'rutina_foto_fregadero', nombre: 'Foto de fregadero y mesa de trabajo', rondas: 2, requiereFoto: true }
-	];
-
 	const TAREAS_CIERRE: Tarea[] = [
 		{ id: 'cierre_salsa_ponche', nombre: 'Salsa y ponche listos para mañana', rondas: 1, requiereFoto: true },
 		{ id: 'cierre_parrilla_limpia', nombre: 'Parrilla limpia y alrededores sin grasa', rondas: 1, requiereFoto: true },
@@ -231,7 +223,7 @@
 		{#if mostrarApertura}
 		<div class="panel">
 			<div class="seccion-header apertura">
-				<h2>Apertura</h2>
+				<h2>Entrada</h2>
 				<span class="ventana-nota">Ventana normal: 7:00 a 8:00</span>
 			</div>
 			<ul class="lista-tareas">
@@ -291,72 +283,13 @@
 		</div>
 		{/if}
 
-		<!-- RUTINA -->
-		<div class="panel">
-			<div class="seccion-header rutina">
-				<h2>Rutina</h2>
-				<span class="ventana-nota">2 rondas durante el día</span>
-			</div>
-			<ul class="lista-tareas">
-				{#each TAREAS_RUTINA as t (t.id)}
-					<li class="tarea-item tarea-3x">
-						<div class="tarea-info">
-							<span class="tarea-nombre">{t.nombre}</span>
-						</div>
-						<div class="rondas">
-							{#each [1, 2] as r (r)}
-								{@const hecho = completado(t.id, r)}
-								{#if hecho}
-									<div class="ronda-done">
-										<span class="ronda-circulo done">&#10003;</span>
-										<small>R{r} - {hora(hecho.completadoEn)}</small>
-										{#if hecho.foto}
-											<a href="/api/avisos/fotos/{hecho.foto}" target="_blank" class="foto-link-sm">foto</a>
-										{/if}
-									</div>
-								{:else}
-									<div class="ronda-pendiente">
-										{#if t.requiereFoto}
-											<button
-												class="ronda-circulo pendiente"
-												disabled={enviando === `${t.id}_${r}`}
-												onclick={() => marcarConFoto(t.id, r)}
-											>
-												{r}
-											</button>
-										{:else}
-											<button
-												class="ronda-circulo pendiente"
-												disabled={enviando === `${t.id}_${r}`}
-												onclick={() => marcar(t.id, r)}
-											>
-												{r}
-											</button>
-											<label class="foto-mini-btn">
-												&#128247;
-												<input
-													type="file"
-													accept="image/*"
-													capture="environment"
-													onchange={(e) => subirFotoTarea(t.id, r, e)}
-													hidden
-												/>
-											</label>
-										{/if}
-									</div>
-								{/if}
-							{/each}
-						</div>
-					</li>
-				{/each}
-			</ul>
-		</div>
+		<!-- RUTINA eliminada -->
 
 		<!-- CIERRE -->
 		{#if mostrarCierre}
 		<div class="panel">
 			<div class="seccion-header cierre">
-				<h2>Cierre</h2>
+				<h2>Salida</h2>
 				<span class="ventana-nota">Ventana normal: 18:00 a 19:30</span>
 			</div>
 			<ul class="lista-tareas">
