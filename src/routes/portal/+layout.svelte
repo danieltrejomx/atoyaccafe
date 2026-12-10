@@ -37,9 +37,9 @@
 			// Saldo en caja = solo efectivo físico desde el último fondo inicial (turno actual)
 			const esEfectivoCaja = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'ajuste';
 			const esEntrada = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'venta_tarjeta' || t === 'ajuste';
-			const ultimoFondo = movs.findLastIndex((m: any) => m.tipo === 'fondo_inicial');
-			const desde = ultimoFondo >= 0 ? ultimoFondo : 0;
-			const saldoCaja = movs.slice(desde).reduce((acc: number, m: any) => {
+			const primerFondo = movs.findIndex((m: any) => m.tipo === 'fondo_inicial');
+			const hasta = primerFondo >= 0 ? primerFondo + 1 : movs.length;
+			const saldoCaja = movs.slice(0, hasta).reduce((acc: number, m: any) => {
 				if (esEfectivoCaja(m.tipo)) return acc + m.monto;
 				if (!esEntrada(m.tipo)) return acc - m.monto;
 				return acc;

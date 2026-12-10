@@ -40,10 +40,11 @@
 	/** Saldo en caja = solo efectivo físico desde el último fondo inicial (turno actual). */
 	const esEfectivoCaja = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'ajuste';
 	const saldo = $derived.by(() => {
-		// Contar solo desde el último fondo_inicial para no mezclar turnos
-		const ultimoFondo = movimientos.findLastIndex(m => m.tipo === 'fondo_inicial');
-		const desde = ultimoFondo >= 0 ? ultimoFondo : 0;
-		return movimientos.slice(desde).reduce((acc, m) => {
+		// Contar solo desde el fondo_inicial más reciente (array viene desc por fecha)
+		const ultimoFondo = movimientos.findIndex(m => m.tipo === 'fondo_inicial');
+		const desde = ultimoFondo >= 0 ? 0 : 0;
+		const hasta = ultimoFondo >= 0 ? ultimoFondo + 1 : movimientos.length;
+		return movimientos.slice(0, hasta).reduce((acc, m) => {
 			if (esEfectivoCaja(m.tipo)) return acc + m.monto;
 			if (!esEntrada(m.tipo)) return acc - m.monto;
 			return acc;
