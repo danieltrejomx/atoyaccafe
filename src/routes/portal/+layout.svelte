@@ -72,12 +72,24 @@
 	const esCajaOAdmin = $derived(data.usuario?.rol === 'admin' || data.usuario?.rol === 'caja');
 	const turnoAjeno = $derived(turno && data.usuario && turno.usuarioId !== data.usuario.id);
 
+	function hoyNegocio() {
+		return new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Mexico_City' });
+	}
+
 	onMount(async () => {
 		if (!data.usuario) { cargandoTurno = false; return; }
 		try {
 			const r = await api.turnoActivo();
 			turno = r.turno;
-			// Admin entra directo si ya hay turno abierto (se suma al turno existente)
+			// Si el turno es de un día anterior, cerrarlo y abrir uno nuevo con $400
+			if (turno && turno.fecha !== hoyNegocio() && esCajaOAdmin) {
+				try {
+					await api.cerrarTurno(0);
+					const nuevo = await api.abrirTurno(400);
+					turno = nuevo.turno;
+				} catch { /* si falla, dejar que el flujo normal lo maneje */ }
+			}
+			// Admin entra directo si ya hay turno abierto
 			if (turno && esAdmin) adminSinTurno = true;
 		} catch { /* sin turno */ }
 		cargandoTurno = false;
