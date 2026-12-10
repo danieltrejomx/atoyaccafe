@@ -37,7 +37,13 @@
 	];
 
 	const esEntrada = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'venta_tarjeta' || t === 'ajuste';
-	const saldo = $derived(movimientos.reduce((acc, m) => acc + (esEntrada(m.tipo) ? m.monto : -m.monto), 0));
+	/** Saldo en caja = solo efectivo físico (no incluye tarjeta, eso va al banco). */
+	const esEfectivoCaja = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'ajuste';
+	const saldo = $derived(movimientos.reduce((acc, m) => {
+		if (esEfectivoCaja(m.tipo)) return acc + m.monto;
+		if (!esEntrada(m.tipo)) return acc - m.monto; // retiros, gastos
+		return acc; // venta_tarjeta: no afecta caja física
+	}, 0));
 	const ventasEfectivo = $derived(movimientos.filter(m => m.tipo === 'venta_efectivo').reduce((a, m) => a + m.monto, 0));
 	const ventasTarjeta = $derived(movimientos.filter(m => m.tipo === 'venta_tarjeta').reduce((a, m) => a + m.monto, 0));
 	const ventas = $derived(ventasEfectivo + ventasTarjeta);
