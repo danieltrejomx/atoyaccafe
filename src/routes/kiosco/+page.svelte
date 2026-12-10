@@ -35,15 +35,25 @@
 	let ordenId = '';
 
 	const visibles = $derived(data.productos.filter((p) => p.categoria === categoria));
+
+	// Horario de atención: 7:30am a 7:30pm
+	let fueraDeHorario = $state(false);
+	function verificarHorario() {
+		const ahora = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Mexico_City' }));
+		const mins = ahora.getHours() * 60 + ahora.getMinutes();
+		fueraDeHorario = mins < 450 || mins >= 1170; // 7:30=450min, 19:30=1170min
+	}
 	const stream = crearStream({ 'pedido.creado': () => invalidateAll(), 'pedido.actualizado': () => invalidateAll() }, { alAbrir: () => invalidateAll() });
 
 	onMount(() => {
 		stream.abrir();
+		verificarHorario();
+		const h = setInterval(verificarHorario, 60_000);
 		const t = setInterval(() => {
 			inactivo++;
 			if (inactivo >= IDLE_AVISO + IDLE_CUENTA && !['menu', 'cobro-libre', 'tarjeta', 'turno'].includes(paso)) reposo();
 		}, 1000);
-		return () => (clearInterval(t), stream.cerrar());
+		return () => (clearInterval(t), clearInterval(h), stream.cerrar());
 	});
 
 	// Pantalla de turno: vuelve sola (más tiempo si falta copiar la CLABE).
@@ -162,7 +172,14 @@
 <svelte:window onpointerdown={() => { inactivo = 0; desbloquearAudio(); }} oncontextmenu={(e) => e.preventDefault()} />
 
 <main>
-	{#if paso === 'menu' || paso === 'cobro-libre'}
+	{#if fueraDeHorario}
+		<div class="cerrado">
+			<img src="/img/logo.svg" alt="Atoyac Café" />
+			<h1>¡Nos vemos pronto!</h1>
+			<p>Nuestro horario de atención es de <strong>7:30 am</strong> a <strong>7:30 pm</strong></p>
+			<p class="cerrado-sub">Lunes a Sábado</p>
+		</div>
+	{:else if paso === 'menu' || paso === 'cobro-libre'}
 		<div class="menu">
 			<nav>
 				<img src="/img/logo.svg" alt="Atoyac Café" />
@@ -252,6 +269,11 @@
 
 <style>
 	:global(html, body) { height: 100%; margin: 0; overflow: hidden; }
+	.cerrado { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-4); background: var(--c-arena); text-align: center; padding: var(--sp-6); }
+	.cerrado img { width: 120px; margin-bottom: var(--sp-4); }
+	.cerrado h1 { margin: 0; font: 700 var(--fs-56) var(--f-titulo); color: var(--c-bosque); }
+	.cerrado p { margin: 0; font-size: var(--fs-24); color: var(--c-texto-suave); }
+	.cerrado-sub { font-size: var(--fs-20) !important; color: var(--c-hoja) !important; font-weight: 600; }
 	main {
 		height: 100dvh;
 		overflow: hidden;
