@@ -76,19 +76,31 @@
 	});
 
 	const comisionTerminal = 0.025;
-	const propinaNeta = $derived(Math.round(propinasDia * (1 - comisionTerminal)));
+	const propinasFiltradas = $derived(pedidosFiltrados().reduce((s, p) => s + (p.propina ?? 0), 0));
+	const propinaNeta = $derived(Math.round(propinasFiltradas * (1 - comisionTerminal)));
+
+	// Mapear pedidoId → nombre del cajero usando movimientos
+	const cajeroMap = $derived(() => {
+		const m = new Map<number, string>();
+		for (const mov of movimientos) {
+			if (mov.pedidoId && mov.usuario) m.set(mov.pedidoId, mov.usuario);
+		}
+		return m;
+	});
+
+	// Pedidos filtrados por persona (si hay filtro activo)
+	const pedidosFiltrados = $derived(() => {
+		const pagados = pedidosDia.filter(p => p.pagoEstado === 'pagado' && p.estado !== 'cancelado');
+		if (filtroUsuario === 'todos') return pagados;
+		return pagados.filter(p => cajeroMap().get(p.id) === filtroUsuario);
+	});
 
 	// Propinas desglosadas por persona
 	const propinasPorPersona = $derived(() => {
-		const pagados = pedidosDia.filter(p => p.pagoEstado === 'pagado' && p.estado !== 'cancelado' && p.propina > 0);
-		// Mapear pedidoId → nombre del cajero usando movimientos
-		const cajero = new Map<number, string>();
-		for (const m of movimientos) {
-			if (m.pedidoId && m.usuario) cajero.set(m.pedidoId, m.usuario);
-		}
+		const pagados = pedidosFiltrados().filter(p => p.propina > 0);
 		const porPersona = new Map<string, { bruto: number; pedidos: { cliente: string; propina: number }[] }>();
 		for (const p of pagados) {
-			const nombre = cajero.get(p.id) ?? 'Sin asignar';
+			const nombre = cajeroMap().get(p.id) ?? 'Sin asignar';
 			const actual = porPersona.get(nombre) ?? { bruto: 0, pedidos: [] };
 			actual.bruto += p.propina;
 			actual.pedidos.push({ cliente: p.cliente || `Pedido #${p.turno}`, propina: p.propina });
@@ -103,7 +115,7 @@
 	});
 
 	const topProductos = $derived(() => {
-		const pagados = pedidosDia.filter(p => p.pagoEstado === 'pagado' && p.estado !== 'cancelado');
+		const pagados = pedidosFiltrados();
 		const conteo = new Map<string, number>();
 		for (const p of pagados) {
 			for (const item of p.items) {
@@ -205,17 +217,7 @@
 		<div class="col-resumen">
 			<div class="grid-tarjetas">
 				<div class="tarjeta">
-					<span class="etiqueta">Efectivo</span>
-					<span class="valor verde">+{pesos(ventasEfectivo)}</span>
-					<span class="detalle">{numEfectivo} pedidos</span>
-				</div>
-				<div class="tarjeta">
-					<span class="etiqueta">Tarjeta</span>
-					<span class="valor verde">+{pesos(ventasTarjeta)}</span>
-					<span class="detalle">{numTarjeta} pedidos</span>
-				</div>
-				<div class="tarjeta">
-					<span class="etiqueta">Total ventas</span>
+					<span class="etiqueta">Total ingresos</span>
 					<span class="valor verde">+{pesos(ventas)}</span>
 					<span class="detalle">{numEfectivo + numTarjeta} pedidos</span>
 				</div>
@@ -389,7 +391,7 @@
 	.fila-principal { display: grid; grid-template-columns: 1fr 320px; gap: var(--sp-4); align-items: start; }
 
 	/* Tarjetas resumen */
-	.grid-tarjetas { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-3); }
+	.grid-tarjetas { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-3); }
 	.sub-row { grid-template-columns: repeat(2, 1fr); margin-top: var(--sp-3); }
 	.tarjeta {
 		display: flex; flex-direction: column; align-items: center; gap: var(--sp-1);
