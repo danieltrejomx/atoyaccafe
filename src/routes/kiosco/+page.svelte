@@ -22,7 +22,7 @@
 	const IDLE_CUENTA = 15;
 
 	let { data }: PageProps = $props();
-	type Paso = 'menu' | 'pago' | 'tarjeta' | 'turno' | 'cobro-libre';
+	type Paso = 'menu' | 'pago' | 'tarjeta' | 'error-pago' | 'turno' | 'cobro-libre';
 	let paso = $state<Paso>('menu');
 	let categoria = $state<string>(CATEGORIAS[0]);
 	let elegido = $state<Producto | null>(null);
@@ -33,6 +33,9 @@
 	let inactivo = $state(0); // segundos desde el último toque
 	let intento = 0; // invalida el sondeo de un cobro abandonado
 	let ordenId = '';
+	// Tablet del local (/kiosco?tablet=1, se recuerda): terminal Point, Cobro libre y reinicio solo.
+	// Sin eso es el celular del cliente (QR de las mesas): Checkout Pro y el turno se queda en pantalla.
+	let tablet = $state(false);
 
 	const visibles = $derived(data.productos.filter((p) => p.categoria === categoria));
 
@@ -48,22 +51,26 @@
 	onMount(() => {
 		stream.abrir();
 		verificarHorario();
+		const u = new URL(location.href);
+		if (u.searchParams.has('tablet')) localStorage.setItem('kiosco-tablet', u.searchParams.get('tablet') === '0' ? '' : '1');
+		tablet = !!localStorage.getItem('kiosco-tablet');
+		if (u.searchParams.has('pedido')) volverDeCheckout(u);
 		const h = setInterval(verificarHorario, 60_000);
 		const t = setInterval(() => {
 			inactivo++;
-			if (inactivo >= IDLE_AVISO + IDLE_CUENTA && !['menu', 'cobro-libre', 'tarjeta', 'turno'].includes(paso)) reposo();
+			if (tablet && inactivo >= IDLE_AVISO + IDLE_CUENTA && !['menu', 'cobro-libre', 'tarjeta', 'turno'].includes(paso)) reposo();
 		}, 1000);
 		return () => (clearInterval(t), clearInterval(h), stream.cerrar());
 	});
 
 	// Pantalla de turno: vuelve sola (más tiempo si falta copiar la CLABE).
 	$effect(() => {
-		if (paso !== 'turno') return;
+		if (paso !== 'turno' || !tablet) return;
 		const t = setTimeout(reposo, pedido?.pagoMetodo === 'transferencia' ? 45_000 : 20_000);
 		return () => clearTimeout(t);
 	});
 
-	const avisando = $derived(inactivo >= IDLE_AVISO && !['menu', 'cobro-libre', 'tarjeta', 'turno'].includes(paso));
+	const avisando = $derived(tablet && inactivo >= IDLE_AVISO && !['menu', 'cobro-libre', 'tarjeta', 'turno'].includes(paso));
 
 	function reposo() {
 		intento++;
@@ -128,24 +135,35 @@
 		}
 	}
 
-	const RECHAZO = 'No se pudo cobrar. Intenta de nuevo o elige otra forma de pago.';
+	const RECHAZO = 'No se completó el pago con tarjeta. Haz tu pedido de nuevo o paga en efectivo.';
 	async function cobrar(p: Pedido) {
+		if (tablet) return cobrarTerminal(p);
+		paso = 'tarjeta';
+		try {
+			location.href = (await cobro.checkout(p.id)).initPoint;
+		} catch (e) {
+			error = (e as Error).message; // el carrito sigue: puede reintentar o pagar en efectivo
+			paso = 'pago';
+		}
+	}
+	const RECHAZO_TERMINAL = 'No se pudo cobrar. Intenta de nuevo o elige otra forma de pago.';
+	async function cobrarTerminal(p: Pedido) {
 		const mio = ++intento;
 		paso = 'tarjeta';
 		try {
 			ordenId = (await cobro.iniciar(p.id)).ordenId;
 		} catch (e) {
-			return fallo((e as Error).message);
+			return falloTerminal((e as Error).message);
 		}
 		while (mio === intento) {
 			await new Promise((r) => setTimeout(r, 2000));
 			if (mio !== intento) return;
 			const { estado } = await cobro.estado(ordenId).catch(() => ({ estado: 'pendiente' as const }));
-			if (estado === 'aprobado') return void (paso = 'turno');
-			if (estado !== 'pendiente') return fallo(RECHAZO);
+			if (estado === 'aprobado') return void ((pedido = { ...p, pagoEstado: 'pagado' }), (paso = 'turno'));
+			if (estado !== 'pendiente') return falloTerminal(RECHAZO_TERMINAL);
 		}
 	}
-	function fallo(msg: string) {
+	function falloTerminal(msg: string) {
 		intento++;
 		error = msg;
 		paso = 'pago';
@@ -155,6 +173,32 @@
 		await cobro.cancelar(ordenId).catch(() => {});
 		error = '';
 		paso = 'pago';
+	}
+	function fallo(msg: string) {
+		error = msg;
+		paso = 'error-pago';
+	}
+
+	/** Regreso del checkout de Mercado Pago: el servidor verifica el pago, no se confía en la URL. */
+	async function volverDeCheckout(u: URL) {
+		const id = Number(u.searchParams.get('pedido'));
+		history.replaceState(history.state, '', '/kiosco');
+		if (!id) return;
+		paso = 'tarjeta';
+		const paymentId = u.searchParams.get('payment_id');
+		for (let i = 0; i < 5; i++) {
+			try {
+				const r = await cobro.verificar(id, paymentId);
+				pedido = r.pedido;
+				if (r.estado === 'aprobado') return void (paso = 'turno');
+				if (r.estado !== 'pendiente') break;
+			} catch (e) {
+				return fallo((e as Error).message);
+			}
+			await new Promise((r) => setTimeout(r, 2000));
+		}
+		pedido = null;
+		fallo(RECHAZO);
 	}
 
 	async function ticket(telefono: string) {
@@ -184,10 +228,12 @@
 			<nav>
 				<img src="/img/logo.svg" alt="Atoyac Café" />
 				<RielCategorias categorias={CATEGORIAS} activa={categoria} oncambiar={(c) => (categoria = c)} />
-				<button class="btn-cobro-libre" onclick={() => (paso = 'cobro-libre')}>
-					<Icono nombre="efectivo" tam={20} />
-					<span>Cobro libre</span>
-				</button>
+				{#if tablet}
+					<button class="btn-cobro-libre" onclick={() => (paso = 'cobro-libre')}>
+						<Icono nombre="efectivo" tam={20} />
+						<span>Cobro libre</span>
+					</button>
+				{/if}
 			</nav>
 			<section>
 				<h1>{categoria}</h1>
@@ -242,12 +288,24 @@
 		{/if}
 	{:else if paso === 'pago'}
 		<Pago {error} {ocupado} onpagar={pagar} onvolver={() => (paso = 'menu')} />
-	{:else if paso === 'tarjeta'}
+	{:else if paso === 'tarjeta' && tablet}
 		<div class="espera">
 			<Icono nombre="terminal" tam={48} />
 			<h1>Acerca o inserta tu tarjeta en la terminal</h1>
 			<p>Esperando el pago…</p>
 			<Boton variante="quieto" tamano="xl" onclick={cancelarCobro}>Cancelar cobro</Boton>
+		</div>
+	{:else if paso === 'tarjeta'}
+		<div class="espera">
+			<Icono nombre="tarjeta" tam={48} />
+			<h1>Procesando tu pago con Mercado Pago…</h1>
+			<p>No cierres esta pantalla.</p>
+		</div>
+	{:else if paso === 'error-pago'}
+		<div class="espera">
+			<Icono nombre="alerta" tam={48} />
+			<h1>{error}</h1>
+			<Boton tamano="xl" onclick={reposo}>Volver al menú</Boton>
 		</div>
 	{:else if pedido}
 		<Turno {pedido} clabe={data.clabe} alTerminar={reposo} />

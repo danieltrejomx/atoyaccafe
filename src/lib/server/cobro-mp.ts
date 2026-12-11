@@ -53,11 +53,13 @@ export interface PreferenciaMP {
 export async function crearPreferencia(
 	pedidoId: number,
 	items: { titulo: string; cantidad: number; precioUnit: number }[],
-	backUrl: string
+	backUrl: string,
+	retorno = '/pedir/gracias'
 ): Promise<PreferenciaMP> {
+	const volver = `${backUrl}${retorno}?pedido=${pedidoId}`;
 	if (simulado()) {
 		if (env.prod) throw new ErrorNegocio('MercadoPago no está configurado', 503);
-		return { initPoint: `${backUrl}/pedir/gracias?pedido=${pedidoId}&sim=1`, sandboxInitPoint: '', preferenceId: `sim-${pedidoId}` };
+		return { initPoint: `${volver}&sim=1`, sandboxInitPoint: '', preferenceId: `sim-${pedidoId}` };
 	}
 	const data = await mp('https://api.mercadopago.com/checkout/preferences', {
 		method: 'POST',
@@ -70,9 +72,9 @@ export async function crearPreferencia(
 			})),
 			external_reference: String(pedidoId),
 			back_urls: {
-				success: `${backUrl}/pedir/gracias?pedido=${pedidoId}`,
-				failure: `${backUrl}/pedir/gracias?pedido=${pedidoId}&error=1`,
-				pending: `${backUrl}/pedir/gracias?pedido=${pedidoId}&pendiente=1`
+				success: volver,
+				failure: `${volver}&error=1`,
+				pending: `${volver}&pendiente=1`
 			},
 			auto_return: 'approved',
 			notification_url: `${backUrl}/api/cobro/webhook`,
@@ -94,6 +96,16 @@ export async function consultarPago(paymentId: string) {
 		externalReference: String(data.external_reference ?? ''),
 		total: Number(data.transaction_amount ?? 0)
 	};
+}
+
+/** Estado de un pago Checkout Pro al volver del checkout. Sin credenciales (solo dev) se da por aprobado. */
+export async function estadoPagoOnline(pedidoId: number, paymentId: string | null) {
+	if (simulado() && !env.prod) return 'aprobado';
+	if (!paymentId) return 'rechazado';
+	const pago = await consultarPago(paymentId);
+	if (pago.externalReference !== String(pedidoId)) throw new ErrorNegocio('El pago no corresponde al pedido', 409);
+	if (pago.status === 'approved') return 'aprobado';
+	return pago.status === 'rejected' || pago.status === 'cancelled' ? 'rechazado' : 'pendiente';
 }
 
 // ── Terminal Point (cobro presencial) ──

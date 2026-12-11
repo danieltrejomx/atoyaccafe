@@ -5,7 +5,7 @@ import { cuerpo, ErrorNegocio, manejar } from '$lib/server/http';
 import { obtenerPedido } from '$lib/server/pedidos';
 import type { RequestHandler } from './$types';
 
-/** Público: el monto sale del pedido en la DB, nunca del cliente. */
+/** Terminal Point: tablet del kiosco y mesas (el celular usa Checkout Pro). El monto sale de la DB, nunca del cliente. */
 export const POST: RequestHandler = ({ request }) =>
 	manejar(async () => {
 		const { pedidoId } = cobroSchema.parse(await cuerpo(request));
