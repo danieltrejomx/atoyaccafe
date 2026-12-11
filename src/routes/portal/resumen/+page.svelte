@@ -415,8 +415,9 @@
 
 	.fila-total { border-top: 2px solid var(--c-bosque); background: var(--c-arena); }
 	.celda-hover { position: relative; cursor: pointer; }
-	.tt-celda { display: none; position: absolute; top: 100%; right: 0; background: var(--c-papel); border: 1.5px solid var(--c-linea-fuerte); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); box-shadow: var(--sh-3); z-index: 10; min-width: 200px; }
+	.tt-celda { display: none; position: absolute; top: 100%; right: 0; background: var(--c-papel); border: 1.5px solid var(--c-linea-fuerte); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); box-shadow: 0 4px 20px rgba(0,0,0,0.2); z-index: 100; min-width: 240px; max-height: 300px; overflow-y: auto; }
 	.celda-hover:hover .tt-celda { display: block; }
+	.tabla-scroll { overflow: visible; }
 	.tt-r { display: flex; justify-content: space-between; gap: var(--sp-3); padding: 3px 0; font-size: var(--fs-12); border-bottom: 1px solid var(--c-linea); white-space: nowrap; }
 	.tt-r:last-child { border-bottom: none; }
 	.tt-r strong { color: var(--c-cancelado); }
