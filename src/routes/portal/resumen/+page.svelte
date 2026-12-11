@@ -127,6 +127,31 @@
 		</div>
 	</div>
 
+	<!-- ── Balance dueños + negocio ───────────────────────────────────── -->
+	{@const admins = data.resumenCajaPersonas.filter(p => p.nombre === 'Aldo' || p.nombre === 'Oscar')}
+	{@const totalVentas = data.resumenCajaPersonas.reduce((s, p) => s + p.totalVentas, 0)}
+	{@const totalSalidas = data.resumenCajaPersonas.reduce((s, p) => s + p.totalSalidas, 0)}
+	{@const balanceNegocio = totalVentas - totalSalidas}
+	<div class="balance-cards">
+		{#each admins as a}
+			{@const balance = a.totalVentas - a.totalSalidas}
+			<div class="panel balance-card">
+				<p class="etiqueta">{a.nombre}</p>
+				<p class="balance-num" class:verde={balance >= 0} class:rojo={balance < 0}>
+					{balance >= 0 ? '+' : ''}{pesos(balance)}
+				</p>
+				<p class="balance-detalle">Ventas {pesos(a.totalVentas)} − Salidas {pesos(a.totalSalidas)}</p>
+			</div>
+		{/each}
+		<div class="panel balance-card balance-negocio">
+			<p class="etiqueta">Negocio</p>
+			<p class="balance-num" class:verde={balanceNegocio >= 0} class:rojo={balanceNegocio < 0}>
+				{balanceNegocio >= 0 ? '+' : ''}{pesos(balanceNegocio)}
+			</p>
+			<p class="balance-detalle">Ventas {pesos(totalVentas)} − Salidas {pesos(totalSalidas)}</p>
+		</div>
+	</div>
+
 	<!-- ── Caja por persona ───────────────────────────────────────────── -->
 	{#if data.resumenCajaPersonas.length > 0}
 		<div class="panel">
@@ -397,6 +422,13 @@
 	.azul { color: var(--c-nuevo); }
 	.rojo { color: var(--c-cancelado); }
 	.suave { color: var(--c-texto-suave); }
+	/* Balance dueños */
+	.balance-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--sp-3); margin-bottom: var(--sp-1); }
+	.balance-card { text-align: center; padding: var(--sp-4) !important; }
+	.balance-num { font: 700 var(--fs-32, 32px) var(--f-titulo); margin: var(--sp-1) 0; }
+	.balance-detalle { font-size: var(--fs-12); color: var(--c-texto-suave); margin: 0; }
+	.balance-negocio { border: 2px solid var(--c-bosque); }
+
 	/* Gráfica ventas por día */
 	.grafica-dias { display: flex; align-items: flex-end; gap: 4px; overflow-x: auto; padding-bottom: var(--sp-2); min-height: 220px; }
 	.gd-col { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 48px; flex: 1; }
