@@ -2,7 +2,8 @@
 	import { esBebida, type Producto } from '$lib/types';
 	import Icono from './Icono.svelte';
 
-	let { producto, onelegir }: { producto: Producto; onelegir: (p: Producto) => void } = $props();
+	/** tocarAgotado: el portal la usa para volver a habilitar un producto agotado. */
+	let { producto, onelegir, tocarAgotado = false }: { producto: Producto; onelegir: (p: Producto) => void; tocarAgotado?: boolean } = $props();
 	const bebida = $derived(esBebida(producto.categoria));
 
 	const PROMO_FOTOS: Record<string, [string, string]> = {
@@ -15,7 +16,7 @@
 	const promoFotos = $derived(PROMO_FOTOS[producto.nombre]);
 </script>
 
-<button class="tarjeta" aria-disabled={!producto.disponible} onclick={() => producto.disponible && onelegir(producto)}>
+<button class="tarjeta" aria-disabled={!producto.disponible && !tocarAgotado} onclick={() => (producto.disponible || tocarAgotado) && onelegir(producto)}>
 	{#if promoFotos}
 		<span class="foto-promo" class:agotado={!producto.disponible}>
 			<img src={promoFotos[0]} alt="" class="promo-img" />

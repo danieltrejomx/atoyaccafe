@@ -164,17 +164,7 @@
 
 </div>
 
-{#if agotados}
-	<div class="modal-fondo" role="presentation" onclick={(e) => e.target === e.currentTarget && (agotados = false)}>
-		<div class="modal" role="dialog" aria-modal="true" aria-label="Agotados">
-			<div class="fila" style="justify-content: space-between">
-				<h2>¿Qué se acabó hoy?</h2>
-				<button class="btn quieto chico" onclick={() => (agotados = false)} aria-label="Cerrar"><Icono nombre="x" /></button>
-			</div>
-			<PanelAgotados />
-		</div>
-	</div>
-{/if}
+{#if agotados}<PanelAgotados oncerrar={() => (agotados = false)} />{/if}
 
 {#if capturando}
 	<div class="modal-fondo" role="presentation" onclick={(e) => e.target === e.currentTarget && (capturando = false)}>
