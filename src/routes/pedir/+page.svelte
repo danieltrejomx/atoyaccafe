@@ -8,6 +8,7 @@
 	let carrito = $state<{ producto: Producto; opciones: Opcion[]; cantidad: number }[]>([]);
 	let nombre = $state('');
 	let telefono = $state('');
+	let notasEspeciales = $state('');
 	let paso = $state<'menu' | 'carrito' | 'pagando' | 'error'>('menu');
 	let error = $state('');
 	let ocupado = $state(false);
@@ -50,6 +51,7 @@
 					canal: 'online',
 					cliente: nombre.trim() || undefined,
 					telefono: telefono.trim().length === 10 ? telefono.trim() : undefined,
+					notas: notasEspeciales.trim() || undefined,
 					pagoMetodo: 'tarjeta',
 					items: carrito.map(l => ({
 						productoId: l.producto.id,
@@ -143,9 +145,11 @@
 			</ul>
 			<input class="input-nombre" bind:value={nombre} placeholder="Tu nombre" maxlength="60" />
 			<input class="input-nombre" bind:value={telefono} placeholder="WhatsApp (10 dígitos) para avisarte cuando esté listo" maxlength="10" inputmode="numeric" />
+			<textarea class="input-notas" bind:value={notasEspeciales} placeholder="Notas: sin cebolla, alérgico a..., sin aderezos, etc." maxlength="300" rows="2"></textarea>
 			<div class="aviso-recoge">
 				<strong>Recoge en ventanilla</strong>
 				<span>Tu pedido estará listo en 5-10 min. Te avisamos por WhatsApp cuando esté listo.</span>
+				<a class="link-mapa" href="https://www.google.com/maps/search/?api=1&query=Av.+Popocatépetl+289+Santa+Cruz+Atoyac+CDMX" target="_blank">Ver ubicación en Google Maps</a>
 			</div>
 			{#if error}<p class="error">{error}</p>{/if}
 			<button class="btn-pagar" disabled={ocupado} onclick={pagar}>
@@ -225,7 +229,9 @@
 
 	.aviso-recoge { background: #fff8e1; border: 1.5px solid #ffc107; border-radius: 10px; padding: 12px 16px; margin-bottom: 12px; font-size: 14px; text-align: center; }
 	.aviso-recoge strong { display: block; color: #e65100; font-size: 15px; margin-bottom: 4px; }
-	.aviso-recoge span { color: #666; }
+	.aviso-recoge span { color: #666; display: block; }
+	.link-mapa { display: inline-block; margin-top: 8px; color: #2e7d32; font-weight: 700; font-size: 13px; }
+	.input-notas { width: 100%; padding: 12px; border: 1.5px solid #d4c9b8; border-radius: 10px; font-size: 14px; margin-bottom: 12px; box-sizing: border-box; font-family: inherit; resize: vertical; }
 	.vacio { text-align: center; color: #999; padding: 40px 0; }
 	.error { color: #c62828; font-weight: 600; font-size: 14px; margin-bottom: 8px; }
 
