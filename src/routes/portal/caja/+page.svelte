@@ -29,7 +29,13 @@
 	let filtroUsuario = $state<string>('todos');
 	let filtroTipoMov = $state<string>('todos');
 
-	const personas = $derived([...new Set(movimientos.map(m => m.usuario).filter(Boolean))] as string[]);
+	let { data: pageData } = $props() as { data: { nombres: string[] } };
+	let nombresUsuarios = $state<string[]>(pageData?.nombres ?? []);
+	const personas = $derived(() => {
+		const deMov = movimientos.map(m => m.usuario).filter(Boolean) as string[];
+		const todos = [...new Set([...nombresUsuarios, ...deMov])];
+		return todos.sort();
+	});
 	const movsFiltrados = $derived(() => {
 		let res = filtroUsuario === 'todos' ? movimientos : movimientos.filter(m => m.usuario === filtroUsuario);
 		if (filtroTipoMov === 'efectivo') res = res.filter(m => m.tipo !== 'venta_tarjeta');
@@ -214,10 +220,10 @@
 	</div>
 
 	<!-- ── Pestañas por persona ── -->
-	{#if personas.length > 0}
+	{#if personas().length > 0}
 		<div class="tabs-persona">
 			<button class="tab-persona" class:tab-on={filtroUsuario === 'todos'} onclick={() => (filtroUsuario = 'todos')}>Todos</button>
-			{#each personas as p}
+			{#each personas() as p}
 				<button class="tab-persona" class:tab-on={filtroUsuario === p} onclick={() => (filtroUsuario = p)}>{p}</button>
 			{/each}
 		</div>
