@@ -32,14 +32,18 @@
 	import { page } from '$app/state';
 	let { data: pageData } = $props() as { data: { nombres: string[] } };
 	const esAdmin = $derived((page.data as any)?.usuario?.rol === 'admin');
+	const miNombre = $derived((page.data as any)?.usuario?.nombre as string);
 	let nombresUsuarios = $state<string[]>(pageData?.nombres ?? []);
 	const personas = $derived(() => {
+		if (!esAdmin) return []; // caja no ve pestañas de otros
 		const deMov = movimientos.map(m => m.usuario).filter(Boolean) as string[];
 		const todos = [...new Set([...nombresUsuarios, ...deMov])];
 		return todos.sort();
 	});
 	const movsFiltrados = $derived(() => {
-		let res = filtroUsuario === 'todos' ? movimientos : movimientos.filter(m => m.usuario === filtroUsuario);
+		// Caja solo ve sus propios movimientos
+		const filtro = esAdmin ? filtroUsuario : miNombre;
+		let res = filtro === 'todos' ? movimientos : movimientos.filter(m => m.usuario === filtro);
 		if (filtroTipoMov === 'efectivo') res = res.filter(m => m.tipo !== 'venta_tarjeta');
 		else if (filtroTipoMov === 'tarjeta') res = res.filter(m => m.tipo === 'venta_tarjeta');
 		return res;
@@ -62,9 +66,12 @@
 	/** Saldo en caja = solo efectivo físico desde el fondo inicial de esa persona. */
 	const esEfectivoCaja = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'ajuste' || t === 'ingreso';
 	// Saldo siempre se calcula sobre movimientos filtrados por usuario (sin filtro de tipo)
-	const movsPorUsuario = $derived(filtroUsuario === 'todos' ? movimientos : movimientos.filter(m => m.usuario === filtroUsuario));
+	const movsPorUsuario = $derived(() => {
+		const filtro = esAdmin ? filtroUsuario : miNombre;
+		return filtro === 'todos' ? movimientos : movimientos.filter(m => m.usuario === filtro);
+	});
 	const saldo = $derived.by(() => {
-		const src = movsPorUsuario;
+		const src = movsPorUsuario();
 		const fondoIdx = src.findIndex(m => m.tipo === 'fondo_inicial');
 		const hasta = fondoIdx >= 0 ? fondoIdx + 1 : src.length;
 		return src.slice(0, hasta).reduce((acc, m) => {
@@ -245,29 +252,36 @@
 		<!-- Izquierda: tarjetas resumen -->
 		<div class="col-resumen">
 			<div class="grid-tarjetas">
-				<div class="tarjeta">
-					<span class="etiqueta">Total ingresos</span>
-					<span class="valor verde">+{pesos(ventas)}</span>
-					<span class="detalle">{numEfectivo + numTarjeta} pedidos</span>
-					<div class="desglose-ingresos">
-						<span>Efectivo: {pesos(ventasEfectivo)}</span>
-						<span>Tarjeta: {pesos(ventasTarjeta)}</span>
-					</div>
-				</div>
-				<div class="tarjeta tarjeta-salidas">
-					<span class="etiqueta">Salidas</span>
-					<span class="valor rojo">-{pesos(salidas)}</span>
-					{#if detalleSalidas.length > 0}
-						<div class="tooltip-salidas">
-							{#each detalleSalidas as s}
-								<div class="ts-fila">
-									<span>{s.concepto}{s.usuario ? ` (${s.usuario})` : ''}</span>
-									<strong>-{pesos(s.monto)}</strong>
-								</div>
-							{/each}
+				{#if esAdmin}
+					<div class="tarjeta">
+						<span class="etiqueta">Total ingresos</span>
+						<span class="valor verde">+{pesos(ventas)}</span>
+						<span class="detalle">{numEfectivo + numTarjeta} pedidos</span>
+						<div class="desglose-ingresos">
+							<span>Efectivo: {pesos(ventasEfectivo)}</span>
+							<span>Tarjeta: {pesos(ventasTarjeta)}</span>
 						</div>
-					{/if}
-				</div>
+					</div>
+					<div class="tarjeta tarjeta-salidas">
+						<span class="etiqueta">Salidas</span>
+						<span class="valor rojo">-{pesos(salidas)}</span>
+						{#if detalleSalidas.length > 0}
+							<div class="tooltip-salidas">
+								{#each detalleSalidas as s}
+									<div class="ts-fila">
+										<span>{s.concepto}{s.usuario ? ` (${s.usuario})` : ''}</span>
+										<strong>-{pesos(s.monto)}</strong>
+									</div>
+								{/each}
+							</div>
+						{/if}
+					</div>
+				{:else}
+					<div class="tarjeta">
+						<span class="etiqueta">Pedidos</span>
+						<span class="valor">{numEfectivo + numTarjeta}</span>
+					</div>
+				{/if}
 			</div>
 
 			<!-- Saldo y propinas -->
