@@ -128,27 +128,25 @@
 	</div>
 
 	<!-- ── Balance dueños + negocio ───────────────────────────────────── -->
-	{@const admins = data.resumenCajaPersonas.filter(p => p.nombre === 'Aldo' || p.nombre === 'Oscar')}
-	{@const totalVentas = data.resumenCajaPersonas.reduce((s, p) => s + p.totalVentas, 0)}
-	{@const totalSalidas = data.resumenCajaPersonas.reduce((s, p) => s + p.totalSalidas, 0)}
-	{@const balanceNegocio = totalVentas - totalSalidas}
 	<div class="balance-cards">
-		{#each admins as a}
-			{@const balance = a.totalVentas - a.totalSalidas}
+		{#each data.resumenCajaPersonas.filter(p => p.nombre === 'Aldo' || p.nombre === 'Oscar') as a}
 			<div class="panel balance-card">
 				<p class="etiqueta">{a.nombre}</p>
-				<p class="balance-num" class:verde={balance >= 0} class:rojo={balance < 0}>
-					{balance >= 0 ? '+' : ''}{pesos(balance)}
+				<p class="balance-num" class:verde={a.totalVentas - a.totalSalidas >= 0} class:rojo={a.totalVentas - a.totalSalidas < 0}>
+					{a.totalVentas - a.totalSalidas >= 0 ? '+' : ''}{pesos(a.totalVentas - a.totalSalidas)}
 				</p>
 				<p class="balance-detalle">Ventas {pesos(a.totalVentas)} − Salidas {pesos(a.totalSalidas)}</p>
 			</div>
 		{/each}
 		<div class="panel balance-card balance-negocio">
 			<p class="etiqueta">Negocio</p>
-			<p class="balance-num" class:verde={balanceNegocio >= 0} class:rojo={balanceNegocio < 0}>
-				{balanceNegocio >= 0 ? '+' : ''}{pesos(balanceNegocio)}
+			<p class="balance-num"
+				class:verde={data.resumenCajaPersonas.reduce((s, p) => s + p.totalVentas, 0) - data.resumenCajaPersonas.reduce((s, p) => s + p.totalSalidas, 0) >= 0}
+				class:rojo={data.resumenCajaPersonas.reduce((s, p) => s + p.totalVentas, 0) - data.resumenCajaPersonas.reduce((s, p) => s + p.totalSalidas, 0) < 0}
+			>
+				{data.resumenCajaPersonas.reduce((s, p) => s + p.totalVentas, 0) - data.resumenCajaPersonas.reduce((s, p) => s + p.totalSalidas, 0) >= 0 ? '+' : ''}{pesos(data.resumenCajaPersonas.reduce((s, p) => s + p.totalVentas, 0) - data.resumenCajaPersonas.reduce((s, p) => s + p.totalSalidas, 0))}
 			</p>
-			<p class="balance-detalle">Ventas {pesos(totalVentas)} − Salidas {pesos(totalSalidas)}</p>
+			<p class="balance-detalle">Ventas {pesos(data.resumenCajaPersonas.reduce((s, p) => s + p.totalVentas, 0))} − Salidas {pesos(data.resumenCajaPersonas.reduce((s, p) => s + p.totalSalidas, 0))}</p>
 		</div>
 	</div>
 
