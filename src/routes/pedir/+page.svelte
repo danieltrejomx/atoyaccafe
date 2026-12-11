@@ -1,20 +1,13 @@
 <script lang="ts">
-	import { page } from '$app/state';
 	import { CATEGORIAS, type Producto, type Opcion } from '$lib/types';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	// Modo evento: sin pago, solo preorden
-	const evento = $derived(page.url.searchParams.get('evento'));
-	const esEvento = $derived(!!evento);
-
 	let categoria = $state<string>(CATEGORIAS[0]);
 	let carrito = $state<{ producto: Producto; opciones: Opcion[]; cantidad: number }[]>([]);
 	let nombre = $state('');
-	let notas = $state('');
-	let paso = $state<'menu' | 'carrito' | 'pagando' | 'listo' | 'error'>('menu');
-	let turnoConfirmado = $state(0);
+	let paso = $state<'menu' | 'carrito' | 'pagando' | 'error'>('menu');
 	let error = $state('');
 	let ocupado = $state(false);
 
@@ -41,38 +34,6 @@
 
 	function precioLinea(l: typeof carrito[0]) {
 		return (l.producto.precio + l.opciones.reduce((a, o) => a + o.precioExtra, 0)) * l.cantidad;
-	}
-
-	async function preordenar() {
-		if (!carrito.length || !nombre.trim()) return;
-		ocupado = true;
-		error = '';
-		try {
-			const res = await fetch('/api/pedidos', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					canal: 'online',
-					cliente: nombre.trim(),
-					pagoMetodo: 'efectivo',
-					notas: [`Evento: ${evento}`, notas.trim()].filter(Boolean).join(' · '),
-					items: carrito.map(l => ({
-						productoId: l.producto.id,
-						cantidad: l.cantidad,
-						opcionIds: l.opciones.map(o => o.id)
-					}))
-				})
-			});
-			if (!res.ok) { const d = await res.json(); throw new Error(d.error || 'Error al crear pedido'); }
-			const pedido = await res.json();
-			turnoConfirmado = pedido.turno;
-			carrito = [];
-			paso = 'listo';
-		} catch (e) {
-			error = (e as Error).message;
-		} finally {
-			ocupado = false;
-		}
 	}
 
 	async function pagar() {
@@ -132,21 +93,12 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
 </svelte:head>
 
-{#if !esEvento && cerrado}
+{#if cerrado}
 	<div class="cerrado">
 		<img src="/img/logo.svg" alt="Atoyac Café" />
 		<h1>¡Nos vemos pronto!</h1>
 		<p>Horario: <strong>7:30 am</strong> a <strong>7:30 pm</strong></p>
 		<p>Lunes a Sábado</p>
-	</div>
-{:else if paso === 'listo'}
-	<div class="cerrado">
-		<img src="/img/logo.svg" alt="Atoyac Café" />
-		<h1>¡Pedido registrado!</h1>
-		<p class="turno-grande">#{turnoConfirmado}</p>
-		<p>Tu preorden para <strong>{evento}</strong> fue registrada.</p>
-		<p>Te esperamos en Atoyac Café</p>
-		<button class="btn-pagar" onclick={() => { paso = 'menu'; nombre = ''; }}>Hacer otro pedido</button>
 	</div>
 {:else if paso === 'pagando'}
 	<div class="cerrado">
@@ -187,19 +139,11 @@
 					</li>
 				{/each}
 			</ul>
-			<input class="input-nombre" bind:value={nombre} placeholder={esEvento ? 'Tu nombre *' : 'Tu nombre (opcional)'} maxlength="60" />
-			<textarea class="input-notas" bind:value={notas} placeholder="Notas: sin cebolla, sin aderezo, alérgico a..." maxlength="300" rows="2"></textarea>
+			<input class="input-nombre" bind:value={nombre} placeholder="Tu nombre (opcional)" maxlength="60" />
 			{#if error}<p class="error">{error}</p>{/if}
-			{#if esEvento}
-				<button class="btn-pagar" disabled={ocupado || !nombre.trim()} onclick={preordenar}>
-					{ocupado ? 'Enviando...' : `Confirmar preorden`}
-				</button>
-				{#if !nombre.trim()}<p class="nota-nombre">Escribe tu nombre para continuar</p>{/if}
-			{:else}
-				<button class="btn-pagar" disabled={ocupado} onclick={pagar}>
-					{ocupado ? 'Procesando...' : `Pagar $${totalCarrito}`}
-				</button>
-			{/if}
+			<button class="btn-pagar" disabled={ocupado} onclick={pagar}>
+				{ocupado ? 'Procesando...' : `Pagar $${totalCarrito}`}
+			</button>
 		{/if}
 	</div>
 {:else}
@@ -212,10 +156,6 @@
 				</button>
 			{/if}
 		</header>
-		{#if esEvento}
-			<div class="evento-banner">Preorden para: <strong>{evento}</strong></div>
-		{/if}
-
 		<div class="categorias">
 			{#each CATEGORIAS as c}
 				<button class="cat" class:cat-on={categoria === c} onclick={() => (categoria = c)}>{c}</button>

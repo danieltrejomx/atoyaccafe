@@ -122,12 +122,16 @@
 	}
 
 	async function cerrarTurnoYSalir() {
-		const val = parseInt(cajaCierre);
-		if (isNaN(val) || val < 0) { errorTurno = 'Ingresa el monto de cierre.'; return; }
 		enviando = true;
 		errorTurno = '';
 		try {
-			await api.cerrarTurno(val);
+			// Registrar retiro de propinas antes de cerrar
+			if (resumenTurno && resumenTurno.propinasNetas > 0) {
+				const detalle = resumenTurno.propinasPorPersona.map(pp => `${pp.nombre}: ${pp.neto}`).join(', ');
+				await api.crearMovCaja({ tipo: 'retiro', monto: resumenTurno.propinasNetas, concepto: `Retiro propinas (${detalle})` });
+			}
+			const cajaCierre = resumenTurno ? resumenTurno.saldoCaja - (resumenTurno.propinasNetas ?? 0) : 0;
+			await api.cerrarTurno(Math.max(0, cajaCierre));
 		} catch (e) {
 			errorTurno = (e as Error).message;
 			enviando = false;
@@ -298,28 +302,23 @@
 					<!-- Efectivo en caja -->
 					<div class="rt-fila rt-saldo"><span>Efectivo en caja</span><strong>{pesos(resumenTurno.saldoCaja)}</strong></div>
 
-					<!-- Desglose del corte -->
-					<div class="rt-corte">
-						<h3>Corte de caja</h3>
-						<!-- Propinas -->
-						{#if resumenTurno.propinasPorPersona.length > 0}
+					<!-- Propinas a retirar -->
+					{#if resumenTurno.propinasPorPersona.length > 0}
+						<div class="rt-corte">
+							<h3>Retirar propinas</h3>
 							{#each resumenTurno.propinasPorPersona as pp}
 								<div class="rt-fila rt-corte-fila">
-									<span>Propina {pp.nombre}</span>
+									<span>{pp.nombre}</span>
 									<strong class="rt-propina-color">{pesos(pp.neto)}</strong>
 								</div>
 								<p class="suave" style="margin:0;font-size:10px;padding-left:8px">Bruto {pesos(pp.bruto)} − 2.5% terminal</p>
 							{/each}
-						{/if}
-						<div class="rt-fila rt-corte-fila rt-dueno">
-							<span>Entregar a dueño</span>
-							<strong>{pesos(resumenTurno.entregarDueno)}</strong>
+							<div class="rt-fila rt-corte-fila rt-queda">
+								<span>Queda en caja después de propinas</span>
+								<strong>{pesos(resumenTurno.saldoCaja - resumenTurno.propinasNetas)}</strong>
+							</div>
 						</div>
-						<div class="rt-fila rt-corte-fila rt-queda">
-							<span>Queda en caja para mañana</span>
-							<strong>{pesos(CAJA_BASE)}</strong>
-						</div>
-					</div>
+					{/if}
 
 					{#if resumenTurno.pedidos.length > 0}
 						<div class="rt-pedidos">
@@ -335,7 +334,7 @@
 			{/if}
 			{#if errorTurno}<p class="error">{errorTurno}</p>{/if}
 			<div class="turno-btns">
-				<button class="btn lg" onclick={() => { cajaCierre = String(CAJA_BASE); cerrarTurnoYSalir(); }} disabled={enviando}>{enviando ? 'Cerrando…' : 'Cerrar turno · dejar $400 en caja'}</button>
+				<button class="btn lg" onclick={cerrarTurnoYSalir} disabled={enviando}>{enviando ? 'Cerrando…' : `Cerrar turno${resumenTurno?.propinasNetas ? ` · retirar propinas $${resumenTurno.propinasNetas}` : ''}`}</button>
 				<button class="btn sec" onclick={() => (cerrando = false)}>Cancelar</button>
 			</div>
 		</div>
