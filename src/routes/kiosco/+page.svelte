@@ -79,7 +79,7 @@
 
 	let telefonoCliente = '';
 
-	async function pagar(metodo: PagoMetodo, cliente: string, paraLlevar: boolean, telefono: string, cupon?: string, propina?: number) {
+	async function pagar(metodo: PagoMetodo, cliente: string, paraLlevar: boolean, telefono: string, cupon?: string, propina?: number, notasExtra?: string) {
 		ocupado = true;
 		error = '';
 		telefonoCliente = telefono;
@@ -88,7 +88,7 @@
 				canal: 'kiosco',
 				cliente: cliente || undefined,
 				pagoMetodo: metodo,
-				notas: paraLlevar ? 'Para llevar' : 'Comer aquí',
+				notas: [paraLlevar ? 'Para llevar' : 'Comer aquí', notasExtra].filter(Boolean).join(' · '),
 				cupon: cupon || undefined,
 				propina: propina && propina > 0 ? propina : undefined,
 				items: carrito.items()

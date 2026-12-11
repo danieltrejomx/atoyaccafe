@@ -9,11 +9,12 @@
 		ocupado,
 		onpagar,
 		onvolver
-	}: { error: string; ocupado: boolean; onpagar: (m: PagoMetodo, cliente: string, paraLlevar: boolean, telefono: string, cupon?: string, propina?: number) => void; onvolver: () => void } = $props();
+	}: { error: string; ocupado: boolean; onpagar: (m: PagoMetodo, cliente: string, paraLlevar: boolean, telefono: string, cupon?: string, propina?: number, notas?: string) => void; onvolver: () => void } = $props();
 
 	let cliente = $state('');
 	let telefono = $state('');
 	let paraLlevar = $state(false);
+	let notasEspeciales = $state('');
 	let mostrarCupon = $state(false);
 	let cupon = $state('');
 	let validandoCupon = $state(false);
@@ -155,6 +156,12 @@
 				<input class="tel-input" bind:value={telefono} maxlength="10" autocomplete="off" placeholder="10 dígitos" inputmode="numeric" />
 			</label>
 
+			<!-- Notas especiales -->
+			<label class="notas-label">
+				<span>¿Algo especial? <small>(opcional)</small></span>
+				<textarea class="notas-input" bind:value={notasEspeciales} maxlength="300" rows="2" placeholder="Sin cebolla, alérgico a..., sin aderezos, etc."></textarea>
+			</label>
+
 			<!-- Pago -->
 			<h2>¿Cómo quieres pagar?</h2>
 			{#if error}<p class="error" role="alert"><Icono nombre="alerta" tam={20} /> {error}</p>{/if}
@@ -213,7 +220,7 @@
 							<button class="cupon-quitar" onclick={quitarCupon}>Quitar</button>
 						</div>
 						{#if cuponPorcentaje === 100}
-							<Boton tamano="lg" disabled={ocupado} onclick={() => onpagar('efectivo', cliente.trim(), paraLlevar, telefono.trim(), cupon.trim())}>Aplicar cupón dueño</Boton>
+							<Boton tamano="lg" disabled={ocupado} onclick={() => onpagar('efectivo', cliente.trim(), paraLlevar, telefono.trim(), cupon.trim(), 0, notasEspeciales.trim() || undefined)}>Aplicar cupón dueño</Boton>
 						{/if}
 					{:else}
 						<label>
@@ -246,7 +253,7 @@
 
 	<!-- Botón fijo abajo -->
 	{#if metodoSeleccionado}
-		<button class="pagar-ahora" disabled={ocupado} onclick={() => onpagar(metodoSeleccionado!, cliente.trim(), paraLlevar, telefono.trim(), cuponEstado === 'valido' ? cupon.trim() : undefined, metodoSeleccionado === 'tarjeta' ? propinaCalculada : 0)}>
+		<button class="pagar-ahora" disabled={ocupado} onclick={() => onpagar(metodoSeleccionado!, cliente.trim(), paraLlevar, telefono.trim(), cuponEstado === 'valido' ? cupon.trim() : undefined, metodoSeleccionado === 'tarjeta' ? propinaCalculada : 0, notasEspeciales.trim() || undefined)}>
 			<Icono nombre="carrito" tam={28} />
 			Comprar · ${metodoSeleccionado === 'tarjeta' ? totalConPropina : totalConDescuento}
 		</button>
@@ -409,6 +416,12 @@
 	.propina-resumen { margin: 0; font-size: var(--fs-14); color: var(--c-texto-suave); font-variant-numeric: tabular-nums; text-align: center; }
 	.propina-resumen strong { color: var(--c-bosque); }
 
+	/* Notas especiales */
+	.notas-label { display: grid; gap: var(--sp-1); font: 600 var(--fs-14) var(--f-titulo); width: 100%; max-width: 400px; text-align: center; }
+	.notas-label small { font-weight: 400; color: var(--c-texto-suave); }
+	.notas-input { font-size: var(--fs-16) !important; border: 1.5px solid var(--c-linea-fuerte); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); font-family: var(--f-texto); background: var(--c-blanco); resize: vertical; }
+	.notas-input::placeholder { color: var(--c-texto-suave); font-size: var(--fs-14); }
+	.notas-input:focus-visible { outline: none; box-shadow: var(--foco); }
 	/* Código de descuento */
 	.link-cupon { border: 0; background: none; color: var(--c-texto-suave); font: 400 var(--fs-14) var(--f-texto); text-decoration: underline; cursor: pointer; }
 	.cupon-zona { display: flex; flex-direction: column; gap: var(--sp-2); width: 100%; max-width: 400px; }
