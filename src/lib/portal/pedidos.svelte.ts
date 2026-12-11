@@ -10,8 +10,8 @@ export function pedidosVivos(alNuevo?: (p: Pedido) => void) {
 	let ahora = $state(Date.now());
 	let primera = true;
 
-	/** No mostrar pedidos de kiosco/mesa/online que aún no están pagados (esperando terminal o MP). */
-	const visible = (p: Pedido) => !((p.canal === 'kiosco' || p.canal === 'mesa' || p.canal === 'online') && p.pagoEstado === 'pendiente');
+	/** No mostrar pedidos de kiosco/mesa que aún no están pagados (esperando terminal). Online sí se muestra porque el cliente ya pasó por MP. */
+	const visible = (p: Pedido) => !((p.canal === 'kiosco' || p.canal === 'mesa') && p.pagoEstado === 'pendiente');
 	const poner = (p: Pedido) => (lista = [p, ...lista.filter((x) => x.id !== p.id)].filter(visible));
 	const recargar = () =>
 		api.pedidos().then((r) => ((lista = r.filter(visible)), (primera = false)), (e) => (error = e.message));
