@@ -100,8 +100,6 @@
 	});
 
 	const comisionTerminal = 0.025;
-	const propinasFiltradas = $derived(pedidosFiltrados().reduce((s, p) => s + (p.propina ?? 0), 0));
-	const propinaNeta = $derived(Math.round(propinasFiltradas * (1 - comisionTerminal)));
 
 	// Mapear pedidoId → nombre del cajero usando movimientos
 	const cajeroMap = $derived(() => {
@@ -118,6 +116,8 @@
 		if (filtroUsuario === 'todos') return pagados;
 		return pagados.filter(p => cajeroMap().get(p.id) === filtroUsuario);
 	});
+	const propinasFiltradas = $derived(pedidosFiltrados().reduce((s, p) => s + (p.propina ?? 0), 0));
+	const propinaNeta = $derived(Math.round(propinasFiltradas * (1 - comisionTerminal)));
 
 	// Propinas desglosadas por persona
 	const propinasPorPersona = $derived(() => {

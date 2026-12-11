@@ -22,10 +22,10 @@ afterAll(() => cerrarDb());
 describe('turno diario', () => {
 	it('asigna turnos consecutivos y se reinicia al día siguiente', () => {
 		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-05T15:00:00Z') });
-		const t = [1, 2, 3].map(() => crearPedido({ canal: 'caja', items: [{ productoId: f.jugo.id, cantidad: 1, opcionIds: [] }] }).pedido.turno);
+		const t = [1, 2, 3].map(() => crearPedido({ canal: 'interno', items: [{ productoId: f.jugo.id, cantidad: 1, opcionIds: [] }] }).pedido.turno);
 		expect(t).toEqual([1, 2, 3]);
 		vi.setSystemTime(new Date('2026-12-06T15:00:00Z'));
-		const manana = crearPedido({ canal: 'caja', items: [{ productoId: f.jugo.id, cantidad: 1, opcionIds: [] }] }).pedido;
+		const manana = crearPedido({ canal: 'interno', items: [{ productoId: f.jugo.id, cantidad: 1, opcionIds: [] }] }).pedido;
 		expect(manana.turno).toBe(1);
 		expect(manana.fecha).toBe('2026-12-06');
 	});

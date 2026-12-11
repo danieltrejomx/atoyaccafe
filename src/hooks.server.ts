@@ -12,6 +12,6 @@ export const init: ServerInit = () => {
 };
 
 export const handle: Handle = async ({ event, resolve }) => {
-	event.locals.usuario = leerToken(event.cookies.get(COOKIE)) ?? undefined;
+	event.locals.usuario = leerToken(event.cookies.get(COOKIE));
 	return proteger(event) ?? resolve(event);
 };

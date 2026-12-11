@@ -10,10 +10,19 @@ export const NAV: { href: string; texto: string; roles: Rol[] }[] = [
 	{ href: '/portal/resumen', texto: 'Resumen', roles: ['admin'] }
 ];
 
+/** Páginas que no salen en el menú pero siguen existiendo. */
+const OCULTAS: { href: string; roles: Rol[] }[] = [
+	{ href: '/portal/recetas', roles: ['admin', 'caja', 'cocina'] },
+	{ href: '/portal/insumos', roles: ['admin', 'caja', 'cocina'] },
+	{ href: '/portal/whatsapp', roles: ['admin'] },
+	{ href: '/portal/login', roles: ['admin', 'caja', 'cocina'] }
+];
+
+/** Cerrado por defecto: una ruta del portal que no esté declarada es solo de admin. */
 export const permitido = (rol: Rol, ruta: string) => {
 	const r = ruta.replace(/\/$/, '');
-	const item = NAV.find((n) => n.href === r || (n.href !== '/portal' && r.startsWith(n.href + '/')));
-	return !item || item.roles.includes(rol);
+	const item = [...NAV, ...OCULTAS].find((n) => n.href === r || (n.href !== '/portal' && r.startsWith(n.href + '/')));
+	return item ? item.roles.includes(rol) : rol === 'admin';
 };
 
 export const ETIQUETA_CANAL: Record<Canal, string> = {

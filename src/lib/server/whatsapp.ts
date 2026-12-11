@@ -202,7 +202,7 @@ async function enviarDocWA(jid: string, file: Buffer, filename: string, caption:
 		form.append('jid', jid);
 		form.append('kind', 'document');
 		form.append('caption', caption);
-		form.append('file', new Blob([file], { type: 'application/pdf' }), filename);
+		form.append('file', new Blob([new Uint8Array(file)], { type: 'application/pdf' }), filename);
 
 		const r = await fetch(`${env.waMultiUrl}/api/accounts/${env.waMultiAccount}/send-media`, {
 			method: 'POST',

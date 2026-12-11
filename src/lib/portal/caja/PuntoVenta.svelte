@@ -88,7 +88,7 @@
 			const p =
 				creado ??
 				(await api.crearPedido({
-					canal: 'caja',
+					canal: 'interno',
 					pagoMetodo: pago,
 					cliente: cliente.trim() || undefined,
 					items: lineas.map((l) => ({ productoId: l.producto.id, cantidad: l.cantidad, opcionIds: l.opciones.map((o) => o.id) }))

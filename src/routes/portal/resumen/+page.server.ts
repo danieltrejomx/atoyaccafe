@@ -341,7 +341,7 @@ export const load: PageServerLoad = ({ url }) => {
 	const cajaPersonas = new Map<string, { ventasEfectivo: number; ventasTarjeta: number; retiros: number; gastos: number; gastosMP: number; propinas: number; detalleRetiros: DetalleMov[]; detalleGastos: DetalleMov[]; detallePropinas: DetalleMov[] }>();
 	for (const m of movsCajaRango) {
 		const nombre = m.usuario || 'Sin asignar';
-		const p = cajaPersonas.get(nombre) ?? { ventasEfectivo: 0, ventasTarjeta: 0, retiros: 0, gastos: 0, propinas: 0, detalleRetiros: [], detalleGastos: [], detallePropinas: [] };
+		const p = cajaPersonas.get(nombre) ?? { ventasEfectivo: 0, ventasTarjeta: 0, retiros: 0, gastos: 0, gastosMP: 0, propinas: 0, detalleRetiros: [] as DetalleMov[], detalleGastos: [] as DetalleMov[], detallePropinas: [] as DetalleMov[] };
 		if (m.tipo === 'venta_efectivo') p.ventasEfectivo += m.monto;
 		else if (m.tipo === 'venta_tarjeta') p.ventasTarjeta += m.monto;
 		else if (m.tipo === 'retiro') {

@@ -22,7 +22,7 @@
 </script>
 
 <script lang="ts">
-	let { nombre, tam = 24, etiqueta }: { nombre: NombreIcono; tam?: 20 | 24 | 32 | 48; etiqueta?: string } = $props();
+	let { nombre, tam = 24, etiqueta }: { nombre: NombreIcono; tam?: number; etiqueta?: string } = $props();
 </script>
 
 <svg

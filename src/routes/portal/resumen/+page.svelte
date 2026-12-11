@@ -11,7 +11,7 @@
 	let fechaFin = $state(data.fechaFin);
 
 	function aplicarFiltro() {
-		const params = new URLSearchParams(page.url.searchParams);
+		const params = new URLSearchParams(page.url.search);
 		params.set('desde', fechaInicio);
 		params.set('hasta', fechaFin);
 		goto(`?${params}`, { invalidateAll: true });

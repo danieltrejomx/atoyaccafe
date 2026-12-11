@@ -20,6 +20,8 @@ export function verificarPin(pin: string, guardado: string): boolean {
 	const [sal, hash] = guardado.split(':');
 	if (!sal || !hash) return false;
 	const esperado = Buffer.from(hash, 'hex');
+	// Sin esto un hash no hexadecimal (p. ej. "empleado:nologin") da longitud 0 y cualquier PIN coincide.
+	if (esperado.length !== 32) return false;
 	return timingSafeEqual(scryptSync(pin, Buffer.from(sal, 'hex'), esperado.length), esperado);
 }
 

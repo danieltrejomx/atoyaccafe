@@ -17,6 +17,11 @@ describe('PIN', () => {
 		expect(verificarPin('4321', a)).toBe(false);
 	});
 
+	it('un hash con formato inválido nunca verifica', () => {
+		expect(verificarPin('2222', 'empleado:nologin_claudia')).toBe(false);
+		expect(verificarPin('2222', 'abc')).toBe(false);
+	});
+
 	it('login correcto devuelve el rol; PIN malo devuelve null', () => {
 		expect(login('2222', 'a')?.rol).toBe('caja');
 		expect(login('9999', 'b')).toBeNull();
