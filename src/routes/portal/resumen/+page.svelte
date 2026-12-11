@@ -127,26 +127,21 @@
 		</div>
 	</div>
 
-	<!-- ── Balance dueños + negocio ───────────────────────────────────── -->
+	<!-- ── El café les debe ────────────────────────────────────────────── -->
 	<div class="balance-cards">
 		{#each data.resumenCajaPersonas.filter(p => p.nombre === 'Aldo' || p.nombre === 'Oscar') as a}
 			<div class="panel balance-card">
-				<p class="etiqueta">{a.nombre}</p>
-				<p class="balance-num" class:verde={a.totalVentas - a.totalSalidas >= 0} class:rojo={a.totalVentas - a.totalSalidas < 0}>
-					{a.totalVentas - a.totalSalidas >= 0 ? '+' : ''}{pesos(a.totalVentas - a.totalSalidas)}
+				<p class="etiqueta">El café le debe a {a.nombre}</p>
+				<p class="balance-num rojo">
+					{pesos(Math.max(0, a.totalSalidas - a.totalVentas))}
 				</p>
-				<p class="balance-detalle">Ventas {pesos(a.totalVentas)} − Salidas {pesos(a.totalSalidas)}</p>
+				<p class="balance-detalle">Invirtió: {pesos(a.retiros + a.gastos)} · Recuperó: {pesos(a.totalVentas)}</p>
 			</div>
 		{/each}
-		<div class="panel balance-card balance-negocio">
-			<p class="etiqueta">Negocio</p>
-			<p class="balance-num"
-				class:verde={data.resumenCajaPersonas.reduce((s, p) => s + p.totalVentas, 0) - data.resumenCajaPersonas.reduce((s, p) => s + p.totalSalidas, 0) >= 0}
-				class:rojo={data.resumenCajaPersonas.reduce((s, p) => s + p.totalVentas, 0) - data.resumenCajaPersonas.reduce((s, p) => s + p.totalSalidas, 0) < 0}
-			>
-				{data.resumenCajaPersonas.reduce((s, p) => s + p.totalVentas, 0) - data.resumenCajaPersonas.reduce((s, p) => s + p.totalSalidas, 0) >= 0 ? '+' : ''}{pesos(data.resumenCajaPersonas.reduce((s, p) => s + p.totalVentas, 0) - data.resumenCajaPersonas.reduce((s, p) => s + p.totalSalidas, 0))}
-			</p>
-			<p class="balance-detalle">Ventas {pesos(data.resumenCajaPersonas.reduce((s, p) => s + p.totalVentas, 0))} − Salidas {pesos(data.resumenCajaPersonas.reduce((s, p) => s + p.totalSalidas, 0))}</p>
+		<div class="panel balance-card balance-mp">
+			<p class="etiqueta">Fondo en MercadoPago</p>
+			<p class="balance-num azul">{pesos(data.fondoMP)}</p>
+			<p class="balance-detalle">Ventas con tarjeta acumuladas (sin tocar)</p>
 		</div>
 	</div>
 
@@ -425,7 +420,8 @@
 	.balance-card { text-align: center; padding: var(--sp-4) !important; }
 	.balance-num { font: 700 var(--fs-32, 32px) var(--f-titulo); margin: var(--sp-1) 0; }
 	.balance-detalle { font-size: var(--fs-12); color: var(--c-texto-suave); margin: 0; }
-	.balance-negocio { border: 2px solid var(--c-bosque); }
+	.balance-mp { border: 2px solid var(--c-nuevo, #42a5f5); }
+	.azul { color: var(--c-nuevo, #42a5f5); }
 
 	/* Gráfica ventas por día */
 	.grafica-dias { display: flex; align-items: flex-end; gap: 4px; overflow-x: auto; padding-bottom: var(--sp-2); min-height: 220px; }

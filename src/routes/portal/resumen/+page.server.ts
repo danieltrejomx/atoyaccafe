@@ -379,6 +379,7 @@ export const load: PageServerLoad = ({ url }) => {
 		desempenoEmpleados,
 		horasPico,
 		horasEmpleados,
-		resumenCajaPersonas
+		resumenCajaPersonas,
+		fondoMP: resumenCajaPersonas.reduce((s, p) => s + p.ventasTarjeta, 0)
 	};
 };
