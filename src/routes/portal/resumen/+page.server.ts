@@ -358,6 +358,11 @@ export const load: PageServerLoad = ({ url }) => {
 		}
 		cajaPersonas.set(nombre, p);
 	}
+	// Asegurar que todos los usuarios aparezcan aunque no tengan movimientos
+	const vacio = { ventasEfectivo: 0, ventasTarjeta: 0, retiros: 0, gastos: 0, propinas: 0, detalleRetiros: [] as DetalleMov[], detalleGastos: [] as DetalleMov[], detallePropinas: [] as DetalleMov[] };
+	for (const u of todosUsuarios) {
+		if (!cajaPersonas.has(u.nombre)) cajaPersonas.set(u.nombre, { ...vacio });
+	}
 	const resumenCajaPersonas = [...cajaPersonas.entries()].map(([nombre, d]) => ({
 		nombre,
 		...d,
