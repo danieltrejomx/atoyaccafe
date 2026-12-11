@@ -27,6 +27,9 @@
 		goto(`?desde=${fechaInicio}&hasta=${fechaFin}`, { invalidateAll: true });
 	}
 
+	// ── Gráfica ventas por día ───────────────────────────────────────────
+	const maxVentaDia = $derived(Math.max(1, ...data.resumenVentas.map((r) => r.totalVentas)));
+
 	// ── Horas pico: calcular barra máxima ───────────────────────────────
 	const maxHora = $derived(Math.max(1, ...data.horasPico.map((h) => h.numPedidos)));
 
@@ -171,10 +174,34 @@
 		</div>
 	{/if}
 
-	<!-- ── Desglose por día ────────────────────────────────────────────── -->
+	<!-- ── Gráfica ventas por día ─────────────────────────────────────── -->
+	{#if data.resumenVentas.length > 1}
+		<div class="panel">
+			<p class="etiqueta" style="margin-bottom: var(--sp-4)">Ventas por día</p>
+			<div class="grafica-dias" role="img" aria-label="Ventas por día">
+				{#each data.resumenVentas as r}
+					<div class="gd-col" title="{formatearFecha(r.fecha)}: {pesos(r.totalVentas)} ({r.numPedidos} pedidos)">
+						<span class="gd-monto">{pesos(r.totalVentas)}</span>
+						<div class="gd-barra-wrap">
+							<div class="gd-barra gd-efectivo" style="height: {Math.max(2, Math.round((r.efectivo / maxVentaDia) * 160))}px" title="Efectivo: {pesos(r.efectivo)}"></div>
+							<div class="gd-barra gd-tarjeta" style="height: {Math.max(0, Math.round((r.tarjeta / maxVentaDia) * 160))}px" title="Tarjeta: {pesos(r.tarjeta)}"></div>
+						</div>
+						<span class="gd-fecha">{formatearFecha(r.fecha)}</span>
+						<span class="gd-pedidos">{r.numPedidos}p</span>
+					</div>
+				{/each}
+			</div>
+			<div class="gd-leyenda">
+				<span class="gd-ley-item"><span class="gd-dot gd-dot-ef"></span> Efectivo</span>
+				<span class="gd-ley-item"><span class="gd-dot gd-dot-tj"></span> Tarjeta</span>
+			</div>
+		</div>
+	{/if}
+
+	<!-- ── Desglose por día (tabla) ───────────────────────────────────── -->
 	{#if data.resumenVentas.length > 0}
 		<div class="panel">
-			<p class="etiqueta" style="margin-bottom: var(--sp-3)">Ventas por día</p>
+			<p class="etiqueta" style="margin-bottom: var(--sp-3)">Detalle por día</p>
 			<div class="tabla-scroll">
 				<table>
 					<thead>
@@ -370,6 +397,22 @@
 	.azul { color: var(--c-nuevo); }
 	.rojo { color: var(--c-cancelado); }
 	.suave { color: var(--c-texto-suave); }
+	/* Gráfica ventas por día */
+	.grafica-dias { display: flex; align-items: flex-end; gap: 4px; overflow-x: auto; padding-bottom: var(--sp-2); min-height: 220px; }
+	.gd-col { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 48px; flex: 1; }
+	.gd-monto { font: 700 var(--fs-12) var(--f-titulo); color: var(--c-bosque); white-space: nowrap; }
+	.gd-barra-wrap { display: flex; flex-direction: column-reverse; align-items: center; width: 32px; }
+	.gd-barra { width: 100%; border-radius: 4px 4px 0 0; transition: height 0.3s ease; }
+	.gd-efectivo { background: var(--c-listo); }
+	.gd-tarjeta { background: var(--c-nuevo, #42a5f5); border-radius: 4px 4px 0 0; }
+	.gd-fecha { font: 600 var(--fs-12) var(--f-titulo); color: var(--c-texto-suave); }
+	.gd-pedidos { font-size: 10px; color: var(--c-hoja); }
+	.gd-leyenda { display: flex; gap: var(--sp-4); justify-content: center; margin-top: var(--sp-2); font-size: var(--fs-12); color: var(--c-texto-suave); }
+	.gd-ley-item { display: flex; align-items: center; gap: 4px; }
+	.gd-dot { width: 10px; height: 10px; border-radius: 2px; }
+	.gd-dot-ef { background: var(--c-listo); }
+	.gd-dot-tj { background: var(--c-nuevo, #42a5f5); }
+
 	.fila-total { border-top: 2px solid var(--c-bosque); background: var(--c-arena); }
 	.celda-hover { position: relative; cursor: pointer; }
 	.tt-celda { display: none; position: absolute; top: 100%; right: 0; background: var(--c-papel); border: 1.5px solid var(--c-linea-fuerte); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); box-shadow: var(--sh-3); z-index: 10; min-width: 200px; }
