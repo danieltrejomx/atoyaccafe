@@ -77,7 +77,7 @@
 <div class="pagina">
 	<div class="cabecera">
 		<h1>Horario Semanal de Cafetería</h1>
-		<p class="subtitulo">8:00 AM – 7:00 PM</p>
+		<p class="subtitulo">8:00 AM – 8:00 PM</p>
 	</div>
 
 	<div class="controles">

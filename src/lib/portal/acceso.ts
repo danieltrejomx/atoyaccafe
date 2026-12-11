@@ -24,7 +24,7 @@ export const TABS: Canal[] = ['interno', 'kiosco'];
 /** Todos los canales, para captura manual en caja */
 export const CANALES_CAPTURA: Canal[] = ['interno', 'kiosco', 'didi', 'rappi', 'uber'];
 export const NOMBRE_CANAL: Record<Canal, string> = {
-	didi: 'DiDi', rappi: 'Rappi', uber: 'Uber Eats', interno: 'Mostrador', kiosco: 'Kiosco', mesa: 'Mesa'
+	didi: 'DiDi', rappi: 'Rappi', uber: 'Uber Eats', interno: 'Mostrador', kiosco: 'Kiosco', mesa: 'Mesa', online: 'Online'
 };
 export const SIGUIENTE: Partial<Record<string, { estado: 'preparando' | 'listo' | 'entregado'; texto: string }>> = {
 	preparando: { estado: 'listo', texto: 'Marcar listo' },

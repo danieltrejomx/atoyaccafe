@@ -54,8 +54,10 @@
 	const esEntrada = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'venta_tarjeta' || t === 'ajuste' || t === 'ingreso';
 	/** Saldo en caja = solo efectivo físico desde el fondo inicial de esa persona. */
 	const esEfectivoCaja = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'ajuste' || t === 'ingreso';
+	// Saldo siempre se calcula sobre movimientos filtrados por usuario (sin filtro de tipo)
+	const movsPorUsuario = $derived(filtroUsuario === 'todos' ? movimientos : movimientos.filter(m => m.usuario === filtroUsuario));
 	const saldo = $derived.by(() => {
-		const src = movsFiltrados();
+		const src = movsPorUsuario;
 		const fondoIdx = src.findIndex(m => m.tipo === 'fondo_inicial');
 		const hasta = fondoIdx >= 0 ? fondoIdx + 1 : src.length;
 		return src.slice(0, hasta).reduce((acc, m) => {

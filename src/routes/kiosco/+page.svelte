@@ -41,7 +41,7 @@
 	function verificarHorario() {
 		const ahora = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Mexico_City' }));
 		const mins = ahora.getHours() * 60 + ahora.getMinutes();
-		fueraDeHorario = mins < 450 || mins >= 1170; // 7:30=450min, 19:30=1170min
+		fueraDeHorario = false; // TODO: restaurar → mins < 450 || mins >= 1170
 	}
 	const stream = crearStream({ 'pedido.creado': () => invalidateAll(), 'pedido.actualizado': () => invalidateAll() }, { alAbrir: () => invalidateAll() });
 

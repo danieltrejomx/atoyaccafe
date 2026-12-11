@@ -83,7 +83,7 @@
 	function fueraDeHorario() {
 		const ahora = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Mexico_City' }));
 		const mins = ahora.getHours() * 60 + ahora.getMinutes();
-		return mins < 450 || mins >= 1170;
+		return false; // TODO: restaurar → mins < 450 || mins >= 1170
 	}
 	let cerrado = $state(fueraDeHorario());
 </script>
@@ -216,10 +216,6 @@
 	.btn-pagar:disabled { opacity: 0.5; }
 	.btn-pagar:active { filter: brightness(0.9); }
 
-	.input-notas { width: 100%; padding: 12px; border: 1.5px solid #d4c9b8; border-radius: 10px; font-size: 14px; margin-bottom: 12px; box-sizing: border-box; font-family: inherit; resize: vertical; }
-	.nota-nombre { font-size: 13px; color: #999; text-align: center; margin: 4px 0 0; }
-	.evento-banner { background: #e8f5e9; color: #2e7d32; padding: 10px 16px; border-radius: 10px; font-size: 15px; margin-bottom: 12px; text-align: center; }
-	.turno-grande { font: 700 56px system-ui; color: #2e7d32; margin: 0; }
 	.vacio { text-align: center; color: #999; padding: 40px 0; }
 	.error { color: #c62828; font-weight: 600; font-size: 14px; margin-bottom: 8px; }
 
