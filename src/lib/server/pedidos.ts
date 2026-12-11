@@ -139,7 +139,7 @@ export function crearPedido(input: CrearPedidoInput): { pedido: Pedido; creado: 
 
 			const fecha = fechaNegocio();
 			const turno = siguienteTurno(tx, fecha);
-			const externoPagado = (input.canal !== 'kiosco' && input.canal !== 'mesa') || cuponValido;
+			const externoPagado = (input.canal !== 'kiosco' && input.canal !== 'mesa' && input.canal !== 'online') || cuponValido;
 			const totalFinal = cuponValido ? 0 : total - descuento;
 			const notasExtra = cuponValido
 				? `Cupón dueño: ${input.cupon}`
