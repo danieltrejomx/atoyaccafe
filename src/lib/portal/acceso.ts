@@ -44,5 +44,8 @@ export const pesos = (n: number) => `$${n.toLocaleString('es-MX')}`;
 /** Minutos transcurridos y tono: ámbar a los 8 min, rojo a los 12. */
 export function tiempo(creadoEn: number, ahora: number) {
 	const min = Math.max(0, Math.floor((ahora - creadoEn) / 60000));
-	return { min, texto: min < 1 ? 'hace menos de 1 min' : `hace ${min} min`, tono: min >= 12 ? 'rojo' : min >= 8 ? 'ambar' : '' };
+	const horas = Math.floor(min / 60);
+	const resto = min % 60;
+	const texto = min < 1 ? 'hace menos de 1 min' : horas > 0 ? `hace ${horas}h ${resto > 0 ? `${resto} min` : ''}` : `hace ${min} min`;
+	return { min, texto, tono: min >= 12 ? 'rojo' : min >= 8 ? 'ambar' : '' };
 }
