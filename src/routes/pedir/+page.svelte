@@ -7,6 +7,7 @@
 	let categoria = $state<string>(CATEGORIAS[0]);
 	let carrito = $state<{ producto: Producto; opciones: Opcion[]; cantidad: number }[]>([]);
 	let nombre = $state('');
+	let telefono = $state('');
 	let paso = $state<'menu' | 'carrito' | 'pagando' | 'error'>('menu');
 	let error = $state('');
 	let ocupado = $state(false);
@@ -48,6 +49,7 @@
 				body: JSON.stringify({
 					canal: 'online',
 					cliente: nombre.trim() || undefined,
+					telefono: telefono.trim().length === 10 ? telefono.trim() : undefined,
 					pagoMetodo: 'tarjeta',
 					items: carrito.map(l => ({
 						productoId: l.producto.id,
@@ -139,7 +141,12 @@
 					</li>
 				{/each}
 			</ul>
-			<input class="input-nombre" bind:value={nombre} placeholder="Tu nombre (opcional)" maxlength="60" />
+			<input class="input-nombre" bind:value={nombre} placeholder="Tu nombre" maxlength="60" />
+			<input class="input-nombre" bind:value={telefono} placeholder="WhatsApp (10 dígitos) para avisarte cuando esté listo" maxlength="10" inputmode="numeric" />
+			<div class="aviso-recoge">
+				<strong>Recoge en ventanilla</strong>
+				<span>Tu pedido estará listo en 5-10 min. Te avisamos por WhatsApp cuando esté listo.</span>
+			</div>
 			{#if error}<p class="error">{error}</p>{/if}
 			<button class="btn-pagar" disabled={ocupado} onclick={pagar}>
 				{ocupado ? 'Procesando...' : `Pagar $${totalCarrito}`}
@@ -216,6 +223,9 @@
 	.btn-pagar:disabled { opacity: 0.5; }
 	.btn-pagar:active { filter: brightness(0.9); }
 
+	.aviso-recoge { background: #fff8e1; border: 1.5px solid #ffc107; border-radius: 10px; padding: 12px 16px; margin-bottom: 12px; font-size: 14px; text-align: center; }
+	.aviso-recoge strong { display: block; color: #e65100; font-size: 15px; margin-bottom: 4px; }
+	.aviso-recoge span { color: #666; }
 	.vacio { text-align: center; color: #999; padding: 40px 0; }
 	.error { color: #c62828; font-weight: 600; font-size: 14px; margin-bottom: 8px; }
 

@@ -20,9 +20,12 @@
 		<p class="pedido-num">Pedido #{pedidoId}</p>
 	{:else}
 		<h1>¡Pago exitoso!</h1>
-		<p>Tu pedido está en preparación. Te llamaremos cuando esté listo.</p>
-		<p class="pedido-num">Pedido #{pedidoId}</p>
-		<p class="gracias-msg">Gracias por tu compra</p>
+		<p class="pedido-num">#{pedidoId}</p>
+		<div class="aviso-recoge">
+			<strong>Recoge en ventanilla</strong>
+			<span>Tu pedido estará listo en 5-10 minutos. Si dejaste tu WhatsApp te avisaremos cuando esté listo.</span>
+		</div>
+		<p class="gracias-msg">¡Gracias por tu compra!</p>
 	{/if}
 </div>
 
@@ -34,5 +37,8 @@
 	.gracias p { margin: 0; font-size: 18px; color: #666; }
 	.pedido-num { font: 700 32px system-ui; color: #2e7d32; }
 	.gracias-msg { font-size: 16px !important; color: #999 !important; }
+	.aviso-recoge { background: #fff8e1; border: 1.5px solid #ffc107; border-radius: 10px; padding: 14px 20px; font-size: 15px; text-align: center; max-width: 360px; }
+	.aviso-recoge strong { display: block; color: #e65100; font-size: 17px; margin-bottom: 6px; }
+	.aviso-recoge span { color: #666; }
 	.btn { display: inline-block; padding: 14px 28px; background: #2e7d32; color: #fff; border-radius: 12px; font: 700 16px system-ui; text-decoration: none; margin-top: 8px; }
 </style>
