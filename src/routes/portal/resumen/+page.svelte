@@ -149,9 +149,9 @@
 								<td class="num verde">{p.ventasEfectivo > 0 ? pesos(p.ventasEfectivo) : '—'}</td>
 								<td class="num azul">{p.ventasTarjeta > 0 ? pesos(p.ventasTarjeta) : '—'}</td>
 								<td class="num peso-col">{pesos(p.totalVentas)}</td>
-								<td class="num rojo">{p.retiros > 0 ? pesos(p.retiros) : '—'}</td>
-								<td class="num rojo">{p.gastos > 0 ? pesos(p.gastos) : '—'}</td>
-								<td class="num">{p.propinas > 0 ? pesos(p.propinas) : '—'}</td>
+								<td class="num rojo celda-hover">{p.retiros > 0 ? pesos(p.retiros) : '—'}{#if p.detalleRetiros.length}<div class="tt-celda">{#each p.detalleRetiros as d}<div class="tt-r"><span>{d.concepto}</span><strong>{pesos(d.monto)}</strong></div>{/each}</div>{/if}</td>
+								<td class="num rojo celda-hover">{p.gastos > 0 ? pesos(p.gastos) : '—'}{#if p.detalleGastos.length}<div class="tt-celda">{#each p.detalleGastos as d}<div class="tt-r"><span>{d.concepto}</span><strong>{pesos(d.monto)}</strong></div>{/each}</div>{/if}</td>
+								<td class="num celda-hover">{p.propinas > 0 ? pesos(p.propinas) : '—'}{#if p.detallePropinas.length}<div class="tt-celda">{#each p.detallePropinas as d}<div class="tt-r"><span>{d.concepto}</span><strong>{pesos(d.monto)}</strong></div>{/each}</div>{/if}</td>
 								<td class="num rojo peso-col">{pesos(p.totalSalidas)}</td>
 							</tr>
 						{/each}
@@ -371,6 +371,12 @@
 	.rojo { color: var(--c-cancelado); }
 	.suave { color: var(--c-texto-suave); }
 	.fila-total { border-top: 2px solid var(--c-bosque); background: var(--c-arena); }
+	.celda-hover { position: relative; cursor: pointer; }
+	.tt-celda { display: none; position: absolute; top: 100%; right: 0; background: var(--c-papel); border: 1.5px solid var(--c-linea-fuerte); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); box-shadow: var(--sh-3); z-index: 10; min-width: 200px; }
+	.celda-hover:hover .tt-celda { display: block; }
+	.tt-r { display: flex; justify-content: space-between; gap: var(--sp-3); padding: 3px 0; font-size: var(--fs-12); border-bottom: 1px solid var(--c-linea); white-space: nowrap; }
+	.tt-r:last-child { border-bottom: none; }
+	.tt-r strong { color: var(--c-cancelado); }
 
 	/* ── Tabla ── */
 	.tabla-scroll { overflow-x: auto; }

@@ -108,7 +108,8 @@
 		const pagados = pedidosFiltrados().filter(p => p.propina > 0);
 		const porPersona = new Map<string, { bruto: number; pedidos: { cliente: string; propina: number }[] }>();
 		for (const p of pagados) {
-			const nombre = cajeroMap().get(p.id) ?? 'Sin asignar';
+			const turnoActual = movimientos.find(m => m.tipo === 'fondo_inicial')?.usuario;
+		const nombre = cajeroMap().get(p.id) ?? turnoActual ?? 'Turno';
 			const actual = porPersona.get(nombre) ?? { bruto: 0, pedidos: [] };
 			actual.bruto += p.propina;
 			actual.pedidos.push({ cliente: p.cliente || `Pedido #${p.turno}`, propina: p.propina });

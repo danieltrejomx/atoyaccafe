@@ -336,17 +336,26 @@ export const load: PageServerLoad = ({ url }) => {
 		.all();
 
 	const esEntradaCaja = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'venta_tarjeta' || t === 'ajuste' || t === 'ingreso';
-	const cajaPersonas = new Map<string, { ventasEfectivo: number; ventasTarjeta: number; retiros: number; gastos: number; propinas: number }>();
+	type DetalleMov = { concepto: string; monto: number };
+	const cajaPersonas = new Map<string, { ventasEfectivo: number; ventasTarjeta: number; retiros: number; gastos: number; propinas: number; detalleRetiros: DetalleMov[]; detalleGastos: DetalleMov[]; detallePropinas: DetalleMov[] }>();
 	for (const m of movsCajaRango) {
 		const nombre = m.usuario || 'Sin asignar';
-		const p = cajaPersonas.get(nombre) ?? { ventasEfectivo: 0, ventasTarjeta: 0, retiros: 0, gastos: 0, propinas: 0 };
+		const p = cajaPersonas.get(nombre) ?? { ventasEfectivo: 0, ventasTarjeta: 0, retiros: 0, gastos: 0, propinas: 0, detalleRetiros: [], detalleGastos: [], detallePropinas: [] };
 		if (m.tipo === 'venta_efectivo') p.ventasEfectivo += m.monto;
 		else if (m.tipo === 'venta_tarjeta') p.ventasTarjeta += m.monto;
 		else if (m.tipo === 'retiro') {
-			if (m.concepto?.includes('propina')) p.propinas += m.monto;
-			else p.retiros += m.monto;
+			if (m.concepto?.toLowerCase().includes('propina')) {
+				p.propinas += m.monto;
+				p.detallePropinas.push({ concepto: m.concepto || 'Propinas', monto: m.monto });
+			} else {
+				p.retiros += m.monto;
+				p.detalleRetiros.push({ concepto: m.concepto || 'Retiro', monto: m.monto });
+			}
 		}
-		else if (m.tipo === 'gasto') p.gastos += m.monto;
+		else if (m.tipo === 'gasto') {
+			p.gastos += m.monto;
+			p.detalleGastos.push({ concepto: m.concepto || 'Gasto', monto: m.monto });
+		}
 		cajaPersonas.set(nombre, p);
 	}
 	const resumenCajaPersonas = [...cajaPersonas.entries()].map(([nombre, d]) => ({
