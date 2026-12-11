@@ -289,7 +289,7 @@
 			<CobroLibre oncobrar={pagarLibre} oncerrar={() => (paso = 'menu')} />
 		{/if}
 	{:else if paso === 'pago'}
-		<Pago {error} {ocupado} onpagar={pagar} onvolver={() => (paso = 'menu')} />
+		<Pago {error} {ocupado} {tablet} onpagar={pagar} onvolver={() => (paso = 'menu')} />
 	{:else if paso === 'tarjeta' && tablet}
 		<div class="espera">
 			<Icono nombre="terminal" tam={48} />

@@ -7,9 +7,10 @@
 	let {
 		error,
 		ocupado,
+		tablet = true,
 		onpagar,
 		onvolver
-	}: { error: string; ocupado: boolean; onpagar: (m: PagoMetodo, cliente: string, paraLlevar: boolean, telefono: string, cupon?: string, propina?: number, notas?: string) => void; onvolver: () => void } = $props();
+	}: { error: string; ocupado: boolean; tablet?: boolean; onpagar: (m: PagoMetodo, cliente: string, paraLlevar: boolean, telefono: string, cupon?: string, propina?: number, notas?: string) => void; onvolver: () => void } = $props();
 
 	let cliente = $state('');
 	let telefono = $state('');
@@ -61,10 +62,16 @@
 		? carrito.total - descuentoMonto
 		: carrito.total);
 	let metodoSeleccionado = $state<PagoMetodo | null>(null);
-	const metodos: { id: PagoMetodo; nombre: string; icono: NombreIcono }[] = [
-		{ id: 'efectivo', nombre: 'Efectivo', icono: 'efectivo' },
-		{ id: 'tarjeta', nombre: 'Tarjeta', icono: 'tarjeta' }
-	];
+	const metodos = $derived(tablet
+		? [
+			{ id: 'efectivo' as PagoMetodo, nombre: 'Efectivo', icono: 'efectivo' as NombreIcono },
+			{ id: 'tarjeta' as PagoMetodo, nombre: 'Tarjeta', icono: 'tarjeta' as NombreIcono }
+		]
+		: [
+			{ id: 'tarjeta' as PagoMetodo, nombre: 'Tarjeta / Apple Pay', icono: 'tarjeta' as NombreIcono },
+			{ id: 'transferencia' as PagoMetodo, nombre: 'Transferencia', icono: 'efectivo' as NombreIcono }
+		]
+	);
 
 	type OpcionPropina = '0' | '10' | '15' | '20' | 'otra';
 	let opcionPropina = $state<OpcionPropina>('0');
@@ -155,6 +162,14 @@
 				<span>WhatsApp para tu recibo <small>(opcional)</small></span>
 				<input class="tel-input" bind:value={telefono} maxlength="10" autocomplete="off" placeholder="10 dígitos" inputmode="numeric" />
 			</label>
+
+			<!-- Aviso celular -->
+			{#if !tablet}
+				<div class="aviso-cel">
+					<strong>Recoge en sucursal</strong>
+					<span>Tu pedido estará listo en 10-15 min. Si dejas tu WhatsApp te avisamos cuando esté listo.</span>
+				</div>
+			{/if}
 
 			<!-- Notas especiales -->
 			<label class="notas-label">
@@ -416,6 +431,10 @@
 	.propina-resumen { margin: 0; font-size: var(--fs-14); color: var(--c-texto-suave); font-variant-numeric: tabular-nums; text-align: center; }
 	.propina-resumen strong { color: var(--c-bosque); }
 
+	/* Aviso celular */
+	.aviso-cel { background: #fff8e1; border: 1.5px solid #ffc107; border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); text-align: center; width: 100%; max-width: 400px; }
+	.aviso-cel strong { display: block; color: #e65100; font: 600 var(--fs-16) var(--f-titulo); margin-bottom: 4px; }
+	.aviso-cel span { font-size: var(--fs-14); color: var(--c-texto-suave); }
 	/* Notas especiales */
 	.notas-label { display: grid; gap: var(--sp-1); font: 600 var(--fs-14) var(--f-titulo); width: 100%; max-width: 400px; text-align: center; }
 	.notas-label small { font-weight: 400; color: var(--c-texto-suave); }
