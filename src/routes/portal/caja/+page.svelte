@@ -29,7 +29,9 @@
 	let filtroUsuario = $state<string>('todos');
 	let filtroTipoMov = $state<string>('todos');
 
+	import { page } from '$app/state';
 	let { data: pageData } = $props() as { data: { nombres: string[] } };
+	const esAdmin = $derived((page.data as any)?.usuario?.rol === 'admin');
 	let nombresUsuarios = $state<string[]>(pageData?.nombres ?? []);
 	const personas = $derived(() => {
 		const deMov = movimientos.map(m => m.usuario).filter(Boolean) as string[];
@@ -43,15 +45,20 @@
 		return res;
 	});
 
-	const TIPOS: { id: string; nombre: string; signo: '+' | '-' }[] = [
-		{ id: 'venta_efectivo', nombre: 'Venta efectivo', signo: '+' },
-		{ id: 'retiro', nombre: 'Retiro', signo: '-' },
-		{ id: 'gasto', nombre: 'Gasto', signo: '-' },
-		{ id: 'ingreso', nombre: 'Ingreso', signo: '+' },
-		{ id: 'ajuste', nombre: 'Ajuste', signo: '+' }
-	];
+	const TIPOS = $derived(() => {
+		const base: { id: string; nombre: string; signo: '+' | '-' }[] = [
+			{ id: 'venta_efectivo', nombre: 'Venta efectivo', signo: '+' },
+			{ id: 'retiro', nombre: 'Retiro', signo: '-' },
+			{ id: 'gasto', nombre: 'Gasto (efectivo)', signo: '-' },
+			{ id: 'ingreso', nombre: 'Ingreso', signo: '+' },
+			{ id: 'ajuste', nombre: 'Ajuste', signo: '+' }
+		];
+		if (esAdmin) base.splice(3, 0, { id: 'gasto_mp', nombre: 'Gasto (MercadoPago)', signo: '-' });
+		return base;
+	});
 
 	const esEntrada = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'venta_tarjeta' || t === 'ajuste' || t === 'ingreso';
+	const noAfectaCaja = (t: string) => t === 'venta_tarjeta' || t === 'gasto_mp';
 	/** Saldo en caja = solo efectivo físico desde el fondo inicial de esa persona. */
 	const esEfectivoCaja = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'ajuste' || t === 'ingreso';
 	// Saldo siempre se calcula sobre movimientos filtrados por usuario (sin filtro de tipo)
@@ -61,6 +68,7 @@
 		const fondoIdx = src.findIndex(m => m.tipo === 'fondo_inicial');
 		const hasta = fondoIdx >= 0 ? fondoIdx + 1 : src.length;
 		return src.slice(0, hasta).reduce((acc, m) => {
+			if (noAfectaCaja(m.tipo)) return acc; // tarjeta y gasto_mp no tocan caja física
 			if (esEfectivoCaja(m.tipo)) return acc + m.monto;
 			if (!esEntrada(m.tipo)) return acc - m.monto;
 			return acc;
@@ -180,7 +188,7 @@
 		return new Date(ts).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Mexico_City' });
 	}
 
-	const nombreTipo = (t: string) => TIPOS.find(x => x.id === t)?.nombre ?? (t === 'fondo_inicial' ? 'Fondo inicial' : t === 'venta_tarjeta' ? 'Venta tarjeta' : t);
+	const nombreTipo = (t: string) => TIPOS().find(x => x.id === t)?.nombre ?? (t === 'fondo_inicial' ? 'Fondo inicial' : t === 'venta_tarjeta' ? 'Venta tarjeta' : t === 'gasto_mp' ? 'Gasto MP' : t);
 
 	async function eliminarMov() {
 		if (!eliminandoId || pinAdmin.length < 4) return;
@@ -326,7 +334,7 @@
 		<h2>Registrar movimiento</h2>
 		<div class="form-mov">
 			<select bind:value={tipo}>
-				{#each TIPOS as t}<option value={t.id}>{t.signo} {t.nombre}</option>{/each}
+				{#each TIPOS() as t}<option value={t.id}>{t.signo} {t.nombre}</option>{/each}
 			</select>
 			<input type="number" bind:value={monto} placeholder="Monto $" min="1" />
 			<input type="text" bind:value={concepto} placeholder="Concepto (opcional)" maxlength="200" />

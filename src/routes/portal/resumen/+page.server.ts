@@ -337,7 +337,8 @@ export const load: PageServerLoad = ({ url }) => {
 
 	const esEntradaCaja = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'venta_tarjeta' || t === 'ajuste' || t === 'ingreso';
 	type DetalleMov = { concepto: string; monto: number };
-	const cajaPersonas = new Map<string, { ventasEfectivo: number; ventasTarjeta: number; retiros: number; gastos: number; propinas: number; detalleRetiros: DetalleMov[]; detalleGastos: DetalleMov[]; detallePropinas: DetalleMov[] }>();
+	let totalGastosMP = 0;
+	const cajaPersonas = new Map<string, { ventasEfectivo: number; ventasTarjeta: number; retiros: number; gastos: number; gastosMP: number; propinas: number; detalleRetiros: DetalleMov[]; detalleGastos: DetalleMov[]; detallePropinas: DetalleMov[] }>();
 	for (const m of movsCajaRango) {
 		const nombre = m.usuario || 'Sin asignar';
 		const p = cajaPersonas.get(nombre) ?? { ventasEfectivo: 0, ventasTarjeta: 0, retiros: 0, gastos: 0, propinas: 0, detalleRetiros: [], detalleGastos: [], detallePropinas: [] };
@@ -356,10 +357,15 @@ export const load: PageServerLoad = ({ url }) => {
 			p.gastos += m.monto;
 			p.detalleGastos.push({ concepto: m.concepto || 'Gasto', monto: m.monto });
 		}
+		else if (m.tipo === 'gasto_mp') {
+			p.gastosMP += m.monto;
+			totalGastosMP += m.monto;
+			p.detalleGastos.push({ concepto: `[MP] ${m.concepto || 'Gasto MP'}`, monto: m.monto });
+		}
 		cajaPersonas.set(nombre, p);
 	}
 	// Asegurar que todos los usuarios aparezcan aunque no tengan movimientos
-	const vacio = { ventasEfectivo: 0, ventasTarjeta: 0, retiros: 0, gastos: 0, propinas: 0, detalleRetiros: [] as DetalleMov[], detalleGastos: [] as DetalleMov[], detallePropinas: [] as DetalleMov[] };
+	const vacio = { ventasEfectivo: 0, ventasTarjeta: 0, retiros: 0, gastos: 0, gastosMP: 0, propinas: 0, detalleRetiros: [] as DetalleMov[], detalleGastos: [] as DetalleMov[], detallePropinas: [] as DetalleMov[] };
 	for (const u of todosUsuarios) {
 		if (!cajaPersonas.has(u.nombre)) cajaPersonas.set(u.nombre, { ...vacio });
 	}
@@ -367,7 +373,7 @@ export const load: PageServerLoad = ({ url }) => {
 		nombre,
 		...d,
 		totalVentas: d.ventasEfectivo + d.ventasTarjeta,
-		totalSalidas: d.retiros + d.gastos + d.propinas
+		totalSalidas: d.retiros + d.gastos + d.gastosMP + d.propinas
 	})).sort((a, b) => b.totalVentas - a.totalVentas);
 
 	return {
@@ -380,6 +386,6 @@ export const load: PageServerLoad = ({ url }) => {
 		horasPico,
 		horasEmpleados,
 		resumenCajaPersonas,
-		fondoMP: resumenCajaPersonas.reduce((s, p) => s + p.ventasTarjeta, 0)
+		fondoMP: resumenCajaPersonas.reduce((s, p) => s + p.ventasTarjeta, 0) - totalGastosMP
 	};
 };
