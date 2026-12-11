@@ -7,6 +7,7 @@ export const NAV: { href: string; texto: string; roles: Rol[] }[] = [
 	{ href: '/portal/horarios', texto: 'Horarios', roles: ['admin', 'caja', 'cocina'] },
 	{ href: '/portal/tareas', texto: 'Tareas', roles: ['admin', 'caja', 'cocina'] },
 	{ href: '/portal/avisos', texto: 'Avisos', roles: ['admin', 'caja', 'cocina'] },
+	{ href: '/portal/eventos', texto: 'Eventos', roles: ['admin', 'caja'] },
 	{ href: '/portal/resumen', texto: 'Resumen', roles: ['admin'] }
 ];
 
@@ -17,7 +18,7 @@ export const permitido = (rol: Rol, ruta: string) => {
 };
 
 export const ETIQUETA_CANAL: Record<Canal, string> = {
-	didi: 'DIDI', rappi: 'RAPPI', uber: 'UBER', interno: 'INTERNO', kiosco: 'KIOSCO', mesa: 'MESA'
+	didi: 'DIDI', rappi: 'RAPPI', uber: 'UBER', interno: 'INTERNO', kiosco: 'KIOSCO', mesa: 'MESA', online: 'ONLINE'
 };
 /** Canales visibles en el monitor de pedidos */
 export const TABS: Canal[] = ['interno', 'kiosco'];
