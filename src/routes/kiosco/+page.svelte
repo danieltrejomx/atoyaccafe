@@ -93,6 +93,7 @@
 		try {
 			pedido = await api.crearPedido({
 				canal: 'kiosco',
+				origen: tablet ? 'sucursal' : 'celular',
 				cliente: cliente || undefined,
 				pagoMetodo: metodo,
 				notas: [paraLlevar ? 'Para llevar' : 'Comer aquí', notasExtra].filter(Boolean).join(' · '),
@@ -121,6 +122,7 @@
 		try {
 			pedido = await api.crearPedido({
 				canal: 'kiosco',
+				origen: tablet ? 'sucursal' : 'celular',
 				pagoMetodo: metodo,
 				propina: propina ?? 0,
 				items: [{ nombre: 'Cobro libre', precioManual: monto, cantidad: 1, opcionIds: [] }]

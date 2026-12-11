@@ -67,6 +67,9 @@ export interface PedidoItem {
 	notas: string | null;
 }
 
+export const ORIGENES = ['sucursal', 'celular'] as const;
+export type Origen = (typeof ORIGENES)[number];
+
 export interface Pedido {
 	id: number;
 	/** Fecha del negocio, YYYY-MM-DD */
@@ -83,6 +86,8 @@ export interface Pedido {
 	propina: number;
 	mesaId?: number | null;
 	notas: string | null;
+	/** Kiosco: tablet de la sucursal o celular del cliente (QR) */
+	origen?: Origen | null;
 	creadoEn: number;
 	actualizadoEn: number;
 	items: PedidoItem[];

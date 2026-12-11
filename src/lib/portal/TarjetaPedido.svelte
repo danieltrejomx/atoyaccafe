@@ -269,6 +269,7 @@
 	{/if}
 	<header>
 		<span class="etiqueta canal">{ETIQUETA_CANAL[pedido.canal]}</span>
+		{#if pedido.origen}<span class="etiqueta origen {pedido.origen}">{pedido.origen === 'celular' ? 'CELULAR' : 'SUCURSAL'}</span>{/if}
 		<span class="chip {pedido.estado}">{pedido.estado}</span>
 	</header>
 	<div class="cab">
@@ -358,6 +359,8 @@
 	.cab { align-items: baseline; }
 	.cab-der { display: flex; align-items: center; gap: var(--sp-3); }
 	.canal { color: var(--canal) !important; font-size: var(--fs-14) !important; }
+	.origen { font-size: var(--fs-14) !important; }
+	.origen.celular { color: var(--c-hoja-fuerte, #2e7d32) !important; }
 	.turno { font: 700 var(--fs-56)/1 var(--f-titulo); font-variant-numeric: tabular-nums; }
 	ul { list-style: none; margin: 0; padding: var(--sp-3) 0; display: grid; gap: var(--sp-2); border-block: 1px solid var(--c-linea); }
 	li { display: grid; grid-template-columns: 44px 24px 1fr; gap: var(--sp-2); align-items: start; }

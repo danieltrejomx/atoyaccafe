@@ -162,7 +162,8 @@ export function crearPedido(input: CrearPedidoInput): { pedido: Pedido; creado: 
 					total: totalFinal,
 					propina: cuponValido ? 0 : (input.propina ?? 0),
 					notas: [input.notas, notasExtra].filter(Boolean).join(' · '),
-					mesaId: input.mesaId ?? null
+					mesaId: input.mesaId ?? null,
+					origen: input.origen ?? null
 				})
 				.returning()
 				.all();

@@ -13,6 +13,7 @@ import {
 	CATEGORIAS,
 	ESTADOS,
 	MOVIMIENTO_TIPOS,
+	ORIGENES,
 	PAGO_ESTADOS,
 	PAGO_METODOS,
 	ROLES
@@ -104,6 +105,7 @@ export const pedidos = sqliteTable(
 		propina: integer('propina').notNull().default(0),
 		mesaId: integer('mesa_id').references(() => mesas.id, { onDelete: 'set null' }),
 		notas: text('notas'),
+		origen: text('origen', { enum: ORIGENES }),
 		creadoEn: integer('creado_en').notNull().$defaultFn(ahora),
 		actualizadoEn: integer('actualizado_en').notNull().$defaultFn(ahora)
 	},

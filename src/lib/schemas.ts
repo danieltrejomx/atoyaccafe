@@ -1,6 +1,6 @@
 // Esquemas Zod de entrada. Compartidos: el servidor los usa para validar y el cliente para tipar.
 import { z } from 'zod';
-import { CANALES, ESTADOS, PAGO_METODOS } from './types';
+import { CANALES, ESTADOS, ORIGENES, PAGO_METODOS } from './types';
 
 const id = z.number().int().positive();
 
@@ -17,6 +17,7 @@ export const crearPedidoSchema = z
 		cupon: z.string().max(30).optional(),
 		propina: z.number().int().min(0).optional(),
 		mesaId: z.number().int().positive().optional(),
+		origen: z.enum(ORIGENES).optional(),
 		items: z
 			.array(
 				z
