@@ -124,6 +124,53 @@
 		</div>
 	</div>
 
+	<!-- ── Caja por persona ───────────────────────────────────────────── -->
+	{#if data.resumenCajaPersonas.length > 0}
+		<div class="panel">
+			<p class="etiqueta" style="margin-bottom: var(--sp-3)">Caja por persona — {tituloRango}</p>
+			<div class="tabla-scroll">
+				<table>
+					<thead>
+						<tr>
+							<th>Persona</th>
+							<th class="num">Ventas efectivo</th>
+							<th class="num">Ventas tarjeta</th>
+							<th class="num">Total ventas</th>
+							<th class="num">Retiros</th>
+							<th class="num">Gastos</th>
+							<th class="num">Propinas</th>
+							<th class="num">Total salidas</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each data.resumenCajaPersonas as p}
+							<tr>
+								<td class="nombre-emp">{p.nombre}</td>
+								<td class="num verde">{p.ventasEfectivo > 0 ? pesos(p.ventasEfectivo) : '—'}</td>
+								<td class="num azul">{p.ventasTarjeta > 0 ? pesos(p.ventasTarjeta) : '—'}</td>
+								<td class="num peso-col">{pesos(p.totalVentas)}</td>
+								<td class="num rojo">{p.retiros > 0 ? pesos(p.retiros) : '—'}</td>
+								<td class="num rojo">{p.gastos > 0 ? pesos(p.gastos) : '—'}</td>
+								<td class="num">{p.propinas > 0 ? pesos(p.propinas) : '—'}</td>
+								<td class="num rojo peso-col">{pesos(p.totalSalidas)}</td>
+							</tr>
+						{/each}
+						<tr class="fila-total">
+							<td><strong>Total</strong></td>
+							<td class="num verde"><strong>{pesos(data.resumenCajaPersonas.reduce((s, p) => s + p.ventasEfectivo, 0))}</strong></td>
+							<td class="num azul"><strong>{pesos(data.resumenCajaPersonas.reduce((s, p) => s + p.ventasTarjeta, 0))}</strong></td>
+							<td class="num peso-col"><strong>{pesos(data.resumenCajaPersonas.reduce((s, p) => s + p.totalVentas, 0))}</strong></td>
+							<td class="num rojo"><strong>{pesos(data.resumenCajaPersonas.reduce((s, p) => s + p.retiros, 0))}</strong></td>
+							<td class="num rojo"><strong>{pesos(data.resumenCajaPersonas.reduce((s, p) => s + p.gastos, 0))}</strong></td>
+							<td class="num"><strong>{pesos(data.resumenCajaPersonas.reduce((s, p) => s + p.propinas, 0))}</strong></td>
+							<td class="num rojo peso-col"><strong>{pesos(data.resumenCajaPersonas.reduce((s, p) => s + p.totalSalidas, 0))}</strong></td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+		</div>
+	{/if}
+
 	<!-- ── Desglose por día ────────────────────────────────────────────── -->
 	{#if data.resumenVentas.length > 0}
 		<div class="panel">
@@ -321,7 +368,9 @@
 	/* ── Colores ── */
 	.verde { color: var(--c-listo); }
 	.azul { color: var(--c-nuevo); }
+	.rojo { color: var(--c-cancelado); }
 	.suave { color: var(--c-texto-suave); }
+	.fila-total { border-top: 2px solid var(--c-bosque); background: var(--c-arena); }
 
 	/* ── Tabla ── */
 	.tabla-scroll { overflow-x: auto; }

@@ -1,9 +1,9 @@
-import { and, gte, lte, like } from 'drizzle-orm';
+import { and, eq, gte, lte, like } from 'drizzle-orm';
 import { getDb, schema } from '$lib/server/db';
 import { env } from '$lib/server/env';
 import type { PageServerLoad } from './$types';
 
-const { pedidos, pedidoItems, usuarios, turnosCaja, asistencia, checklist } = schema;
+const { pedidos, pedidoItems, usuarios, turnosCaja, asistencia, checklist, movimientosCaja } = schema;
 
 export interface PedidoCupon {
 	id: number;
@@ -321,6 +321,41 @@ export const load: PageServerLoad = ({ url }) => {
 		pedidosCupon.sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : b.id - a.id));
 	}
 
+	// ── Resumen de caja por persona (rango seleccionado) ──────────────────
+	const movsCajaRango = db
+		.select({
+			tipo: movimientosCaja.tipo,
+			monto: movimientosCaja.monto,
+			concepto: movimientosCaja.concepto,
+			usuarioId: movimientosCaja.usuarioId,
+			usuario: usuarios.nombre
+		})
+		.from(movimientosCaja)
+		.leftJoin(usuarios, eq(movimientosCaja.usuarioId, usuarios.id))
+		.where(and(gte(movimientosCaja.fecha, fechaInicio), lte(movimientosCaja.fecha, fechaFin)))
+		.all();
+
+	const esEntradaCaja = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'venta_tarjeta' || t === 'ajuste' || t === 'ingreso';
+	const cajaPersonas = new Map<string, { ventasEfectivo: number; ventasTarjeta: number; retiros: number; gastos: number; propinas: number }>();
+	for (const m of movsCajaRango) {
+		const nombre = m.usuario || 'Sin asignar';
+		const p = cajaPersonas.get(nombre) ?? { ventasEfectivo: 0, ventasTarjeta: 0, retiros: 0, gastos: 0, propinas: 0 };
+		if (m.tipo === 'venta_efectivo') p.ventasEfectivo += m.monto;
+		else if (m.tipo === 'venta_tarjeta') p.ventasTarjeta += m.monto;
+		else if (m.tipo === 'retiro') {
+			if (m.concepto?.includes('propina')) p.propinas += m.monto;
+			else p.retiros += m.monto;
+		}
+		else if (m.tipo === 'gasto') p.gastos += m.monto;
+		cajaPersonas.set(nombre, p);
+	}
+	const resumenCajaPersonas = [...cajaPersonas.entries()].map(([nombre, d]) => ({
+		nombre,
+		...d,
+		totalVentas: d.ventasEfectivo + d.ventasTarjeta,
+		totalSalidas: d.retiros + d.gastos + d.propinas
+	})).sort((a, b) => b.totalVentas - a.totalVentas);
+
 	return {
 		pedidosCupon,
 		resumenVentas,
@@ -329,6 +364,7 @@ export const load: PageServerLoad = ({ url }) => {
 		fechaFin,
 		desempenoEmpleados,
 		horasPico,
-		horasEmpleados
+		horasEmpleados,
+		resumenCajaPersonas
 	};
 };
