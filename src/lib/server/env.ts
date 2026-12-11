@@ -29,7 +29,7 @@ export const env = {
 	cuponesDueno: (process.env.CUPONES_DUENO || (prod ? '' : 'aldo,fer')).split(',').filter(Boolean),
 	/** Códigos de descuento: "CODIGO:porcentaje" separados por coma. */
 	codigosDescuento: Object.fromEntries(
-		(process.env.CODIGOS_DESCUENTO || 'FRESCURA30:30,ANTOJO20:20')
+		(process.env.CODIGOS_DESCUENTO || 'OSCAR40:40,ALDO40:40')
 			.split(',')
 			.filter(Boolean)
 			.map((e) => {

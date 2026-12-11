@@ -17,7 +17,8 @@
 
 	let turno = $state<TurnoCaja | null>(null);
 	let cargandoTurno = $state(true);
-	let cajaInicial = $state('');
+	let cajaInicial = $state('400');
+	let ultimoCierre = $state<number | null>(null);
 	let cajaCierre = $state('');
 	let errorTurno = $state('');
 	let cerrando = $state(false);
@@ -95,6 +96,19 @@
 			// Admin entra directo si ya hay turno abierto
 			if (turno && esAdmin) adminSinTurno = true;
 		} catch { /* sin turno */ }
+		// Si no hay turno activo, buscar cuánto dejó el último turno cerrado
+		if (!turno && esCajaOAdmin) {
+			try {
+				const r2 = await fetch('/api/turno-caja/ultimo');
+				if (r2.ok) {
+					const d = await r2.json();
+					if (d.cajaCierre != null) {
+						ultimoCierre = d.cajaCierre;
+						cajaInicial = String(d.cajaCierre);
+					}
+				}
+			} catch {}
+		}
 		cargandoTurno = false;
 	});
 
@@ -267,13 +281,20 @@
 				</div>
 			</main>
 		{:else if !turno && esCajaOAdmin && !adminSinTurno}
-			<!-- Abrir turno con $400 fijos -->
+			<!-- Abrir turno -->
 			<main class="centro-turno">
 				<div class="tarjeta turno-card">
 					<h1>Abrir turno</h1>
-					<p class="suave">Hola, {data.usuario.nombre}. Se abrirá tu turno con caja inicial de <strong>$400</strong>.</p>
+					<p class="suave">Hola, {data.usuario.nombre}.</p>
+					{#if ultimoCierre != null}
+						<p class="suave">El turno anterior dejó <strong>{pesos(ultimoCierre)}</strong> en caja.</p>
+					{/if}
+					<label class="campo">Empiezas con ($)
+						<input type="number" bind:value={cajaInicial} placeholder="400" min="0" autofocus
+							onkeydown={(e) => e.key === 'Enter' && abrirTurno()} />
+					</label>
 					{#if errorTurno}<p class="error">{errorTurno}</p>{/if}
-					<button class="btn lg" onclick={() => { cajaInicial = '400'; abrirTurno(); }} disabled={enviando}>{enviando ? 'Abriendo…' : 'Abrir turno · $400'}</button>
+					<button class="btn lg" onclick={abrirTurno} disabled={enviando}>{enviando ? 'Abriendo…' : `Abrir turno · ${pesos(parseInt(cajaInicial) || 0)}`}</button>
 					{#if esAdmin}
 						<button class="btn sec" onclick={() => (adminSinTurno = true)}>Entrar sin abrir turno</button>
 					{/if}
