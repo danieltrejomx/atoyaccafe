@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import CapturaManual from '$lib/portal/CapturaManual.svelte';
+	import PanelAgotados from '$lib/portal/PanelAgotados.svelte';
 	import Icono from '$lib/portal/Icono.svelte';
 
 	import TarjetaPedido from '$lib/portal/TarjetaPedido.svelte';
@@ -15,6 +16,7 @@
 	let sonido = $state(false);
 	let destello = $state<Canal | null>(null);
 	let capturando = $state(false);
+	let agotados = $state(false);
 	let verCerrados = $state(false);
 	let ctx: AudioContext | undefined;
 	const puedeCobrar = $derived(data.usuario?.rol !== 'cocina');
@@ -128,6 +130,7 @@
 	<section class="pedidos">
 		<div class="barra">
 			<label class="fila ver"><input type="checkbox" bind:checked={verCerrados} /> Ver cerrados</label>
+			<button class="btn sec" onclick={() => (agotados = true)}>Agotados</button>
 			<button class="btn sec" onclick={() => (capturando = true)}><Icono nombre="plus" /> Capturar pedido</button>
 		</div>
 
@@ -160,6 +163,18 @@
 	</section>
 
 </div>
+
+{#if agotados}
+	<div class="modal-fondo" role="presentation" onclick={(e) => e.target === e.currentTarget && (agotados = false)}>
+		<div class="modal" role="dialog" aria-modal="true" aria-label="Agotados">
+			<div class="fila" style="justify-content: space-between">
+				<h2>¿Qué se acabó hoy?</h2>
+				<button class="btn quieto chico" onclick={() => (agotados = false)} aria-label="Cerrar"><Icono nombre="x" /></button>
+			</div>
+			<PanelAgotados />
+		</div>
+	</div>
+{/if}
 
 {#if capturando}
 	<div class="modal-fondo" role="presentation" onclick={(e) => e.target === e.currentTarget && (capturando = false)}>

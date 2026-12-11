@@ -91,6 +91,7 @@ export function rolesPermitidos(metodo: string, ruta: string): readonly Rol[] | 
 	if (ruta === '/api/productos' && !escribe) return null;
 	if (ruta === '/api/pedidos' && metodo === 'POST') return null; // kiosco; el endpoint limita el canal
 	if (ruta === '/api/descuento') return null; // kiosco y /pedir validan cupones sin sesión
+	if (/^\/api\/productos\/\d+\/agotado$/.test(ruta)) return TODOS; // cocina y caja marcan agotados
 	if (/^\/api\/(recetas|productos)(\/|$)/.test(ruta) && escribe) return ['admin'];
 	return TODOS;
 }

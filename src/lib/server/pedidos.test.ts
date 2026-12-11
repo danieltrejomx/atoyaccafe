@@ -111,3 +111,15 @@ describe('mensajes de error', () => {
 		expect(() => crearPedido(kiosco({ items: [{ productoId: 99999, cantidad: 1, opcionIds: [] }] }))).not.toThrow(/99999/);
 	});
 });
+
+describe('producto agotado', () => {
+	it('el kiosco no puede pedirlo; las apps (ya cobradas) sí; al habilitarlo vuelve a pedirse', async () => {
+		const { marcarAgotado } = await import('./productos');
+		const jugo = (canal: 'kiosco' | 'uber') => ({ canal, items: [{ productoId: f.jugo.id, cantidad: 1, opcionIds: [] }] });
+		expect(marcarAgotado(f.jugo.id, true).disponible).toBe(false);
+		expect(() => crearPedido(jugo('kiosco'))).toThrow(/Se nos acabó/);
+		expect(() => crearPedido(jugo('uber'))).not.toThrow();
+		expect(marcarAgotado(f.jugo.id, false).disponible).toBe(true);
+		expect(() => crearPedido(jugo('kiosco'))).not.toThrow();
+	});
+});

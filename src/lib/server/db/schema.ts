@@ -29,6 +29,8 @@ export const productos = sqliteTable('productos', {
 	precio: integer('precio').notNull(),
 	foto: text('foto'),
 	activo: integer('activo', { mode: 'boolean' }).notNull().default(true),
+	/** Se acabó por hoy: sigue en el menú pero no se puede pedir (lo marca el personal). */
+	agotado: integer('agotado', { mode: 'boolean' }).notNull().default(false),
 	orden: integer('orden').notNull().default(0),
 	skuDidi: text('sku_didi'),
 	skuRappi: text('sku_rappi'),

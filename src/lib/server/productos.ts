@@ -1,6 +1,8 @@
 import { eq, lte } from 'drizzle-orm';
 import type { Opcion, Producto } from '../types';
 import { getDb, schema } from './db';
+import { ErrorNegocio } from './http';
+import { emitir } from './sse';
 
 const { productos, opciones, recetas, insumos } = schema;
 
@@ -36,7 +38,7 @@ export function listarProductos(soloActivos = true): Producto[] {
 		precio: p.precio,
 		foto: p.foto,
 		activo: p.activo,
-		disponible: !agotados.has(p.id),
+		disponible: !p.agotado && !agotados.has(p.id),
 		skuDidi: p.skuDidi,
 		skuRappi: p.skuRappi,
 		skuUber: p.skuUber,
@@ -44,4 +46,13 @@ export function listarProductos(soloActivos = true): Producto[] {
 			.filter((o) => o.productoId === p.id)
 			.map((o): Opcion => ({ ...o }))
 	}));
+}
+
+/** El personal marca un producto como agotado (o de nuevo disponible). Avisa a kioscos y portal. */
+export function marcarAgotado(id: number, agotado: boolean): Producto {
+	const r = getDb().update(productos).set({ agotado }).where(eq(productos.id, id)).run();
+	if (!r.changes) throw new ErrorNegocio('Producto no encontrado', 404);
+	const p = listarProductos(false).find((x) => x.id === id)!;
+	emitir('producto.actualizado', p);
+	return p;
 }

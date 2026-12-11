@@ -99,6 +99,7 @@ export function crearApi(f?: typeof fetch) {
 
 	return {
 		productos: (todos = false) => pedir<Producto[]>(`/api/productos${todos ? '?todos=1' : ''}`),
+		marcarAgotado: (id: number, agotado: boolean) => pedir<Producto>(`/api/productos/${id}/agotado`, 'PUT', { agotado }),
 		crearPedido: (p: CrearPedidoInput) => pedir<Pedido>('/api/pedidos', 'POST', p),
 		pedidos: (filtro: { canal?: Canal; estado?: Estado; fecha?: string } = {}) =>
 			pedir<Pedido[]>(`/api/pedidos${qs(filtro)}`),

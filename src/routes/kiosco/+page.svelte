@@ -46,7 +46,7 @@
 		const mins = ahora.getHours() * 60 + ahora.getMinutes();
 		fueraDeHorario = false; // TODO: restaurar → mins < 450 || mins >= 1170
 	}
-	const stream = crearStream({ 'pedido.creado': () => invalidateAll(), 'pedido.actualizado': () => invalidateAll() }, { alAbrir: () => invalidateAll() });
+	const stream = crearStream({ 'pedido.creado': () => invalidateAll(), 'pedido.actualizado': () => invalidateAll(), 'producto.actualizado': () => invalidateAll() }, { alAbrir: () => invalidateAll() });
 
 	onMount(() => {
 		stream.abrir();

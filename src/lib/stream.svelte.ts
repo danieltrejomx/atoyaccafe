@@ -3,7 +3,7 @@ import type { EventosSSE, NombreEvento } from './types';
 
 type Manejadores = { [K in NombreEvento]?: (data: EventosSSE[K]) => void };
 
-const EVENTOS: NombreEvento[] = ['pedido.creado', 'pedido.actualizado', 'turno.listo', 'insumo.actualizado', 'frase.hablar'];
+const EVENTOS: NombreEvento[] = ['pedido.creado', 'pedido.actualizado', 'turno.listo', 'insumo.actualizado', 'frase.hablar', 'producto.actualizado'];
 
 /**
  * Uso en un componente:
