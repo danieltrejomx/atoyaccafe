@@ -10,12 +10,11 @@ export function pedidosVivos(alNuevo?: (p: Pedido) => void) {
 	let ahora = $state(Date.now());
 	let primera = true;
 
-	/** No mostrar pedidos que esperan terminal física (kiosco tablet / mesa). Cel y online sí se muestran. */
+	/** Solo esconder pedidos de tarjeta pendientes de terminal (esperando que pasen la tarjeta). */
 	const visible = (p: Pedido) => {
 		if (p.pagoEstado === 'pagado') return true;
-		if (p.canal === 'online') return true;
-		if (p.canal === 'kiosco' && (p as any).origen === 'celular') return true;
-		if ((p.canal === 'kiosco' || p.canal === 'mesa') && p.pagoEstado === 'pendiente') return false;
+		// Tarjeta en tablet esperando terminal: no mostrar hasta que confirme
+		if (p.pagoMetodo === 'tarjeta' && p.pagoEstado === 'pendiente' && (p as any).origen === 'sucursal') return false;
 		return true;
 	};
 	const poner = (p: Pedido) => (lista = [p, ...lista.filter((x) => x.id !== p.id)].filter(visible));
