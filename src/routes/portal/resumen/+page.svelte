@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PopupPrueba from '$lib/sitio/PopupPrueba.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { NOMBRE_CANAL, pesos } from '$lib/portal/acceso';
@@ -73,6 +74,8 @@
 			: `${formatearFecha(fechaInicio)} – ${formatearFecha(fechaFin)}`
 	);
 </script>
+
+<PopupPrueba />
 
 <div class="pagina">
 	<div class="cabecera-resumen">

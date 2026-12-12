@@ -2,6 +2,7 @@
 	import '$lib/sitio/sitio.css';
 	import Cabecera from '$lib/sitio/Cabecera.svelte';
 	import Pie from '$lib/sitio/Pie.svelte';
+	import PopupPrueba from '$lib/sitio/PopupPrueba.svelte';
 
 	let { children } = $props();
 </script>
@@ -11,4 +12,5 @@
 	<Cabecera />
 	<main id="contenido">{@render children()}</main>
 	<Pie />
+	<PopupPrueba />
 </div>
