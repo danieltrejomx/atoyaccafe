@@ -2,11 +2,12 @@
 	import type { Pedido, PedidoItem } from '$lib/types';
 	import { ETIQUETA_CANAL, SIGUIENTE, pesos, tiempo } from './acceso';
 
-	let { pedido, ahora, puedeCobrar, accion }: {
+	let { pedido, ahora, puedeCobrar, accion, onagregar }: {
 		pedido: Pedido;
 		ahora: number;
 		puedeCobrar: boolean;
 		accion: (tipo: 'avanzar' | 'cancelar' | 'cobrar', p: Pedido) => void;
+		onagregar?: (p: Pedido) => void;
 	} = $props();
 
 	const t = $derived(tiempo(pedido.creadoEn, ahora));
@@ -337,6 +338,9 @@
 			{:else if sig}
 				<button class="btn" class:sec={pedido.estado === 'listo'} onclick={() => accion('avanzar', pedido)}>{sig.texto}</button>
 			{/if}
+			{#if onagregar && (pedido.estado === 'nuevo' || pedido.estado === 'preparando')}
+				<button class="btn quieto agregar" onclick={() => onagregar?.(pedido)}>+ Agregar</button>
+			{/if}
 			<button class="btn quieto cancelar" onclick={() => accion('cancelar', pedido)}>Cancelar pedido</button>
 		</div>
 	{/if}
@@ -378,6 +382,7 @@
 	.pend { margin: calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4)) 0; padding: var(--sp-2) var(--sp-4); background: var(--c-maiz-claro); color: var(--c-preparando); font: 600 var(--fs-14) var(--f-titulo); }
 	.acciones { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; justify-content: space-between; }
 	.cancelar { color: var(--c-cancelado) !important; padding-inline: var(--sp-2) !important; font-size: var(--fs-14) !important; }
+	.agregar { color: var(--c-bosque) !important; font-weight: 700 !important; font-size: var(--fs-14) !important; }
 
 	/* Countdown timer */
 	.countdown { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; font-weight: 700; font-size: var(--fs-16); color: var(--c-bosque); background: #fff; padding: 4px 12px; border-radius: var(--r-pill); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }

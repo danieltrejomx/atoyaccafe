@@ -210,6 +210,43 @@ export function crearPedido(input: CrearPedidoInput): { pedido: Pedido; creado: 
 	return r;
 }
 
+/** Agrega ítems a un pedido existente (para sumar productos desde el portal). */
+export function agregarItemsPedido(pedidoId: number, items: { productoId: number; cantidad: number; opcionIds: number[] }[]): Pedido {
+	const db = getDb();
+	const p = requerir(pedidoId);
+	if (p.estado === 'cancelado' || p.estado === 'entregado')
+		throw new ErrorNegocio('No se puede agregar a un pedido ' + p.estado, 409);
+
+	const r = db.transaction((tx) => {
+		const prodIds = items.map(i => i.productoId);
+		const prods = tx.select().from(productos).where(inArray(productos.id, prodIds)).all();
+		const allOpIds = items.flatMap(i => i.opcionIds);
+		const ops = allOpIds.length ? tx.select().from(opciones).where(inArray(opciones.id, allOpIds)).all() : [];
+
+		let extraTotal = 0;
+		const lineas = items.map(it => {
+			const prod = prods.find(x => x.id === it.productoId);
+			if (!prod) throw new ErrorNegocio('Producto no encontrado');
+			const elegidas = it.opcionIds.map(oid => {
+				const o = ops.find(x => x.id === oid && x.productoId === prod.id);
+				if (!o) throw new ErrorNegocio(`Opción no encontrada para ${prod.nombre}`);
+				return o;
+			});
+			const precioUnit = prod.precio + elegidas.reduce((s, o) => s + o.precioExtra, 0);
+			extraTotal += precioUnit * it.cantidad;
+			return { productoId: prod.id, nombre: prod.nombre, cantidad: it.cantidad, precioUnit, opciones: elegidas.map(o => ({ id: o.id, nombre: o.nombre, precioExtra: o.precioExtra })) };
+		});
+
+		tx.insert(pedidoItems).values(lineas.map(l => ({ pedidoId, ...l, notas: null }))).run();
+		tx.update(pedidos).set({ total: p.total + extraTotal, actualizadoEn: Date.now() }).where(eq(pedidos.id, pedidoId)).run();
+
+		return obtenerPedido(pedidoId, tx)!;
+	}, { behavior: 'immediate' });
+
+	publicar(r);
+	return r;
+}
+
 function publicar(p: Pedido) {
 	emitir('pedido.actualizado', p);
 }

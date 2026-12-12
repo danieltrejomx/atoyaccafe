@@ -15,8 +15,35 @@
 	const canalActivo = $derived(tab === 'todos' ? canalCaptura : tab);
 	let sonido = $state(false);
 	let destello = $state<Canal | null>(null);
+	import { api } from '$lib/api';
+	import type { Pedido, Producto } from '$lib/types';
+
 	let capturando = $state(false);
 	let agotados = $state(false);
+	let agregandoA = $state<Pedido | null>(null);
+	let productosLista = $state<Producto[]>([]);
+	let agregandoOcupado = $state(false);
+
+	async function abrirAgregar(p: Pedido) {
+		agregandoA = p;
+		if (!productosLista.length) productosLista = await api.productos();
+	}
+
+	async function agregarProducto(prod: Producto) {
+		if (!agregandoA || agregandoOcupado) return;
+		agregandoOcupado = true;
+		try {
+			const r = await fetch(`/api/pedidos/${agregandoA.id}/items`, {
+				method: 'PUT',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ items: [{ productoId: prod.id, cantidad: 1, opcionIds: [] }] })
+			});
+			if (!r.ok) { const d = await r.json(); alert(d.error); return; }
+			await pv.recargar();
+			agregandoA = null;
+		} catch (e) { alert((e as Error).message); }
+		finally { agregandoOcupado = false; }
+	}
 	let verCerrados = $state(false);
 	let ctx: AudioContext | undefined;
 	const puedeCobrar = $derived(data.usuario?.rol !== 'cocina');
@@ -143,7 +170,7 @@
 				<div class="col">
 					<h2 class="etiqueta">{titulo} ({grupo.length})</h2>
 					{#each grupo as p (p.id)}
-						<TarjetaPedido pedido={p} ahora={pv.ahora} {puedeCobrar} accion={pv.accion} />
+						<TarjetaPedido pedido={p} ahora={pv.ahora} {puedeCobrar} accion={pv.accion} onagregar={puedeCobrar ? abrirAgregar : undefined} />
 					{:else}
 						<p class="vacio">{estado === 'nuevo' ? `Sin pedidos${tab === 'todos' ? '' : ` de ${NOMBRE_CANAL[tab]}`} por ahora.` : 'Nada aquí.'}</p>
 					{/each}
@@ -154,7 +181,7 @@
 			<h2 class="etiqueta">Cerrados hoy ({cerrados.length})</h2>
 			<div class="rejilla">
 				{#each cerrados as p (p.id)}
-					<TarjetaPedido pedido={p} ahora={pv.ahora} {puedeCobrar} accion={pv.accion} />
+					<TarjetaPedido pedido={p} ahora={pv.ahora} {puedeCobrar} accion={pv.accion} onagregar={puedeCobrar ? abrirAgregar : undefined} />
 				{:else}
 					<p class="vacio">Ningún pedido cerrado{tab === 'todos' ? '' : ` de ${NOMBRE_CANAL[tab]}`}.</p>
 				{/each}
@@ -180,6 +207,25 @@
 				<button class="btn quieto chico" onclick={() => (capturando = false)} aria-label="Cerrar"><Icono nombre="x" /></button>
 			</div>
 			{#key canalActivo}<CapturaManual canal={canalActivo} onCreado={() => ((capturando = false), pv.recargar())} />{/key}
+		</div>
+	</div>
+{/if}
+
+{#if agregandoA}
+	<div class="modal-fondo" role="presentation" onclick={(e) => e.target === e.currentTarget && (agregandoA = null)}>
+		<div class="modal-agregar" role="dialog">
+			<div class="ma-header">
+				<h2>Agregar al pedido #{agregandoA.turno}</h2>
+				<button class="ma-cerrar" onclick={() => (agregandoA = null)}>✕</button>
+			</div>
+			<div class="ma-lista">
+				{#each productosLista.filter(p => p.activo) as prod (prod.id)}
+					<button class="ma-prod" disabled={agregandoOcupado} onclick={() => agregarProducto(prod)}>
+						<span class="ma-nombre">{prod.nombre}</span>
+						<span class="ma-precio">${prod.precio}</span>
+					</button>
+				{/each}
+			</div>
 		</div>
 	</div>
 {/if}
@@ -217,4 +263,15 @@
 	.megafono { background: var(--c-maiz); color: var(--c-bosque); }
 	.megafono:hover { background: var(--c-maiz-claro); }
 	@media (prefers-reduced-motion: reduce) { .parpadea { animation: none; background: var(--c-maiz-claro); } }
+	/* Modal agregar producto */
+	.modal-agregar { background: var(--c-papel); border-radius: var(--r-lg); width: 90%; max-width: 420px; max-height: 80vh; display: flex; flex-direction: column; overflow: hidden; }
+	.ma-header { display: flex; justify-content: space-between; align-items: center; padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--c-linea); }
+	.ma-header h2 { margin: 0; font-size: var(--fs-18); }
+	.ma-cerrar { border: 0; background: none; font-size: 20px; cursor: pointer; color: var(--c-texto-suave); }
+	.ma-lista { overflow-y: auto; padding: var(--sp-2); display: flex; flex-direction: column; gap: 2px; }
+	.ma-prod { display: flex; justify-content: space-between; align-items: center; padding: var(--sp-2) var(--sp-3); border: 0; background: none; border-radius: var(--r-md); cursor: pointer; font: 400 var(--fs-14) var(--f-texto); text-align: left; }
+	.ma-prod:hover { background: var(--c-arena); }
+	.ma-prod:disabled { opacity: 0.5; }
+	.ma-nombre { font-weight: 600; }
+	.ma-precio { color: var(--c-bosque); font-weight: 700; }
 </style>
