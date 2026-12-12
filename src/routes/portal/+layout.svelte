@@ -27,50 +27,59 @@
 	const esAdmin = $derived(data.usuario?.rol === 'admin');
 	interface PropinaPersona { nombre: string; bruto: number; neto: number }
 	const CAJA_BASE = 400;
-	interface ResumenTurno { efectivo: number; tarjeta: number; propinas: number; propinasNetas: number; saldoCaja: number; entregarDueno: number; propinasPorPersona: PropinaPersona[]; pedidos: { nombre: string; total: number; propina: number; metodo: string }[]; totalPedidos: number }
+	interface ResumenTurno {
+		fondoInicial: number;
+		efectivo: number; tarjeta: number;
+		gastos: number; detalleGastos: { concepto: string; monto: number }[];
+		misPropinasNetas: number; misPropinas: number;
+		saldoCaja: number;
+		dejaAlSiguiente: number;
+		entregarGerente: number;
+		esUltimoTurno: boolean;
+	}
 	let resumenTurno = $state<ResumenTurno | null>(null);
+	let entregarA = $state<string>('');
 	const COMISION = 0.025;
 
 	async function cargarResumenTurno() {
 		resumenTurno = null;
 		try {
+			const miNombre = data.usuario?.nombre ?? '';
 			const [movs, pedidos] = await Promise.all([api.movimientosCaja(), api.pedidos({ estado: undefined as any })]);
-			const efectivo = movs.filter(m => m.tipo === 'venta_efectivo').reduce((s, m) => s + m.monto, 0);
-			const tarjeta = movs.filter(m => m.tipo === 'venta_tarjeta').reduce((s, m) => s + m.monto, 0);
-			// Saldo en caja = solo efectivo físico desde el último fondo inicial (turno actual)
-			const esEfectivoCaja = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'ajuste' || t === 'ingreso';
-			const esEntrada = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'venta_tarjeta' || t === 'ajuste' || t === 'ingreso';
-			const primerFondo = movs.findIndex((m: any) => m.tipo === 'fondo_inicial');
-			const hasta = primerFondo >= 0 ? primerFondo + 1 : movs.length;
-			const saldoCaja = movs.slice(0, hasta).reduce((acc: number, m: any) => {
-				if (esEfectivoCaja(m.tipo)) return acc + m.monto;
-				if (!esEntrada(m.tipo)) return acc - m.monto;
-				return acc;
-			}, 0);
-			const hoy = pedidos.filter(p => p.pagoEstado === 'pagado' && p.estado !== 'cancelado');
-			const propinas = hoy.reduce((s, p) => s + (p.propina ?? 0), 0);
-			// Propinas por persona
+
+			// Movimientos de MI turno (desde mi fondo_inicial)
+			const miFondoIdx = movs.findIndex((m: any) => m.tipo === 'fondo_inicial' && m.usuario === miNombre);
+			const misMov = miFondoIdx >= 0 ? movs.slice(0, miFondoIdx + 1) : movs;
+
+			const fondoInicial = misMov.find((m: any) => m.tipo === 'fondo_inicial')?.monto ?? CAJA_BASE;
+			const efectivo = misMov.filter((m: any) => m.tipo === 'venta_efectivo').reduce((s: number, m: any) => s + m.monto, 0);
+			const tarjeta = misMov.filter((m: any) => m.tipo === 'venta_tarjeta').reduce((s: number, m: any) => s + m.monto, 0);
+			const gastosMov = misMov.filter((m: any) => m.tipo === 'retiro' || m.tipo === 'gasto').filter((m: any) => !m.concepto?.toLowerCase().includes('propina'));
+			const gastos = gastosMov.reduce((s: number, m: any) => s + m.monto, 0);
+			const detalleGastos = gastosMov.map((m: any) => ({ concepto: m.concepto || 'Retiro', monto: m.monto }));
+
+			// Mis propinas (solo las mías)
+			const hoy = pedidos.filter((p: any) => p.pagoEstado === 'pagado' && p.estado !== 'cancelado');
 			const cajero = new Map<number, string>();
 			for (const m of movs) if (m.pedidoId && m.usuario) cajero.set(m.pedidoId, m.usuario);
-			const porPersona = new Map<string, number>();
+			let misPropinas = 0;
 			for (const p of hoy) {
 				if ((p.propina ?? 0) <= 0) continue;
-				const nombre = cajero.get(p.id) ?? 'Sin asignar';
-				porPersona.set(nombre, (porPersona.get(nombre) ?? 0) + p.propina);
+				if ((cajero.get(p.id) ?? '') === miNombre) misPropinas += p.propina;
 			}
-			const propinasPorPersona = [...porPersona.entries()]
-				.map(([nombre, bruto]) => ({ nombre, bruto, neto: Math.round(bruto * (1 - COMISION)) }))
-				.sort((a, b) => b.bruto - a.bruto);
-			const lista = hoy.map(p => ({
-				nombre: p.cliente || `Pedido #${p.turno}`,
-				total: p.total,
-				propina: p.propina ?? 0,
-				metodo: p.pagoMetodo ?? 'efectivo'
-			}));
-			const propinasNetas = propinasPorPersona.reduce((s, p) => s + p.neto, 0);
-			const entregarDueno = Math.max(0, saldoCaja - CAJA_BASE - propinasNetas);
-			resumenTurno = { efectivo, tarjeta, propinas, propinasNetas, saldoCaja, entregarDueno, propinasPorPersona, pedidos: lista, totalPedidos: hoy.reduce((s, p) => s + p.total, 0) };
-		} catch {}
+			const misPropinasNetas = Math.round(misPropinas * (1 - COMISION));
+
+			const saldoCaja = fondoInicial + efectivo - gastos;
+			const dejaAlSiguiente = saldoCaja - misPropinasNetas;
+
+			// ¿Es el último turno del día? (si no hay otro fondo después del mío)
+			const otroFondo = movs.findIndex((m: any) => m.tipo === 'fondo_inicial' && m.usuario !== miNombre);
+			const esUltimoTurno = otroFondo < 0 || otroFondo > miFondoIdx;
+			// Si es último turno: entregar al gerente = saldo - propinas - 400
+			const entregarGerente = esUltimoTurno ? Math.max(0, dejaAlSiguiente - CAJA_BASE) : 0;
+
+			resumenTurno = { fondoInicial, efectivo, tarjeta, gastos, detalleGastos, misPropinas, misPropinasNetas, saldoCaja, dejaAlSiguiente, entregarGerente, esUltimoTurno };
+		} catch (e) { console.error(e); }
 	}
 
 	const esCajaOAdmin = $derived(data.usuario?.rol === 'admin' || data.usuario?.rol === 'caja');
@@ -139,12 +148,16 @@
 		enviando = true;
 		errorTurno = '';
 		try {
-			// Registrar retiro de propinas antes de cerrar
-			if (resumenTurno && resumenTurno.propinasNetas > 0) {
-				const detalle = resumenTurno.propinasPorPersona.map(pp => `${pp.nombre}: ${pp.neto}`).join(', ');
-				await api.crearMovCaja({ tipo: 'retiro', monto: resumenTurno.propinasNetas, concepto: `Retiro propinas (${detalle})` });
+			const miNombre = data.usuario?.nombre ?? '';
+			// Registrar retiro de MIS propinas
+			if (resumenTurno && resumenTurno.misPropinasNetas > 0) {
+				await api.crearMovCaja({ tipo: 'retiro', monto: resumenTurno.misPropinasNetas, concepto: `Retiro propinas (${miNombre}: ${resumenTurno.misPropinasNetas})` });
 			}
-			const cajaCierre = resumenTurno ? resumenTurno.saldoCaja - (resumenTurno.propinasNetas ?? 0) : 0;
+			// Si es último turno y entrega al gerente, registrarlo
+			if (resumenTurno?.esUltimoTurno && resumenTurno.entregarGerente > 0 && entregarA) {
+				await api.crearMovCaja({ tipo: 'retiro', monto: resumenTurno.entregarGerente, concepto: `Entrega a ${entregarA}` });
+			}
+			const cajaCierre = resumenTurno ? resumenTurno.dejaAlSiguiente - (resumenTurno.esUltimoTurno ? resumenTurno.entregarGerente : 0) : CAJA_BASE;
 			await api.cerrarTurno(Math.max(0, cajaCierre));
 		} catch (e) {
 			errorTurno = (e as Error).message;
@@ -313,49 +326,61 @@
 	<div class="modal-fondo" role="presentation" onclick={(e) => e.target === e.currentTarget && (cerrando = false)}>
 		<div class="modal turno-card" role="dialog" aria-modal="true" aria-label="Cerrar turno">
 			<h2>Cerrar turno</h2>
-			<p class="suave">Turno de {turno?.nombre}. Caja inicial: {pesos(turno?.cajaInicial ?? 0)}</p>
 			{#if resumenTurno}
 				<div class="resumen-turno">
-					<div class="rt-fila"><span>Ventas efectivo</span><strong>{pesos(resumenTurno.efectivo)}</strong></div>
-					<div class="rt-fila"><span>Ventas tarjeta</span><strong>{pesos(resumenTurno.tarjeta)}</strong></div>
-					<div class="rt-fila rt-total"><span>Total ventas</span><strong>{pesos(resumenTurno.efectivo + resumenTurno.tarjeta)}</strong></div>
-
-					<!-- Efectivo en caja -->
+					<div class="rt-fila"><span>Empezaste con</span><strong>{pesos(resumenTurno.fondoInicial)}</strong></div>
+					<div class="rt-fila"><span>Entró en efectivo</span><strong class="rt-propina-color">+{pesos(resumenTurno.efectivo)}</strong></div>
+					<div class="rt-fila"><span>Entró en tarjeta</span><strong class="azul-txt">+{pesos(resumenTurno.tarjeta)}</strong></div>
+					{#if resumenTurno.gastos > 0}
+						<div class="rt-fila"><span>Gastos/retiros</span><strong class="rojo-txt">-{pesos(resumenTurno.gastos)}</strong></div>
+						{#each resumenTurno.detalleGastos as g}
+							<p class="suave" style="margin:0;font-size:10px;padding-left:8px">{g.concepto}: -{pesos(g.monto)}</p>
+						{/each}
+					{/if}
 					<div class="rt-fila rt-saldo"><span>Efectivo en caja</span><strong>{pesos(resumenTurno.saldoCaja)}</strong></div>
 
-					<!-- Propinas a retirar -->
-					{#if resumenTurno.propinasPorPersona.length > 0}
-						<div class="rt-corte">
-							<h3>Retirar propinas</h3>
-							{#each resumenTurno.propinasPorPersona as pp}
-								<div class="rt-fila rt-corte-fila">
-									<span>{pp.nombre}</span>
-									<strong class="rt-propina-color">{pesos(pp.neto)}</strong>
-								</div>
-								<p class="suave" style="margin:0;font-size:10px;padding-left:8px">Bruto {pesos(pp.bruto)} − 2.5% terminal</p>
-							{/each}
-							<div class="rt-fila rt-corte-fila rt-queda">
-								<span>Queda en caja después de propinas</span>
-								<strong>{pesos(resumenTurno.saldoCaja - resumenTurno.propinasNetas)}</strong>
-							</div>
+					{#if resumenTurno.misPropinasNetas > 0}
+						<div class="rt-fila rt-corte-fila">
+							<span>Tus propinas</span>
+							<strong class="rt-propina-color">{pesos(resumenTurno.misPropinasNetas)}</strong>
 						</div>
+						<p class="suave" style="margin:0;font-size:10px">Bruto {pesos(resumenTurno.misPropinas)} − 2.5% terminal</p>
 					{/if}
 
-					{#if resumenTurno.pedidos.length > 0}
-						<div class="rt-pedidos">
-							{#each resumenTurno.pedidos as p}
-								<div class="rt-pedido">
-									<span>{p.nombre} ({p.metodo})</span>
-									<span>{pesos(p.total)}{p.propina ? ` +${pesos(p.propina)} prop` : ''}</span>
+					{#if resumenTurno.esUltimoTurno}
+						<!-- Último turno del día: entregar al gerente -->
+						<div class="rt-corte">
+							<div class="rt-fila rt-corte-fila"><span>Dejas en caja</span><strong>{pesos(CAJA_BASE)}</strong></div>
+							<div class="rt-fila rt-corte-fila rt-dueno">
+								<span>Entregar a gerente</span>
+								<strong>{pesos(resumenTurno.entregarGerente)}</strong>
+							</div>
+							{#if resumenTurno.entregarGerente > 0}
+								<div class="rt-selector">
+									<span>¿A quién se lo das?</span>
+									<div class="rt-selector-btns">
+										<button class:activo={entregarA === 'Aldo'} onclick={() => (entregarA = 'Aldo')}>Aldo</button>
+										<button class:activo={entregarA === 'Oscar'} onclick={() => (entregarA = 'Oscar')}>Oscar</button>
+									</div>
 								</div>
-							{/each}
+							{/if}
+						</div>
+					{:else}
+						<!-- Turno intermedio: dejar al siguiente -->
+						<div class="rt-corte">
+							<div class="rt-fila rt-corte-fila rt-queda">
+								<span>Dejas al siguiente turno</span>
+								<strong>{pesos(resumenTurno.dejaAlSiguiente)}</strong>
+							</div>
 						</div>
 					{/if}
 				</div>
 			{/if}
 			{#if errorTurno}<p class="error">{errorTurno}</p>{/if}
 			<div class="turno-btns">
-				<button class="btn lg" onclick={cerrarTurnoYSalir} disabled={enviando}>{enviando ? 'Cerrando…' : `Cerrar turno${resumenTurno?.propinasNetas ? ` · retirar propinas $${resumenTurno.propinasNetas}` : ''}`}</button>
+				<button class="btn lg" onclick={cerrarTurnoYSalir} disabled={enviando || (resumenTurno?.esUltimoTurno && resumenTurno?.entregarGerente > 0 && !entregarA)}>
+					{enviando ? 'Cerrando…' : resumenTurno?.esUltimoTurno ? `Cerrar turno · entregar ${pesos(resumenTurno?.entregarGerente ?? 0)}` : `Cerrar turno · dejar ${pesos(resumenTurno?.dejaAlSiguiente ?? 0)}`}
+				</button>
 				<button class="btn sec" onclick={() => (cerrando = false)}>Cancelar</button>
 			</div>
 		</div>
@@ -477,6 +502,12 @@
 	.rt-dueno { border-top: 1px solid var(--c-linea); padding-top: var(--sp-2); }
 	.rt-dueno strong { color: var(--c-bosque); font-size: var(--fs-20); }
 	.rt-queda strong { color: var(--c-hoja); }
+	.rt-selector { display: grid; gap: var(--sp-1); font: 600 var(--fs-14) var(--f-titulo); }
+	.rt-selector-btns { display: flex; gap: var(--sp-2); }
+	.rt-selector-btns button { flex: 1; padding: var(--sp-2); border: 1.5px solid var(--c-linea-fuerte); border-radius: var(--r-md); background: var(--c-blanco); font: 600 var(--fs-14) var(--f-titulo); cursor: pointer; }
+	.rt-selector-btns button.activo { background: var(--c-bosque); color: #fff; border-color: var(--c-bosque); }
+	.azul-txt { color: var(--c-nuevo, #42a5f5); }
+	.rojo-txt { color: var(--c-cancelado); }
 	.rt-propina { color: var(--c-hoja-fuerte); }
 	.rt-pedidos { max-height: 150px; overflow-y: auto; font-size: var(--fs-12); padding: var(--sp-2); background: var(--c-blanco); border-radius: var(--r-sm); margin-top: var(--sp-1); }
 	.rt-pedido { display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid var(--c-linea); }
