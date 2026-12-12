@@ -21,7 +21,13 @@ export const GET: RequestHandler = ({ params }) =>
 export const PATCH: RequestHandler = ({ params, request, locals }) =>
 	manejar(async () => {
 		const id = idDe(params.id);
-		const { estado, pagado, pagoMetodo } = patchPedidoSchema.parse(await cuerpo(request));
+		const { estado, pagado, pagoMetodo, propina } = patchPedidoSchema.parse(await cuerpo(request));
+		if (propina !== undefined) {
+			exigirRol(locals, 'admin', 'caja');
+			const { getDb, schema } = await import('$lib/server/db');
+			const { eq } = await import('drizzle-orm');
+			getDb().update(schema.pedidos).set({ propina, actualizadoEn: Date.now() }).where(eq(schema.pedidos.id, id)).run();
+		}
 		if (pagado) {
 			exigirRol(locals, 'admin', 'caja');
 			confirmarPago(id, pagoMetodo);

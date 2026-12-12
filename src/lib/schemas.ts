@@ -48,9 +48,10 @@ export const patchPedidoSchema = z
 		estado: z.enum(ESTADOS).optional(),
 		/** Confirmar cobro (caja). El método puede corregirse al confirmar. */
 		pagado: z.literal(true).optional(),
-		pagoMetodo: z.enum(PAGO_METODOS).optional()
+		pagoMetodo: z.enum(PAGO_METODOS).optional(),
+		propina: z.number().int().min(0).optional()
 	})
-	.refine((v) => v.estado || v.pagado, 'Indica estado o pagado');
+	.refine((v) => v.estado || v.pagado || v.propina !== undefined, 'Indica estado, pagado o propina');
 export type PatchPedidoInput = z.infer<typeof patchPedidoSchema>;
 
 export const loginSchema = z.object({ pin: z.string().regex(/^\d{4,8}$/, 'PIN inválido') });

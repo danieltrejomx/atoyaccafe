@@ -13,6 +13,38 @@
 	const t = $derived(tiempo(pedido.creadoEn, ahora));
 	const activo = $derived(pedido.estado !== 'entregado' && pedido.estado !== 'cancelado');
 	const pendiente = $derived(pedido.pagoEstado === 'pendiente');
+	let mostrarCobro = $state(false);
+	let propinaMonto = $state('');
+	let cobrando = $state(false);
+
+	async function cobrarCon(metodo: 'efectivo' | 'tarjeta') {
+		cobrando = true;
+		try {
+			// Si hay propina, actualizar el pedido primero
+			const propina = parseInt(propinaMonto) || 0;
+			if (propina > 0) {
+				await fetch(`/api/pedidos/${pedido.id}`, {
+					method: 'PATCH',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ propina })
+				});
+			}
+			if (metodo === 'tarjeta') {
+				// Iniciar cobro en terminal
+				const r = await fetch('/api/cobro', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ pedidoId: pedido.id })
+				});
+				if (!r.ok) { const d = await r.json(); alert(d.error); cobrando = false; return; }
+				alert('Enviado a la terminal. Espera a que el cliente pase su tarjeta.');
+			}
+			accion('cobrar', pedido);
+			mostrarCobro = false;
+			propinaMonto = '';
+		} catch (e) { alert((e as Error).message); }
+		cobrando = false;
+	}
 	const sig = $derived(SIGUIENTE[pedido.estado]);
 
 	// --- Countdown timer ---
@@ -334,7 +366,23 @@
 	{#if activo}
 		<div class="acciones">
 			{#if pendiente}
-				{#if puedeCobrar}<button class="btn pago" onclick={() => accion('cobrar', pedido)}>Cobrar {pesos(pedido.total)}</button>{/if}
+				{#if puedeCobrar}
+					{#if mostrarCobro}
+						<div class="cobro-panel">
+							<label class="cobro-propina">
+								<span>Propina ($)</span>
+								<input type="number" bind:value={propinaMonto} placeholder="0" min="0" inputmode="numeric" />
+							</label>
+							<div class="cobro-btns">
+								<button class="btn pago" disabled={cobrando} onclick={() => cobrarCon('efectivo')}>💵 Efectivo</button>
+								<button class="btn pago cobro-tarjeta" disabled={cobrando} onclick={() => cobrarCon('tarjeta')}>💳 Tarjeta</button>
+							</div>
+							<button class="btn quieto" onclick={() => (mostrarCobro = false)}>Cancelar</button>
+						</div>
+					{:else}
+						<button class="btn pago" onclick={() => (mostrarCobro = true)}>Cobrar {pesos(pedido.total)}</button>
+					{/if}
+				{/if}
 			{:else if sig}
 				<button class="btn" class:sec={pedido.estado === 'listo'} onclick={() => accion('avanzar', pedido)}>{sig.texto}</button>
 			{/if}
@@ -383,6 +431,12 @@
 	.acciones { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; justify-content: space-between; }
 	.cancelar { color: var(--c-cancelado) !important; padding-inline: var(--sp-2) !important; font-size: var(--fs-14) !important; }
 	.agregar { color: var(--c-bosque) !important; font-weight: 700 !important; font-size: var(--fs-14) !important; }
+	.cobro-panel { display: flex; flex-direction: column; gap: var(--sp-2); width: 100%; }
+	.cobro-propina { display: flex; align-items: center; gap: var(--sp-2); font: 600 var(--fs-14) var(--f-titulo); }
+	.cobro-propina input { width: 80px; height: 36px; border: 1.5px solid var(--c-linea-fuerte); border-radius: var(--r-md); text-align: center; font-size: var(--fs-16); }
+	.cobro-btns { display: flex; gap: var(--sp-2); }
+	.cobro-btns .btn { flex: 1; }
+	.cobro-tarjeta { background: var(--c-nuevo, #42a5f5) !important; }
 
 	/* Countdown timer */
 	.countdown { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; font-weight: 700; font-size: var(--fs-16); color: var(--c-bosque); background: #fff; padding: 4px 12px; border-radius: var(--r-pill); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
