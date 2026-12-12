@@ -1,134 +1,139 @@
 <script lang="ts">
 	import Icono from '$lib/sitio/Icono.svelte';
 	import Seo from '$lib/sitio/Seo.svelte';
-	import { NEGOCIO } from '$lib/sitio/negocio';
+	import { NEGOCIO, enlaceWa } from '$lib/sitio/negocio';
 </script>
 
 <Seo titulo="Inicio" descripcion="Ensaladas, chilaquiles, chapatas y café de grano en Santa Cruz Atoyac. Av. Popocatépetl 289, CDMX." />
 
-<!-- ══ MENÚ (literal del PDF) ══ -->
-<section id="menu" class="seccion">
-	<div class="contenedor centro">
-		<p class="etiqueta">Nuestro Menú</p>
-		<h1>Todo lo que <span class="acento">preparamos</span></h1>
-		<div class="menu-imgs">
-			<img src="/img/menu-p1.jpg" alt="Menú Atoyac – Ensaladas, Chilaquiles, Chapatas, Molletes, Fruta y Postres" width="1100" height="850" />
-			<img src="/img/menu-p2.jpg" alt="Menú Atoyac – Promos, Café caliente y Bebidas frías" width="1100" height="850" loading="lazy" />
-		</div>
-		<div class="menu-btns">
-			<a class="btn lg" href="/menu-atoyac.pdf" target="_blank" rel="noopener">Descargar Menú PDF</a>
-			<a class="btn lg secundario" href="/menu">Ver menú interactivo</a>
-		</div>
-	</div>
-</section>
+<div class="linktree">
+	<img src="/img/logo.svg" alt="Atoyac Café" class="logo" />
+	<h1>Atoyac Café</h1>
+	<p class="sub">Comida fresca para tu día a día</p>
+	<p class="direccion">
+		<a href={NEGOCIO.mapa} target="_blank" rel="noopener">
+			<Icono nombre="pin" tam={16} />
+			{NEGOCIO.direccion}
+		</a>
+	</p>
+	<p class="horario">Lun – Sáb · 7:30 am a 7:30 pm</p>
 
-<!-- ══ FOTOS DEL LOCAL ══ -->
-<section class="seccion fondo-claro">
-	<div class="contenedor">
-		<div class="fotos-local">
-			<img src="/img/local-barra.jpg" alt="Barra y kiosco de Atoyac Café" width="800" height="600" loading="lazy" />
-			<img src="/img/local-mesas.jpg" alt="Mesas de Atoyac Café" width="800" height="600" loading="lazy" />
+	<!-- Links principales -->
+	<div class="links">
+		<a class="link link-promo" href={enlaceWa('¡Hola! Quiero reclamar mi cappuccino gratis 🎉')}>
+			☕ Reclamar mi cappuccino GRATIS
+		</a>
+
+		<a class="link link-menu" href="/menu">
+			📋 Ver menú
+		</a>
+
+		<a class="link link-pedir" href="/kiosco">
+			📱 Pedir y pagar desde mi cel
+		</a>
+
+		<a class="link link-factura" href="/facturacion">
+			🧾 Solicitar factura
+		</a>
+
+		<a class="link link-mapa" href={NEGOCIO.mapa} target="_blank" rel="noopener">
+			📍 Cómo llegar · Google Maps
+		</a>
+	</div>
+
+	<!-- Apps delivery -->
+	<p class="seccion-titulo">Pide a domicilio</p>
+	<div class="apps">
+		<a class="app-link" href={NEGOCIO.didi} target="_blank" rel="noopener">
+			<img src="/img/apps/didi.svg" alt="DiDi Food" />
+			<span>DiDi Food</span>
+		</a>
+		<a class="app-link" href={NEGOCIO.rappi} target="_blank" rel="noopener">
+			<img src="/img/apps/rappi.svg" alt="Rappi" />
+			<span>Rappi</span>
+		</a>
+		<div class="app-link app-pronto">
+			<img src="/img/apps/uber-eats.svg" alt="Uber Eats" />
+			<span>Uber Eats <small>pronto</small></span>
 		</div>
 	</div>
-</section>
 
-<!-- ══ PEDIR EN LÍNEA ══ -->
-<section id="pedir" class="seccion">
-	<div class="contenedor centro">
-		<p class="etiqueta">Pide a domicilio</p>
-		<h2>Encuéntranos en tu <span class="acento">app favorita</span></h2>
-		<div class="apps">
-			<a class="tarjeta app" href={NEGOCIO.didi} target="_blank" rel="noopener">
-				<img src="/img/apps/didi.svg" alt="" width="56" height="56" />
-				<strong>DiDi Food</strong>
-				<span class="suave tag">Pedir ahora</span>
-			</a>
-			<a class="tarjeta app" href={NEGOCIO.rappi} target="_blank" rel="noopener">
-				<img src="/img/apps/rappi.svg" alt="" width="56" height="56" />
-				<strong>Rappi</strong>
-				<span class="suave tag">Pedir ahora</span>
-			</a>
-			<div class="tarjeta app pronto">
-				<img src="/img/apps/uber-eats.svg" alt="" width="56" height="56" />
-				<strong>Uber Eats</strong>
-				<span class="suave tag">Próximamente</span>
-			</div>
-		</div>
+	<!-- Redes sociales -->
+	<p class="seccion-titulo">Síguenos</p>
+	<div class="redes">
+		<a class="red-link" href={NEGOCIO.instagram} target="_blank" rel="noopener">
+			<Icono nombre="instagram" tam={24} />
+			<span>@atoyaccafe</span>
+		</a>
+		<a class="red-link" href={NEGOCIO.facebook} target="_blank" rel="noopener">
+			<Icono nombre="facebook" tam={24} />
+			<span>Atoyac Café</span>
+		</a>
+		<a class="red-link" href={NEGOCIO.google} target="_blank" rel="noopener">
+			<Icono nombre="pin" tam={24} />
+			<span>Califícanos</span>
+		</a>
 	</div>
-</section>
 
-<!-- ══ REDES Y CALIFICANOS ══ -->
-<section id="redes" class="seccion fondo-claro">
-	<div class="contenedor centro">
-		<p class="etiqueta">Síguenos</p>
-		<h2>Encuéntranos en <span class="acento">redes</span></h2>
-		<div class="redes">
-			<a class="tarjeta red ig" href={NEGOCIO.instagram} target="_blank" rel="noopener">
-				<Icono nombre="instagram" tam={32} />
-				<strong>Instagram</strong>
-				<span class="suave">@atoyaccafe</span>
-			</a>
-			<a class="tarjeta red fb" href={NEGOCIO.facebook} target="_blank" rel="noopener">
-				<Icono nombre="facebook" tam={32} />
-				<strong>Facebook</strong>
-				<span class="suave">Atoyac Café</span>
-			</a>
-			<a class="tarjeta red gm" href={NEGOCIO.google} target="_blank" rel="noopener">
-				<Icono nombre="pin" tam={32} />
-				<strong>Google Maps</strong>
-				<span class="suave">Califícanos</span>
-			</a>
-		</div>
-	</div>
-</section>
-
-<!-- ══ UBICACIÓN ══ -->
-<section id="ubicacion" class="seccion">
-	<div class="contenedor centro">
-		<p class="etiqueta">Visítanos</p>
-		<h2><span class="acento">{NEGOCIO.direccion}</span></h2>
-		<p class="suave lead">{NEGOCIO.zona}</p>
-		<p class="suave">{NEGOCIO.horario} · Domingo cerrado</p>
-		<a class="btn lg" href={NEGOCIO.mapa} target="_blank" rel="noopener"><Icono nombre="pin" />Ver en Google Maps</a>
-	</div>
-</section>
+	<p class="copy">© {new Date().getFullYear()} Atoyac Café · Santa Cruz Atoyac, CDMX</p>
+</div>
 
 <style>
-	/* ── Generales ── */
-	.centro { text-align: center; }
-	.fondo-claro { background: var(--c-salvia-claro, #f4f1ec); }
-	h2 { margin-bottom: var(--sp-5); }
-	.lead { font-size: var(--fs-18); max-width: 48ch; margin: var(--sp-3) auto var(--sp-5); }
+	.linktree {
+		min-height: 100dvh;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding: 40px 20px 60px;
+		background: linear-gradient(180deg, #f5f0e8 0%, #fff 100%);
+		font-family: var(--f-texto, system-ui);
+	}
+	.logo { width: 80px; margin-bottom: 12px; }
+	h1 { font: 700 28px var(--f-titulo, system-ui); color: var(--c-bosque, #2e7d32); margin: 0; }
+	.sub { color: #888; font-size: 15px; margin: 4px 0 12px; }
+	.direccion { margin: 0; font-size: 13px; }
+	.direccion a { color: var(--c-bosque, #2e7d32); text-decoration: none; display: flex; align-items: center; gap: 4px; }
+	.horario { font-size: 13px; color: #999; margin: 4px 0 24px; }
 
-	/* ── Menú imágenes ── */
-	.menu-imgs { display: grid; gap: var(--sp-4); margin: var(--sp-5) auto; max-width: 900px; }
-	.menu-imgs img { width: 100%; height: auto; border-radius: var(--r-lg); box-shadow: var(--sh-1); }
-	.menu-btns { display: flex; gap: var(--sp-3); justify-content: center; flex-wrap: wrap; }
+	/* Links principales */
+	.links { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 380px; }
+	.link {
+		display: block;
+		text-align: center;
+		padding: 16px 20px;
+		border-radius: 14px;
+		font: 600 16px var(--f-titulo, system-ui);
+		text-decoration: none;
+		transition: transform 0.15s, box-shadow 0.15s;
+	}
+	.link:active { transform: scale(0.97); }
+	.link-promo { background: linear-gradient(135deg, #2e7d32, #4caf50); color: #fff; font-size: 17px; box-shadow: 0 4px 16px rgba(76,175,80,0.3); }
+	.link-menu { background: #fff; color: var(--c-bosque, #2e7d32); border: 2px solid var(--c-bosque, #2e7d32); }
+	.link-pedir { background: #fff; color: #1565c0; border: 2px solid #1565c0; }
+	.link-factura { background: #fff; color: #6d4c41; border: 2px solid #d7ccc8; }
+	.link-mapa { background: #fff; color: #e65100; border: 2px solid #ffe0b2; }
 
-	/* ── Fotos del local ── */
-	.fotos-local { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
-	.fotos-local img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--r-lg); aspect-ratio: 4/3; }
+	/* Sección */
+	.seccion-titulo { font: 600 13px var(--f-titulo, system-ui); color: #aaa; text-transform: uppercase; letter-spacing: 0.08em; margin: 32px 0 12px; }
 
-	/* ── Apps delivery ── */
-	.apps { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); max-width: 720px; margin: var(--sp-5) auto 0; }
-	.app { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); padding: var(--sp-5); text-decoration: none; text-align: center; transition: transform .15s, box-shadow .15s; }
-	a.app:hover { transform: translateY(-2px); box-shadow: var(--sh-2); }
-	.app img { width: 56px; height: 56px; border-radius: var(--r-md); }
-	.app strong { font-size: var(--fs-18); }
-	.tag { font-size: var(--fs-14); }
-	.pronto { opacity: .5; cursor: default; }
+	/* Apps */
+	.apps { display: flex; gap: 16px; }
+	.app-link { display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; color: var(--c-texto, #333); font: 600 13px var(--f-titulo, system-ui); }
+	.app-link img { width: 48px; height: 48px; border-radius: 12px; }
+	.app-pronto { opacity: 0.4; }
+	.app-pronto small { font-weight: 400; color: #999; }
 
-	/* ── Redes ── */
-	.redes { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); max-width: 640px; margin: var(--sp-5) auto 0; }
-	.red { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); padding: var(--sp-5); text-decoration: none; text-align: center; transition: transform .15s; }
-	.red:hover { transform: translateY(-2px); }
-	.ig { color: #E4405F; }
-	.fb { color: #1877F2; }
-	.gm { color: #4285F4; }
-	.red strong { color: var(--c-texto); }
+	/* Redes */
+	.redes { display: flex; gap: 20px; }
+	.red-link { display: flex; align-items: center; gap: 6px; text-decoration: none; color: var(--c-texto, #555); font: 500 14px var(--f-texto, system-ui); transition: color 0.15s; }
+	.red-link:hover { color: var(--c-bosque, #2e7d32); }
 
-	/* ── Responsive ── */
-	@media (max-width: 760px) {
-		.fotos-local { grid-template-columns: 1fr; }
+	.copy { font-size: 11px; color: #ccc; margin-top: 40px; }
+
+	@media (max-width: 480px) {
+		.linktree { padding: 32px 16px 48px; }
+		.logo { width: 64px; }
+		h1 { font-size: 24px; }
+		.redes { flex-direction: column; gap: 12px; }
 	}
 </style>

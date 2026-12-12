@@ -159,8 +159,9 @@
 
 			<!-- Teléfono para recibo -->
 			<label class="tel-label">
-				<span>WhatsApp para tu recibo <small>(opcional)</small></span>
+				<span>WhatsApp para recibo y factura <small>(opcional)</small></span>
 				<input class="tel-input" bind:value={telefono} maxlength="10" autocomplete="off" placeholder="10 dígitos" inputmode="numeric" />
+				<small class="tel-nota">Te enviamos tu recibo por WhatsApp. Si necesitas factura, la puedes solicitar en cafeatoyac.com.mx</small>
 			</label>
 
 			<!-- Aviso celular -->
@@ -396,6 +397,7 @@
 	.tel-label small { font-weight: 400; color: var(--c-texto-suave); }
 	.tel-input { height: 48px; font-size: var(--fs-20) !important; text-align: center; border: 1.5px solid var(--c-linea-fuerte); border-radius: var(--r-md); padding: 0 var(--sp-4); font-family: var(--f-texto); background: var(--c-blanco); font-variant-numeric: tabular-nums; letter-spacing: 0.05em; }
 	.tel-input:focus-visible { outline: none; box-shadow: var(--foco); }
+	.tel-nota { font-size: var(--fs-12) !important; color: var(--c-texto-suave); text-align: center; font-weight: 400; line-height: 1.4; }
 
 	/* Propina */
 	.propina-bloque {
