@@ -57,11 +57,13 @@
 				let txt = `${i.cantidad} ${i.nombre}`;
 				const ops = i.opciones?.map(o => o.nombre).filter(Boolean);
 				if (ops?.length) txt += `, con ${ops.join(' y ')}`;
-				if (i.notas && i.notas.includes('Sin')) txt += `. ${i.notas}`;
+				if (i.notas) txt += `. ${i.notas}`;
 				return txt;
 			}).join('. ');
-			const nota = p.notas ? `. Nota: ${p.notas}` : '';
-			anunciar(`Nuevo pedido, turno ${p.turno}. ${detalles}${nota}`);
+			const nota = p.notas ? `. Nota especial: ${p.notas}` : '';
+			const llevar = p.notas?.toLowerCase().includes('llevar') ? ' Para llevar.' : '';
+			// Intentar anunciar inmediatamente y con retry
+			setTimeout(() => anunciar(`¡Nuevo pedido! Turno ${p.turno}.${llevar} ${detalles}${nota}. ¡Apúrale!`), 500);
 		}
 	});
 	onMount(() => {
@@ -92,12 +94,17 @@
 
 	function anunciar(texto: string) {
 		if (typeof speechSynthesis === 'undefined') return;
+		// Recargar voces por si no se cargaron
+		if (!voces.length) voces = speechSynthesis.getVoices();
 		speechSynthesis.cancel();
 		const u = new SpeechSynthesisUtterance(texto);
 		u.lang = 'es-MX';
-		u.rate = 0.9;
+		u.rate = 0.85;
+		u.pitch = 1.05;
 		u.volume = 1;
-		const voz = voces.find((v) => v.lang.replace('_', '-') === 'es-MX') ?? voces.find((v) => v.lang.startsWith('es'));
+		const voz = voces.find((v) => /es.MX/i.test(v.lang.replace('_', '-')))
+			?? voces.find((v) => v.lang.startsWith('es'))
+			?? voces[0];
 		if (voz) u.voice = voz;
 		speechSynthesis.speak(u);
 	}
