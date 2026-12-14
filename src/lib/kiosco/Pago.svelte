@@ -61,7 +61,7 @@
 	const totalConDescuento = $derived(cuponEstado === 'valido' && cuponPorcentaje < 100
 		? carrito.total - descuentoMonto
 		: carrito.total);
-	let metodoSeleccionado = $state<PagoMetodo | null>(null);
+	let metodoSeleccionado = $state<PagoMetodo | null>(tablet ? 'tarjeta' : null);
 	const metodos = $derived(tablet
 		? [
 			{ id: 'efectivo' as PagoMetodo, nombre: 'Efectivo', icono: 'efectivo' as NombreIcono },
