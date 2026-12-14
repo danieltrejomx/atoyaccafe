@@ -18,145 +18,178 @@
 	let vistaCocina = $state(true);
 	let seq = 0;
 
-	const RECETAS_COCINA: Record<string, { categoria: string; pasos: string[] }> = {
-		'Ensalada Tradicional': { categoria: 'Ensaladas', pasos: [
-			'🥬 Lavar bien la lechuga y la espinaca con agua',
-			'✂️ Picar 80g de lechuga en trozos medianos con la mano (no cuchillo)',
-			'🥬 Agregar 30g de espinaca baby entera (un puño)',
-			'🍅 Cortar 5 tomates cherry a la mitad con cuchillo',
-			'🥕 Rallar 30g de zanahoria con el rallador grueso',
-			'🥒 Cortar 40g de pepino en rodajas delgadas',
-			'🥑 Cortar ¼ de aguacate en rebanadas y ponerlo encima',
-			'🧀 Cortar 40g de queso panela en cubitos pequeños',
-			'🫗 Poner 15g de crotones (el puñito de la bolsa) encima',
-			'🫗 Espolvorear 1 cucharada de semillas de girasol',
-			'🥗 Servir aparte 40ml del aderezo que pida: ranch o mil islas'
+	const RECETAS_COCINA: Record<string, { categoria: string; precio: number; plato: string; pasos: string[]; nota?: string; llevar?: string }> = {
+		// ═══════ ENSALADAS ═══════
+		'Sencilla': { categoria: 'Ensaladas', precio: 70, plato: 'Tazón blanco inclinado', pasos: [
+			'🥬 Cama de lechuga — 2 puños',
+			'🌿 Espinaca — 1 puño',
+			'🥕 Zanahoria rallada — 1 puñito',
+			'🥒 Pepino — 5 rodajas',
+			'🍅 Jitomate — 3 rodajas',
+			'🫐 Arándanos rojos y nuez — 1 cda c/u',
+			'🧀 Crutones, parmesano y semillas — 8 pzas · 1 cda · 1 cdita',
+		], nota: 'Aderezo siempre APARTE: César, ranch o mil islas', llevar: 'Bowl kraft → aderezo en refractario chico con tapa → tapa transparente → bolsa kraft' },
+
+		'Ensalada de pollo': { categoria: 'Ensaladas', precio: 100, plato: 'Tazón blanco inclinado', pasos: [
+			'🥬 Base igual que la Sencilla (pasos 1-7)',
+			'🍗 Proteína: pollo (120 g) al centro',
+		], nota: 'Aderezo siempre APARTE: César, ranch o mil islas', llevar: 'Bowl kraft → aderezo en refractario chico con tapa → tapa transparente → bolsa kraft' },
+
+		'Ensalada de atún': { categoria: 'Ensaladas', precio: 95, plato: 'Tazón blanco inclinado', pasos: [
+			'🥬 Base igual que la Sencilla (pasos 1-7)',
+			'🐟 Proteína: 1 lata de atún escurrida al centro',
+		], nota: 'Aderezo siempre APARTE: César, ranch o mil islas', llevar: 'Bowl kraft → aderezo en refractario chico con tapa → tapa transparente → bolsa kraft' },
+
+		'Ensalada de bistec': { categoria: 'Ensaladas', precio: 110, plato: 'Tazón blanco inclinado', pasos: [
+			'🥬 Base igual que la Sencilla (pasos 1-7)',
+			'🥩 Proteína: bistec de res (120 g) al centro',
+		], nota: 'Aderezo siempre APARTE: César, ranch o mil islas', llevar: 'Bowl kraft → aderezo en refractario chico con tapa → tapa transparente → bolsa kraft' },
+
+		// ═══════ CHILAQUILES VERDES ═══════
+		'Chilaquiles sencillos': { categoria: 'Chilaquiles', precio: 65, plato: 'Plato blanco plano', pasos: [
+			'🌽 Totopos en el plato — 2 puños',
+			'🍲 Salsa verde caliente encima — 1 taza',
+			'🧀 Queso — 1 puñito',
+			'🧅 Cebolla — 4 aros',
+			'🥛 Crema con el botecito (hilito) — 5 pasadas',
+			'🥑 Aguacate — 3 rodajitas',
+			'🫘 Frijoles al lado (microondas tantito) — 3 cdas',
+		], nota: 'Crema con el botecito en hilito: 5 pasadas', llevar: 'Bowl kraft → frijoles en refractario chico con tapa → tapa transparente → bolsa kraft' },
+
+		'Chilaquiles con pollo': { categoria: 'Chilaquiles', precio: 90, plato: 'Plato blanco plano', pasos: [
+			'🌽 Base igual que los sencillos (pasos 1-6)',
+			'🍗 Proteína hasta arriba: pollo (120 g)',
+			'🫘 Frijoles al lado — 3 cdas',
+		], llevar: 'Bowl kraft → frijoles en refractario chico con tapa → tapa transparente → bolsa kraft' },
+
+		'Chilaquiles con res': { categoria: 'Chilaquiles', precio: 100, plato: 'Plato blanco plano', pasos: [
+			'🌽 Base igual que los sencillos (pasos 1-6)',
+			'🥩 Proteína hasta arriba: res (120 g)',
+			'🫘 Frijoles al lado — 3 cdas',
+		], llevar: 'Bowl kraft → frijoles en refractario chico con tapa → tapa transparente → bolsa kraft' },
+
+		// ═══════ MOLLETES ═══════
+		'Molletes sencillos': { categoria: 'Molletes', precio: 50, plato: 'Plato blanco plano', pasos: [
+			'🥖 Pan abierto y caliente — 2 mitades',
+			'🫘 Frijoles — 2 cdas por pan',
+			'🧀 Queso manchego — 1 rebanada por pan',
+			'🔥 Gratinar hasta derretir',
+			'🌶 Pico de gallo — 1 refractario chico',
+		], llevar: 'Molletes en división grande de charola 3 div → pico de gallo en refractario chico con tapa → cerrar → bolsa kraft' },
+
+		'Molletes Atoyac': { categoria: 'Molletes', precio: 80, plato: 'Plato blanco plano', pasos: [
+			'🥖 Pan abierto y caliente — 2 mitades',
+			'🫘 Frijoles — 2 cdas por pan',
+			'🍗 Pollo (solo Atoyac) — 60 g por pan',
+			'🥓 Tocino (solo Atoyac) — ½ rebanada por pan',
+			'🧀 Queso manchego — 1 rebanada por pan',
+			'🔥 Gratinar hasta derretir',
+			'🌶 Pico de gallo — 1 refractario chico',
+		], llevar: 'Molletes en división grande de charola 3 div → pico de gallo en refractario chico con tapa → cerrar → bolsa kraft' },
+
+		// ═══════ CHAPATAS ═══════
+		'Chapata jamón de pavo': { categoria: 'Chapatas', precio: 80, plato: 'Entera, sin cortar · plato plano', pasos: [
+			'🥖 Pan abierto y caliente — 1 pieza',
+			'🫙 Mayonesa — 1 cda',
+			'🥬 Cama de lechuga — 2 hojas',
+			'🥒 Pepino — 4 rodajas',
+			'🍅 Jitomate — 3 rodajas',
+			'🧅 Cebolla — 4 aritos',
+			'🧀 Manchego y panela — 1 rebanada c/u',
+			'🥩 Jamón de pavo — 4 rebanadas',
+			'🥑 Aguacate y cerrar — 3 rebanadas',
+			'🌶 Jalapeños aparte — 1 refractario chico',
+		], nota: 'Acompañar: ensalada (lechuga, jitomate, zanahoria) o papas saladas', llevar: 'Envolver chapata en papel encerado → división grande de charola → acompañamiento en otra división → jalapeños en refractario con tapa → cerrar → bolsa kraft' },
+
+		'Chapata de pollo': { categoria: 'Chapatas', precio: 95, plato: 'Entera, sin cortar · plato plano', pasos: [
+			'🥖 Pan abierto y caliente — 1 pieza',
+			'🫙 Mayonesa — 1 cda',
+			'🥬 Cama de lechuga — 2 hojas',
+			'🥒 Pepino — 4 rodajas',
+			'🍅 Jitomate — 3 rodajas',
+			'🧅 Cebolla — 4 aritos',
+			'🧀 Manchego y panela — 1 rebanada c/u',
+			'🍗 Pollo — 120 g',
+			'🥑 Aguacate y cerrar — 3 rebanadas',
+			'🌶 Jalapeños aparte — 1 refractario chico',
+		], nota: 'Acompañar: ensalada (lechuga, jitomate, zanahoria) o papas saladas', llevar: 'Envolver chapata en papel encerado → división grande de charola → acompañamiento en otra división → jalapeños en refractario con tapa → cerrar → bolsa kraft' },
+
+		'Chapata de bistec': { categoria: 'Chapatas', precio: 105, plato: 'Entera, sin cortar · plato plano', pasos: [
+			'🥖 Pan abierto y caliente — 1 pieza',
+			'🫙 Mayonesa — 1 cda',
+			'🥬 Cama de lechuga — 2 hojas',
+			'🥒 Pepino — 4 rodajas',
+			'🍅 Jitomate — 3 rodajas',
+			'🧅 Cebolla — 4 aritos',
+			'🧀 Manchego y panela — 1 rebanada c/u',
+			'🥩 Bistec de res — 120 g',
+			'🥑 Aguacate y cerrar — 3 rebanadas',
+			'🌶 Jalapeños aparte — 1 refractario chico',
+		], nota: 'Acompañar: ensalada (lechuga, jitomate, zanahoria) o papas saladas', llevar: 'Envolver chapata en papel encerado → división grande de charola → acompañamiento en otra división → jalapeños en refractario con tapa → cerrar → bolsa kraft' },
+
+		// ═══════ HUEVOS ═══════
+		'Huevos al gusto': { categoria: 'Huevos', precio: 65, plato: 'Plato blanco plano', pasos: [
+			'🍳 Poner a cocer en sartén: pico de gallo o jamón según estilo',
+			'🥚 Agregar huevos y revolver — 2 piezas',
+			'🫘 Calentar frijoles — 3 cdas',
+			'🍽 Servir huevos y al lado frijoles',
+			'🌽 Totopos en los frijoles — 2 piezas',
+			'🌶 Pico de gallo — 1 refractario chico',
+		], nota: 'A la mexicana $65: pico de gallo cocido · Con jamón $65: 2 rebanadas picadas', llevar: 'Huevos en división grande de charola → frijoles con 2 totopos en otra división → pico de gallo en refractario con tapa → cerrar → bolsa kraft' },
+
+		// ═══════ FRUTA ═══════
+		'Fruta del día': { categoria: 'Fruta', precio: 60, plato: 'Bowl blanco hondo', pasos: [
+			'🍎 Fruta picada en cubos — 1 taza',
+			'🥣 Servir en el bowl',
+			'🥛 Yogur natural ENCIMA — ½ taza',
+			'🫐 Blueberries — 1 cda',
+			'🌾 Granola — 2 cdas',
+			'🌰 Nuez — 3 piezas',
+			'🍯 Miel — 1 cdita (hilito)',
+		], nota: 'NUNCA plátano: se pone feo muy rápido. Manzana, pera, guayaba u otra de temporada' },
+
+		// ═══════ CAFÉ CALIENTE ═══════
+		'Café de olla': { categoria: 'Café caliente', precio: 35, plato: 'Taza blanca · al momento', pasos: [
+			'☕ Taza blanca — 1 pieza',
+			'💧 Agua caliente — 1 taza',
+			'🥄 Café de olla soluble — 1 cda',
+			'🟤 Piloncillo molido — 1 cda',
+			'🪵 Canela — 1 ramita',
+			'🥄 Mover y servir',
 		]},
-		'Ensalada Jamón de pavo': { categoria: 'Ensaladas', pasos: [
-			'🥬 Preparar la base igual que la Ensalada Tradicional (pasos 1-10)',
-			'🥩 Tomar 3 rebanadas de jamón de pavo (60g)',
-			'✂️ Enrollar cada rebanada y cortarla en tiritas',
-			'🍽️ Poner las tiritas de jamón repartidas encima de la ensalada',
-			'🥗 Servir aparte 40ml del aderezo: ranch o mil islas'
-		]},
-		'Ensalada de atún': { categoria: 'Ensaladas', pasos: [
-			'🥬 Preparar la base igual que la Ensalada Tradicional (pasos 1-10)',
-			'🫗 Abrir 1 lata de atún Dolores y escurrirle todo el aceite/agua',
-			'✂️ Desmenuzar el atún (100g) con un tenedor',
-			'🍽️ Repartir el atún desmenuzado encima de la ensalada',
-			'🥗 Servir aparte 40ml del aderezo: ranch o mil islas'
-		]},
-		'Ensalada de pollo': { categoria: 'Ensaladas', pasos: [
-			'🥬 Preparar la base igual que la Ensalada Tradicional (pasos 1-10)',
-			'🌶️ Sazonar 120g de pechuga de pollo con sal y pimienta',
-			'🍳 Cocinar en la plancha a fuego medio-alto ~4 min por lado hasta dorar',
-			'✂️ Dejar reposar 1 minuto y cortar en tiras gruesas',
-			'🍗 Poner las tiras de pollo encima de la ensalada',
-			'🥗 Servir aparte 40ml del aderezo: ranch o mil islas'
-		]},
-		'Ensalada de res': { categoria: 'Ensaladas', pasos: [
-			'🥬 Preparar la base igual que la Ensalada Tradicional (pasos 1-10)',
-			'🌶️ Sazonar 120g de fajitas de res con sal y pimienta',
-			'🍳 Cocinar en la plancha a fuego alto ~3 min por lado',
-			'✂️ Cortar en tiras delgadas',
-			'🥩 Poner las fajitas encima de la ensalada',
-			'🥗 Servir aparte 40ml del aderezo: ranch o mil islas'
-		]},
-		'Chilaquiles sencillos': { categoria: 'Chilaquiles', pasos: [
-			'🌶️ Calentar 1 taza (250ml) de salsa verde en un sartén a fuego medio',
-			'🔥 Cuando empiece a hervir, agregar 100g de totopos (se ponen de ambos lados)',
-			'🫗 Mezclar bien con una cuchara de madera para que se bañen de salsa (~1 min)',
-			'🍽️ Pasar los chilaquiles al plato',
-			'🫗 Poner encima 2 cucharadas de crema con una cuchara',
-			'🧀 Espolvorear 30g de queso fresco desmoronado',
-			'✂️ Picar 15g de cebolla en rodajas delgadas y ponerla encima',
-			'🥑 Cortar ¼ de aguacate en rebanadas y acomodar al lado',
-			'🥬 Poner una ramita de epazote fresco como decoración',
-			'🫘 Servir siempre con 100g de frijoles refritos al lado en el mismo plato'
-		]},
-		'Chilaquiles con pollo': { categoria: 'Chilaquiles', pasos: [
-			'🌶️ Preparar los chilaquiles igual que los sencillos (pasos 1-9)',
-			'🍳 Cocinar 100g de pollo en la plancha si no está listo',
-			'✂️ Cortar el pollo en tiras o cubos',
-			'🍗 Poner el pollo HASTA ARRIBA de los chilaquiles (lo último)',
-			'🫘 Servir con 100g de frijoles refritos al lado'
-		]},
-		'Chilaquiles con res': { categoria: 'Chilaquiles', pasos: [
-			'🌶️ Preparar los chilaquiles igual que los sencillos (pasos 1-9)',
-			'🍳 Cocinar 100g de fajitas de res en la plancha a fuego alto',
-			'✂️ Cortar en tiras',
-			'🥩 Poner la res HASTA ARRIBA de los chilaquiles (lo último)',
-			'🫘 Servir con 100g de frijoles refritos al lado'
-		]},
-		'Molletes sencillos': { categoria: 'Molletes', pasos: [
-			'🥖 Tomar 2 bolillos y cortar cada uno a la mitad con cuchillo de sierra',
-			'🍳 Poner las 4 mitades en la plancha o comal, con la parte cortada hacia abajo',
-			'⏱️ Calentar 2 minutos hasta que estén crujientes',
-			'🫘 Voltear y untar 40g de frijoles refritos en cada mitad con cuchara',
-			'🧀 Poner encima 1 rebanada de queso manchego en cada una',
-			'🔥 Meter al horno o salamandra hasta que el queso se derrita y gratine',
-			'🍽️ Sacar y servir en plato',
-			'🍅 Poner 60g de pico de gallo al lado como complemento'
-		]},
-		'Molletes Atoyac': { categoria: 'Molletes', pasos: [
-			'🥖 Tomar 2 bolillos y cortar cada uno a la mitad con cuchillo de sierra',
-			'🍳 Poner las 4 mitades en la plancha, parte cortada hacia abajo, 2 minutos',
-			'🫘 Voltear y untar 40g de frijoles refritos en cada mitad',
-			'🥩 Dorar 2 tiras de tocino en la plancha hasta que estén crujientes',
-			'🍗 Poner 60g de pollo desmenuzado sobre los frijoles',
-			'🥩 Poner las tiras de tocino dorado encima del pollo',
-			'🧀 Cubrir con 1 rebanada de queso manchego en cada mitad',
-			'🔥 Meter al horno hasta que gratine el queso',
-			'🍅 Servir con 60g de pico de gallo al lado'
-		]},
-		'Chapata jamón de pavo': { categoria: 'Chapatas', pasos: [
-			'❓ PREGUNTAR al cliente: ¿pan normal o integral? ¿quiere mayonesa?',
-			'🥖 Tomar el pan chapata y abrirlo por la mitad con cuchillo de sierra',
-			'🍳 Poner ambas mitades en la plancha para calentar ~1 min',
-			'🧈 Si pidió mayonesa: untar 1 cucharada en la parte de abajo del pan',
-			'🥩 Poner 4 rebanadas de jamón de pavo (80g) dobladas sobre el pan',
-			'✂️ Cortar cebolla en aros delgados y poner encima del jamón',
-			'🧀 Poner 1 rebanada de panela (40g) y 1 de manchego',
-			'🥬 Colocar 2 hojas de lechuga lavadas',
-			'🍅 Cortar 3 rodajas de tomate y ponerlas',
-			'🥖 Cerrar el pan con la otra mitad',
-			'🥔 Freír 120g de papas fritas y servir al lado'
-		]},
-		'Chapata de pollo': { categoria: 'Chapatas', pasos: [
-			'❓ PREGUNTAR al cliente: ¿pan normal o integral? ¿quiere mayonesa?',
-			'🥖 Abrir el pan chapata y calentarlo en la plancha ~1 min',
-			'🧈 Si pidió mayonesa: untar 1 cucharada en la parte de abajo',
-			'✂️ Cortar pimiento verde y rojo en tiritas, cebolla en aros',
-			'🍗 Cocinar 120g de pollo a la plancha con los pimientos y cebolla',
-			'🔥 Caramelizar la cebolla (dejar que se dore bien, ~3 min)',
-			'🍽️ Poner el pollo con verduras sobre el pan',
-			'🧀 Agregar 1 rebanada de panela (40g) y 1 de manchego',
-			'🥬 Colocar 2 hojas de lechuga y 3 rodajas de tomate',
-			'🥖 Cerrar el pan',
-			'🥔 Freír 120g de papas fritas y servir al lado'
-		]},
-		'Chapata fajitas de res': { categoria: 'Chapatas', pasos: [
-			'❓ PREGUNTAR al cliente: ¿pan normal o integral? ¿quiere mayonesa?',
-			'🥖 Abrir el pan chapata y calentarlo en la plancha ~1 min',
-			'🧈 Si pidió mayonesa: untar 1 cucharada en la parte de abajo',
-			'✂️ Cortar pimiento verde y rojo en tiritas, cebolla en aros',
-			'🥩 Cocinar 120g de fajitas de res en la plancha a fuego alto con los pimientos y cebolla',
-			'🔥 Caramelizar la cebolla (dejar que se dore bien, ~3 min)',
-			'🍽️ Poner las fajitas con verduras sobre el pan',
-			'🧀 Agregar 1 rebanada de panela (40g) y 1 de manchego',
-			'🥬 Colocar 2 hojas de lechuga y 3 rodajas de tomate',
-			'🥖 Cerrar el pan',
-			'🥔 Freír 120g de papas fritas y servir al lado'
-		]},
-		'Plato de fruta': { categoria: 'Fruta', pasos: [
-			'🍎 Lavar bien 1 manzana chica con agua',
-			'✂️ Cortar la manzana en cubitos pequeños (quitar el corazón con semillas)',
-			'🍌 Pelar 1 plátano y cortarlo en rodajas redondas',
-			'⏱️ Total entre manzana y plátano debe ser 200g',
-			'🥣 Poner la fruta en un plato hondo o bowl',
-			'🥣 Agregar 100g de yogurt natural encima de la fruta',
-			'🫗 Poner 2 cucharadas de granola sobre el yogurt',
-			'🍯 Terminar con 1 cucharadita de miel de abeja por encima'
+
+		'Tizana': { categoria: 'Café caliente', precio: 60, plato: 'Taza blanca', pasos: [
+			'☕ Taza blanca — 1 pieza',
+			'🍓 Mezcla de frutos rojos — 1 porción',
+			'💧 Agua caliente — 1 taza',
+			'❓ Preguntar: ¿la quiere endulzada?',
+			'🍬 Azúcar aparte (si la quiere) — 1 sobre',
+			'☕ Servir',
+		], nota: 'El azúcar siempre va aparte, nunca dentro de la tizana' },
+
+		// ═══════ BEBIDAS FRÍAS ═══════
+		'Agua de jamaica': { categoria: 'Bebidas frías', precio: 35, plato: 'Vaso transparente + popote', pasos: [
+			'🥤 Vaso transparente — 1 pieza',
+			'🌺 Concentrado de jamaica — 5 cdas',
+			'💧 Agua — hasta llenar',
+			'❓ Preguntar: ¿endulzada o sin endulzar?',
+			'🌿 Stevia (si la quiere) — a elección',
+			'🥤 Popote y servir',
+		], nota: 'Es agua light: se endulza solo con stevia y solo si el cliente quiere' },
+
+		'Agua de horchata': { categoria: 'Bebidas frías', precio: 35, plato: 'Vaso transparente + popote', pasos: [
+			'🥤 Vaso transparente — 1 pieza',
+			'🥛 Concentrado de horchata — 1 porción',
+			'🥛 Leche — 1 chorrito',
+			'💧 Agua — hasta llenar',
+			'❓ Preguntar: ¿con canela?',
+			'🥤 Popote y servir',
+		], nota: 'Al servir, pregunta si la quiere con canela' },
+
+		// ═══════ POSTRES PARA LLEVAR ═══════
+		'Galletas': { categoria: 'Postres', precio: 25, plato: 'En papel encerado', pasos: [
+			'🍪 Tomar 1 galleta del exhibidor',
+			'📦 Envolver en papel encerado',
 		]},
 	};
 
@@ -272,13 +305,25 @@
 		<div class="cocina-grid">
 			{#each recetasCocina as [nombre, receta] (nombre)}
 				<div class="receta-card">
-					<h2>{nombre}</h2>
-					<span class="cat-badge">{receta.categoria}</span>
+					<div class="receta-header">
+						<h2>{nombre}</h2>
+						<span class="receta-precio">${receta.precio}</span>
+					</div>
+					<div class="receta-meta">
+						<span class="cat-badge">{receta.categoria}</span>
+						<span class="plato-badge">{receta.plato}</span>
+					</div>
 					<ol>
 						{#each receta.pasos as paso}
 							<li>{paso}</li>
 						{/each}
 					</ol>
+					{#if receta.nota}
+						<div class="receta-nota">💡 {receta.nota}</div>
+					{/if}
+					{#if receta.llevar}
+						<div class="receta-llevar">🛍 <strong>Para llevar:</strong> {receta.llevar}</div>
+					{/if}
 				</div>
 			{:else}
 				<p class="suave">No hay recetas para este filtro.</p>
@@ -379,10 +424,17 @@
 	.vista-toggle button.activo { background: var(--c-bosque); color: #fff; }
 
 	/* Vista cocina */
-	.cocina-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--sp-4); }
-	.receta-card { background: var(--c-blanco); border: 1px solid var(--c-linea); border-radius: var(--r-lg); padding: var(--sp-4); }
-	.receta-card h2 { margin: 0 0 var(--sp-2); font: 600 var(--fs-20) var(--f-titulo); color: var(--c-bosque); }
-	.cat-badge { display: inline-block; padding: 2px 10px; border-radius: var(--r-pill); background: var(--c-salvia-claro); color: var(--c-bosque); font: 600 var(--fs-12) var(--f-titulo); text-transform: uppercase; letter-spacing: var(--ls-etiqueta); margin-bottom: var(--sp-3); }
-	.receta-card ol { margin: 0; padding: 0 0 0 var(--sp-4); display: grid; gap: var(--sp-1); }
-	.receta-card li { font-size: var(--fs-14); line-height: 1.5; }
+	.cocina-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: var(--sp-4); }
+	.receta-card { background: var(--c-blanco); border: 1px solid var(--c-linea); border-radius: var(--r-lg); padding: var(--sp-4); transition: box-shadow 0.2s, transform 0.2s; }
+	.receta-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.12); transform: translateY(-2px); }
+	.receta-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--sp-1); }
+	.receta-header h2 { margin: 0; font: 600 var(--fs-20) var(--f-titulo); color: var(--c-bosque); }
+	.receta-precio { font: 700 var(--fs-24) var(--f-titulo); color: var(--c-bosque); }
+	.receta-meta { display: flex; gap: var(--sp-2); margin-bottom: var(--sp-3); flex-wrap: wrap; }
+	.cat-badge { display: inline-block; padding: 2px 10px; border-radius: var(--r-pill); background: var(--c-salvia-claro); color: var(--c-bosque); font: 600 var(--fs-12) var(--f-titulo); text-transform: uppercase; letter-spacing: var(--ls-etiqueta); }
+	.plato-badge { display: inline-block; padding: 2px 10px; border-radius: var(--r-pill); background: #f0ebe3; color: var(--c-texto-suave); font: 500 var(--fs-12) var(--f-titulo); }
+	.receta-card ol { margin: 0; padding: 0 0 0 var(--sp-4); display: grid; gap: var(--sp-2); }
+	.receta-card li { font-size: var(--fs-15, 15px); line-height: 1.5; }
+	.receta-nota { margin-top: var(--sp-3); padding: var(--sp-2) var(--sp-3); background: #fff8e1; border-radius: var(--r-md); font-size: var(--fs-13, 13px); color: #795548; line-height: 1.4; }
+	.receta-llevar { margin-top: var(--sp-2); padding: var(--sp-2) var(--sp-3); background: #e8f5e9; border-radius: var(--r-md); font-size: var(--fs-13, 13px); color: #2e7d32; line-height: 1.4; }
 </style>

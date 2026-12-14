@@ -7,12 +7,12 @@ export const NAV: { href: string; texto: string; roles: Rol[] }[] = [
 	{ href: '/portal/horarios', texto: 'Horarios', roles: ['admin', 'caja', 'cocina'] },
 	{ href: '/portal/tareas', texto: 'Tareas', roles: ['admin', 'caja', 'cocina'] },
 	{ href: '/portal/avisos', texto: 'Avisos', roles: ['admin', 'caja', 'cocina'] },
+	{ href: '/portal/recetas', texto: 'Recetas', roles: ['admin', 'caja', 'cocina'] },
 	{ href: '/portal/resumen', texto: 'Resumen', roles: ['admin'] }
 ];
 
 /** Páginas que no salen en el menú pero siguen existiendo. */
 const OCULTAS: { href: string; roles: Rol[] }[] = [
-	{ href: '/portal/recetas', roles: ['admin', 'caja', 'cocina'] },
 	{ href: '/portal/insumos', roles: ['admin', 'caja', 'cocina'] },
 	{ href: '/portal/whatsapp', roles: ['admin'] },
 	{ href: '/portal/login', roles: ['admin', 'caja', 'cocina'] }
