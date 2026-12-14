@@ -108,6 +108,24 @@
 
 	const comisionTerminal = 0.025;
 
+	// Mapear pedidoId → resumen de items para tooltip
+	const pedidoResumen = $derived(() => {
+		const m = new Map<number, string>();
+		for (const p of pedidosDia) {
+			const items = p.items.map(i => {
+				let txt = `${i.cantidad}× ${i.nombre}`;
+				const ops = i.opciones?.map(o => o.nombre).filter(Boolean);
+				if (ops?.length) txt += ` (${ops.join(', ')})`;
+				if (i.notas) txt += ` — ${i.notas}`;
+				return txt;
+			}).join('\n');
+			const cliente = p.cliente ? `👤 ${p.cliente}` : '';
+			const llevar = p.notas?.toLowerCase().includes('llevar') ? '🛍 Para llevar' : '';
+			m.set(p.id, [cliente, llevar, items].filter(Boolean).join('\n'));
+		}
+		return m;
+	});
+
 	// Mapear pedidoId → nombre del cajero usando movimientos
 	const cajeroMap = $derived(() => {
 		const m = new Map<number, string>();
@@ -375,7 +393,8 @@
 				<thead><tr><th>Hora</th><th>Qui&eacute;n</th><th>Tipo</th><th>Concepto</th><th class="num">Monto</th><th></th></tr></thead>
 				<tbody>
 					{#each movsFiltrados() as m (m.id)}
-						<tr class:nueva={m.tipo === 'venta_efectivo'}>
+						{@const tooltip = m.pedidoId ? pedidoResumen().get(m.pedidoId) : ''}
+						<tr class:nueva={m.tipo === 'venta_efectivo'} title={tooltip || ''}>
 							<td>{hora(m.creadoEn)}</td>
 							<td class="col-quien">{m.usuario || '—'}</td>
 							<td><span class="chip-tipo" class:entrada={esEntrada(m.tipo)} class:salida={!esEntrada(m.tipo)}>{nombreTipo(m.tipo)}</span></td>
