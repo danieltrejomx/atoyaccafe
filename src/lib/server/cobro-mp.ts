@@ -124,9 +124,7 @@ export async function iniciarCobro(pedidoId: number, monto: number): Promise<Cob
 		headers: { 'X-Idempotency-Key': `atoyac_${randomUUID()}` },
 		body: JSON.stringify({
 			amount: monto * 100,
-			additional_info: { external_reference: String(pedidoId) },
-			payment: { type: 'credit_card' },
-			payment_type: 'credit_card'
+			additional_info: { external_reference: String(pedidoId) }
 		})
 	});
 	return { ordenId: String(data.id), estado: 'pendiente', pedidoId };
