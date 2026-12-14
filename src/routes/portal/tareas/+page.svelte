@@ -11,27 +11,44 @@
 	}
 
 	const TAREAS_APERTURA: Tarea[] = [
-		{ id: 'apertura_candado_control', nombre: 'Guardar candados y control de TV', rondas: 1 },
-		{ id: 'apertura_caja_400', nombre: 'Revisar que tengamos $400 de inicio', rondas: 1 },
+		// ── URGENTE (lo primero) ──
+		{ id: 'apertura_ponche_salsa', nombre: '🔥 Poner ponche y salsa a calentar', rondas: 1 },
+		// ── Exterior ──
+		{ id: 'apertura_mesas_sillas', nombre: 'Sacar mesas y sillas', rondas: 1 },
+		{ id: 'apertura_plantas', nombre: 'Colgar plantas', rondas: 1 },
+		{ id: 'apertura_tapete', nombre: 'Sacar tapete al escaloncito', rondas: 1 },
+		{ id: 'apertura_foco', nombre: 'Poner el foco', rondas: 1 },
+		{ id: 'apertura_qr_menu', nombre: 'Poner QR de menú en mesas', rondas: 1 },
+		{ id: 'apertura_agua_plantas', nombre: 'Poner agua a plantas (lunes y jueves)', rondas: 1 },
+		// ── Limpieza ──
+		{ id: 'apertura_barrer_trapear', nombre: 'Barrer y trapear interior', rondas: 1 },
+		{ id: 'apertura_barrer_banqueta', nombre: 'Barrer banqueta y patio trasero', rondas: 1 },
+		{ id: 'apertura_bano', nombre: 'Limpiar baño', rondas: 1 },
+		{ id: 'apertura_basura', nombre: 'Botes limpios de basura con bolsa', rondas: 1 },
+		{ id: 'apertura_aromatizante', nombre: 'Prender aromatizante', rondas: 1 },
+		{ id: 'apertura_horno', nombre: 'Horno limpio', rondas: 1 },
+		// ── Estación de trabajo ──
 		{ id: 'apertura_pico_gallo', nombre: 'Hacer pico de gallo', rondas: 1 },
+		{ id: 'apertura_cebolla', nombre: 'Cortar cebolla en rodajas', rondas: 1 },
 		{ id: 'apertura_jitomate', nombre: 'Cortar jitomate', rondas: 1 },
-		{ id: 'apertura_cebolla_rodaja', nombre: 'Cortar cebolla en rodajas', rondas: 1 },
-		{ id: 'apertura_limon_cubitos', nombre: 'Cortar limón en cubitos', rondas: 1 },
+		{ id: 'apertura_aguacate_limones', nombre: 'Preparar aguacate y limones', rondas: 1 },
 		{ id: 'apertura_queso_rayado', nombre: 'Rayar queso', rondas: 1 },
-		{ id: 'apertura_limones', nombre: 'Cortar limones', rondas: 1 },
-		{ id: 'apertura_pollo', nombre: 'Hacer pollo', rondas: 1 },
-		{ id: 'apertura_tocino', nombre: 'Hacer tocino', rondas: 1 },
-		{ id: 'apertura_bisteck', nombre: 'Hacer bisteck', rondas: 1 },
-		{ id: 'apertura_calentar_salsa', nombre: 'Calentar salsa', rondas: 1 },
-		{ id: 'apertura_calentar_plancha', nombre: 'Calentar plancha panini', rondas: 1 },
-		{ id: 'apertura_sacar_calle', nombre: 'Sacar cosas a la calle (plantas, tapete, platos perro, foco)', rondas: 1 },
-		{ id: 'apertura_musica', nombre: 'Poner música', rondas: 1 },
-		{ id: 'apertura_tv_tablet', nombre: 'Poner TV y tablet (revisar pila)', rondas: 1 },
-		{ id: 'apertura_mesas', nombre: 'Limpiar mesas de adentro y de afuera', rondas: 1 },
-		{ id: 'apertura_barrer', nombre: 'Barrer en general', rondas: 1 },
-		{ id: 'apertura_bano', nombre: 'Revisar baño limpio y poner papel', rondas: 1 },
+		{ id: 'apertura_frijoles', nombre: 'Preparar frijoles', rondas: 1 },
+		{ id: 'apertura_tocino', nombre: 'Poner listo en recipiente: tocino', rondas: 1 },
+		{ id: 'apertura_pollo', nombre: 'Poner listo en recipiente: pollo', rondas: 1 },
+		{ id: 'apertura_ensalada', nombre: 'Estación ensalada: espinaca, lechuga, jitomate, zanahoria, aguacate, pepino en rebanadas, tomate cherry', rondas: 1 },
+		{ id: 'apertura_refilar', nombre: 'Refilado de estación de trabajo y desechables', rondas: 1 },
+		// ── Bebidas ──
+		{ id: 'apertura_bebidas', nombre: 'Revisar: 3 aguas, 5 Cocas, 5 Cocas Light, 3 horchatas, 3 jamaicas', rondas: 1 },
+		{ id: 'apertura_cafetera', nombre: 'Tener la guarda completa de la cafetera', rondas: 1 },
+		// ── Caja y tecnología ──
+		{ id: 'apertura_cambio', nombre: 'Revisar que tengamos cambio ($400 inicio)', rondas: 1 },
+		{ id: 'apertura_tv_tablet', nombre: 'Prender TV, tablet y monitor', rondas: 1 },
+		{ id: 'apertura_compu', nombre: 'Computadora prendida y conectada', rondas: 1 },
+		{ id: 'apertura_enchufes', nombre: 'Conectar enchufes: abajo de ventanilla, de trastes y de monitor', rondas: 1 },
+		{ id: 'apertura_alexa', nombre: 'Poner Alexa con música', rondas: 1 },
+		{ id: 'apertura_apps_delivery', nombre: 'Revisar que tengamos DiDi, Rappi y Uber Eats prendido', rondas: 1 },
 		{ id: 'apertura_insumos', nombre: 'Enviar listado de insumos faltantes', rondas: 1, esInsumos: true },
-		{ id: 'apertura_apps_delivery', nombre: 'Activar Rappi, Uber Eats y DiDi', rondas: 1 },
 	];
 
 	const TAREAS_CIERRE: Tarea[] = [
