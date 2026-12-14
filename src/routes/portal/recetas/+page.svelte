@@ -302,27 +302,40 @@
 	{#if aviso}<p role="status" class="ok">{aviso}</p>{/if}
 
 	{#if vistaCocina}
-		<div class="cocina-grid">
+		<div class="cocina-lista">
 			{#each recetasCocina as [nombre, receta] (nombre)}
-				<div class="receta-card">
-					<div class="receta-header">
+				<div class="ficha">
+					<!-- Columna izquierda: nombre y plato -->
+					<div class="ficha-izq">
 						<h2>{nombre}</h2>
-						<span class="receta-precio">${receta.precio}</span>
+						<p class="ficha-plato">{receta.plato}</p>
 					</div>
-					<div class="receta-meta">
-						<span class="cat-badge">{receta.categoria}</span>
-						<span class="plato-badge">{receta.plato}</span>
-					</div>
-					<ol>
-						{#each receta.pasos as paso}
-							<li>{paso}</li>
+
+					<!-- Pasos numerados con flechas -->
+					<div class="ficha-pasos">
+						{#each receta.pasos as paso, i}
+							{#if i > 0}<span class="ficha-flecha">›</span>{/if}
+							<div class="ficha-paso">
+								<span class="ficha-num">{i + 1}</span>
+								<span class="ficha-emoji">{paso.split(' ')[0]}</span>
+								<span class="ficha-texto">{paso.slice(paso.indexOf(' ') + 1).replace(/—.*/, '')}</span>
+								{#if paso.includes('—')}
+									<strong class="ficha-cant">{paso.split('—')[1].trim()}</strong>
+								{/if}
+							</div>
 						{/each}
-					</ol>
+					</div>
+
+					<!-- Proteínas / precios -->
+					<div class="ficha-badges">
+						<span class="ficha-badge-precio">{nombre} ${receta.precio}</span>
+					</div>
+
 					{#if receta.nota}
-						<div class="receta-nota">💡 {receta.nota}</div>
+						<div class="ficha-nota">💡 {receta.nota}</div>
 					{/if}
 					{#if receta.llevar}
-						<div class="receta-llevar">🛍 <strong>Para llevar:</strong> {receta.llevar}</div>
+						<div class="ficha-llevar">🛍 <strong>PARA LLEVAR:</strong> {receta.llevar}</div>
 					{/if}
 				</div>
 			{:else}
@@ -423,18 +436,142 @@
 	.vista-toggle button { padding: 8px 20px; border: 0; background: var(--c-blanco); font: 600 var(--fs-14) var(--f-titulo); cursor: pointer; }
 	.vista-toggle button.activo { background: var(--c-bosque); color: #fff; }
 
-	/* Vista cocina */
-	.cocina-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: var(--sp-4); }
-	.receta-card { background: var(--c-blanco); border: 1px solid var(--c-linea); border-radius: var(--r-lg); padding: var(--sp-4); transition: box-shadow 0.2s, transform 0.2s; }
-	.receta-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.12); transform: translateY(-2px); }
-	.receta-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--sp-1); }
-	.receta-header h2 { margin: 0; font: 600 var(--fs-20) var(--f-titulo); color: var(--c-bosque); }
-	.receta-precio { font: 700 var(--fs-24) var(--f-titulo); color: var(--c-bosque); }
-	.receta-meta { display: flex; gap: var(--sp-2); margin-bottom: var(--sp-3); flex-wrap: wrap; }
-	.cat-badge { display: inline-block; padding: 2px 10px; border-radius: var(--r-pill); background: var(--c-salvia-claro); color: var(--c-bosque); font: 600 var(--fs-12) var(--f-titulo); text-transform: uppercase; letter-spacing: var(--ls-etiqueta); }
-	.plato-badge { display: inline-block; padding: 2px 10px; border-radius: var(--r-pill); background: #f0ebe3; color: var(--c-texto-suave); font: 500 var(--fs-12) var(--f-titulo); }
-	.receta-card ol { margin: 0; padding: 0 0 0 var(--sp-4); display: grid; gap: var(--sp-2); }
-	.receta-card li { font-size: var(--fs-15, 15px); line-height: 1.5; }
-	.receta-nota { margin-top: var(--sp-3); padding: var(--sp-2) var(--sp-3); background: #fff8e1; border-radius: var(--r-md); font-size: var(--fs-13, 13px); color: #795548; line-height: 1.4; }
-	.receta-llevar { margin-top: var(--sp-2); padding: var(--sp-2) var(--sp-3); background: #e8f5e9; border-radius: var(--r-md); font-size: var(--fs-13, 13px); color: #2e7d32; line-height: 1.4; }
+	/* Vista cocina - estilo recetario PDF */
+	.cocina-lista { display: flex; flex-direction: column; gap: var(--sp-4); }
+
+	.ficha {
+		background: var(--c-blanco);
+		border: 1px solid var(--c-linea);
+		border-radius: var(--r-lg);
+		padding: var(--sp-4) var(--sp-5);
+		display: grid;
+		grid-template-columns: 160px 1fr;
+		grid-template-rows: auto auto auto;
+		gap: var(--sp-2) var(--sp-4);
+	}
+
+	/* Columna izquierda */
+	.ficha-izq {
+		grid-row: 1;
+		grid-column: 1;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+	}
+	.ficha-izq h2 {
+		margin: 0;
+		font: 700 18px var(--f-titulo);
+		color: var(--c-bosque);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		line-height: 1.2;
+	}
+	.ficha-plato {
+		margin: 4px 0 0;
+		font: italic 12px var(--f-texto);
+		color: var(--c-texto-suave);
+	}
+
+	/* Pasos horizontales con flechas */
+	.ficha-pasos {
+		grid-row: 1;
+		grid-column: 2;
+		display: flex;
+		align-items: flex-start;
+		gap: 6px;
+		overflow-x: auto;
+		padding-bottom: var(--sp-2);
+	}
+
+	.ficha-paso {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		text-align: center;
+		min-width: 80px;
+		max-width: 100px;
+		gap: 2px;
+	}
+
+	.ficha-num {
+		width: 28px;
+		height: 28px;
+		border-radius: 50%;
+		background: var(--c-bosque, #3d5a35);
+		color: #fff;
+		font: 700 13px var(--f-titulo);
+		display: grid;
+		place-items: center;
+		flex-shrink: 0;
+	}
+
+	.ficha-emoji { font-size: 28px; line-height: 1; margin: 4px 0; }
+
+	.ficha-texto {
+		font-size: 11px;
+		color: var(--c-texto);
+		line-height: 1.3;
+		display: -webkit-box;
+		-webkit-line-clamp: 3;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+
+	.ficha-cant {
+		font: 700 11px var(--f-titulo);
+		color: var(--c-bosque);
+		margin-top: 2px;
+	}
+
+	.ficha-flecha {
+		font-size: 24px;
+		color: var(--c-texto-suave);
+		align-self: center;
+		margin-top: 8px;
+		flex-shrink: 0;
+	}
+
+	/* Badges de proteína/precio */
+	.ficha-badges {
+		grid-row: 2;
+		grid-column: 2;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--sp-2);
+	}
+	.ficha-badge-precio {
+		display: inline-block;
+		padding: 4px 14px;
+		border-radius: var(--r-pill);
+		background: var(--c-bosque, #3d5a35);
+		color: #fff;
+		font: 700 12px var(--f-titulo);
+	}
+
+	/* Notas y para llevar */
+	.ficha-nota {
+		grid-column: 1 / -1;
+		padding: var(--sp-2) var(--sp-3);
+		background: #fff8e1;
+		border-radius: var(--r-md);
+		font-size: 12px;
+		color: #795548;
+		line-height: 1.4;
+	}
+	.ficha-llevar {
+		grid-column: 1 / -1;
+		padding: var(--sp-2) var(--sp-3);
+		background: #e8f5e9;
+		border-radius: var(--r-md);
+		font-size: 12px;
+		color: #2e7d32;
+		line-height: 1.4;
+	}
+
+	@media (max-width: 768px) {
+		.ficha { grid-template-columns: 1fr; }
+		.ficha-izq { flex-direction: row; align-items: center; gap: var(--sp-2); }
+		.ficha-pasos { flex-wrap: wrap; }
+		.ficha-paso { min-width: 65px; max-width: 75px; }
+	}
 </style>
