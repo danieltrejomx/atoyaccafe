@@ -28,6 +28,7 @@
 	let errorEliminar = $state('');
 	let filtroUsuario = $state<string>('todos');
 	let filtroTipoMov = $state<string>('todos');
+	let verDetalle = $state<number | null>(null);
 
 	import { page } from '$app/state';
 	let { data: pageData } = $props() as { data: { nombres: string[] } };
@@ -393,17 +394,29 @@
 				<thead><tr><th>Hora</th><th>Qui&eacute;n</th><th>Tipo</th><th>Concepto</th><th class="num">Monto</th><th></th></tr></thead>
 				<tbody>
 					{#each movsFiltrados() as m (m.id)}
-						{@const tooltip = m.pedidoId ? pedidoResumen().get(m.pedidoId) : ''}
-						<tr class:nueva={m.tipo === 'venta_efectivo'} title={tooltip || ''}>
+						{@const detalle = m.pedidoId ? pedidoResumen().get(m.pedidoId) : ''}
+						<tr class:nueva={m.tipo === 'venta_efectivo'} class:fila-con-detalle={!!detalle}
+							onclick={() => detalle && (verDetalle = verDetalle === m.id ? null : m.id)}>
 							<td>{hora(m.creadoEn)}</td>
 							<td class="col-quien">{m.usuario || '—'}</td>
 							<td><span class="chip-tipo" class:entrada={esEntrada(m.tipo)} class:salida={!esEntrada(m.tipo)}>{nombreTipo(m.tipo)}</span></td>
-							<td>{m.concepto || '—'}</td>
+							<td>{m.concepto || '—'} {detalle ? '👁' : ''}</td>
 							<td class="num" class:verde={esEntrada(m.tipo)} class:rojo={!esEntrada(m.tipo)}>
 								{esEntrada(m.tipo) ? '+' : '-'}{pesos(m.monto)}
 							</td>
-							<td><button class="btn-del" onclick={() => { eliminandoId = m.id; pinAdmin = ''; errorEliminar = ''; }}>✕</button></td>
+							<td><button class="btn-del" onclick={(e) => { e.stopPropagation(); eliminandoId = m.id; pinAdmin = ''; errorEliminar = ''; }}>✕</button></td>
 						</tr>
+						{#if verDetalle === m.id && detalle}
+							<tr class="fila-detalle">
+								<td colspan="6">
+									<div class="detalle-pedido">
+										{#each detalle.split('\n') as linea}
+											<div>{linea}</div>
+										{/each}
+									</div>
+								</td>
+							</tr>
+						{/if}
 					{/each}
 				</tbody>
 			</table>
@@ -556,6 +569,20 @@
 	.col-quien { font-weight: 600; font-size: var(--fs-13, 13px); color: var(--c-hoja-fuerte); }
 	.btn-del { border: 0; background: none; color: var(--c-cancelado); font-size: var(--fs-14); cursor: pointer; opacity: 0.5; padding: 2px 6px; }
 	.btn-del:hover { opacity: 1; }
+
+	/* Detalle pedido expandible */
+	.fila-con-detalle { cursor: pointer; }
+	.fila-con-detalle:hover { background: color-mix(in srgb, var(--c-salvia-claro, #e8f5e9) 40%, transparent) !important; }
+	.fila-detalle td { padding: 0 !important; border-bottom: 2px solid var(--c-hoja, #4caf50); }
+	.detalle-pedido {
+		padding: 8px 16px 8px 40px;
+		background: #f9f7f2;
+		font-size: var(--fs-13, 13px);
+		line-height: 1.6;
+		color: var(--c-texto);
+		border-left: 3px solid var(--c-hoja, #4caf50);
+	}
+	.detalle-pedido div { white-space: pre-wrap; }
 	.chip-tipo { display: inline-block; padding: 2px 10px; border-radius: var(--r-pill); font-size: var(--fs-12); font-weight: 600; }
 	.chip-tipo.entrada { background: var(--c-listo-bg); color: var(--c-listo); }
 	.chip-tipo.salida { background: var(--c-cancelado-bg); color: var(--c-cancelado); }
