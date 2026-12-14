@@ -121,7 +121,7 @@
 	/* Apps */
 	.apps { display: flex; gap: 16px; }
 	.app-link { display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; color: var(--c-texto, #333); font: 600 13px var(--f-titulo, system-ui); }
-	.app-link img { width: 48px; height: 48px; border-radius: 12px; }
+	.app-link img { width: 64px; height: 64px; border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
 	.app-pronto { opacity: 0.4; }
 	.app-pronto small { font-weight: 400; color: #999; }
 
