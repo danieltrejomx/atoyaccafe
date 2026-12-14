@@ -23,6 +23,7 @@
 		<a class="link link-promo" href={enlaceWa('¡Hola! Quiero reclamar mi cappuccino gratis 🎉')}>
 			☕ Reclamar mi cappuccino GRATIS
 		</a>
+		<p class="promo-condiciones">Cappuccino 2×1 mostrando: reseña en Google, historia en IG y que nos sigues en @cafeatoyac</p>
 
 		<a class="link link-menu" href="/menu">
 			📋 Ver menú
@@ -112,6 +113,7 @@
 	.link-pedir { background: #fff; color: #1565c0; border: 2px solid #1565c0; }
 	.link-factura { background: #fff; color: #6d4c41; border: 2px solid #d7ccc8; }
 	.link-mapa { background: #fff; color: #e65100; border: 2px solid #ffe0b2; }
+	.promo-condiciones { font-size: 12px; color: #888; text-align: center; margin: -4px 0 0; max-width: 340px; line-height: 1.4; }
 
 	/* Sección */
 	.seccion-titulo { font: 600 13px var(--f-titulo, system-ui); color: #aaa; text-transform: uppercase; letter-spacing: 0.08em; margin: 32px 0 12px; }

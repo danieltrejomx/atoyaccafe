@@ -6,7 +6,7 @@ export const NEGOCIO = {
 	horario: 'Lun a sáb, 7:00 a 21:00',
 	telefono: '56 5912 2497',
 	waNumero: '525659122497',
-	mapa: 'https://www.google.com/maps/search/?api=1&query=Av.+Popocatépetl+289+Santa+Cruz+Atoyac+CDMX',
+	mapa: 'https://maps.app.goo.gl/biiHHiyGjfyJQpZx9',
 	// Sábado 5 de diciembre de 2026, 9:00, hora CDMX (UTC-6, sin horario de verano)
 	inauguracion: '2026-12-05T09:00:00-06:00',
 	didi: 'https://oia.didiglobal.com/dlp/e4eYqR',
@@ -14,7 +14,7 @@ export const NEGOCIO = {
 	uber: '',  // próximamente
 	instagram: 'https://www.instagram.com/atoyaccafe',
 	facebook: 'https://www.facebook.com/atoyaccafe',
-	google: 'https://www.google.com/maps/search/?api=1&query=Av.+Popocatépetl+289+Santa+Cruz+Atoyac+CDMX'
+	google: 'https://maps.app.goo.gl/biiHHiyGjfyJQpZx9'
 } as const;
 
 export const enlaceWa = (texto: string) =>

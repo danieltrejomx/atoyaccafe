@@ -238,15 +238,6 @@
 				{/if}
 			</nav>
 			<section>
-				<!-- Promo banner -->
-				<div class="promo-banner">
-					<div class="promo-icono">☕</div>
-					<div class="promo-texto">
-						<strong>Cappuccino 2×1</strong>
-						<span>Reclámalo mostrando: tu reseña en Google, una historia en IG y que nos sigues en <b>@cafeatoyac</b></span>
-					</div>
-				</div>
-
 				<h1>{categoria}</h1>
 				{#key categoria}
 					<div class="rejilla">
