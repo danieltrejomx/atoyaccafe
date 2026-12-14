@@ -169,7 +169,7 @@
 <div class="ventana">
 	<main class="tv">
 		<!-- Video fullscreen -->
-		<video src="/video/menu.mp4" muted loop autoplay playsinline></video>
+		<video src="/video/menu.mp4" loop autoplay playsinline></video>
 
 		<!-- QR para pedir -->
 		{#if !llamado}
