@@ -238,6 +238,15 @@
 				{/if}
 			</nav>
 			<section>
+				<!-- Promo banner -->
+				<div class="promo-banner">
+					<div class="promo-icono">☕</div>
+					<div class="promo-texto">
+						<strong>Cappuccino 2×1</strong>
+						<span>Reclámalo mostrando: tu reseña en Google, una historia en IG y que nos sigues en <b>@cafeatoyac</b></span>
+					</div>
+				</div>
+
 				<h1>{categoria}</h1>
 				{#key categoria}
 					<div class="rejilla">
@@ -329,6 +338,24 @@
 
 <style>
 	:global(html, body) { height: 100%; margin: 0; overflow: hidden; }
+
+	/* Promo banner */
+	.promo-banner {
+		display: flex;
+		align-items: center;
+		gap: var(--sp-3);
+		background: linear-gradient(135deg, #4a6741, #3d5a35);
+		color: #fff;
+		border-radius: var(--r-lg);
+		padding: var(--sp-3) var(--sp-4);
+		margin-bottom: var(--sp-3);
+		box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+	}
+	.promo-icono { font-size: 36px; flex-shrink: 0; }
+	.promo-texto { display: flex; flex-direction: column; gap: 2px; }
+	.promo-texto strong { font: 700 var(--fs-20) var(--f-titulo); letter-spacing: 0.02em; }
+	.promo-texto span { font-size: var(--fs-14); opacity: 0.92; line-height: 1.4; }
+	.promo-texto b { color: #c8e6c9; }
 	.cerrado { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-4); background: var(--c-arena); text-align: center; padding: var(--sp-6); }
 	.cerrado img { width: 120px; margin-bottom: var(--sp-4); }
 	.cerrado h1 { margin: 0; font: 700 var(--fs-56) var(--f-titulo); color: var(--c-bosque); }
