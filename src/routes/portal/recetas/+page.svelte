@@ -20,72 +20,76 @@
 
 	const RECETAS_COCINA: Record<string, { categoria: string; precio: number; plato: string; pasos: string[]; nota?: string; llevar?: string }> = {
 		// ═══════ ENSALADAS ═══════
-		'Sencilla': { categoria: 'Ensaladas', precio: 70, plato: 'Tazón blanco inclinado', pasos: [
+		'Sencilla': { categoria: 'Ensaladas', precio: 70, plato: 'Tazón inclinado · aderezo aparte', pasos: [
 			'🥬 Cama de lechuga — 2 puños',
 			'🌿 Espinaca — 1 puño',
 			'🥕 Zanahoria rallada — 1 puñito',
 			'🥒 Pepino — 5 rodajas',
-			'🍅 Jitomate — 3 rodajas',
-			'🫐 Arándanos rojos y nuez — 1 cda c/u',
-			'🧀 Crutones, parmesano y semillas — 8 pzas · 1 cda · 1 cdita',
-		], nota: 'Aderezo siempre APARTE: César, ranch o mil islas', llevar: 'Bowl kraft → aderezo en refractario chico con tapa → tapa transparente → bolsa kraft' },
+			'🍅 Jitomate cherry — 5 partidos a la mitad',
+			'🫐 Arándanos rojos y nuez — 4-5 arándanos · 3 nueces',
+			'🍗 Proteína (ver abajo) — al centro',
+			'🧀 Crutones, parmesano, semillas — 8 pzs · 1 cda · 1 cdita',
+		], nota: 'PROTEÍNA: Sencilla $70 sin proteína · Pollo $100: 120 g · Atún $95: 1 lata escurrida · Bistec $110: 120 g', llevar: '1. Armar en bowl kraft · 2. aderezo en refractario con tapa · 3. tapa y bolsa kraft' },
 
-		'Ensalada de pollo': { categoria: 'Ensaladas', precio: 100, plato: 'Tazón blanco inclinado', pasos: [
-			'🥬 Base igual que la Sencilla (pasos 1-7)',
+		'Ensalada de pollo': { categoria: 'Ensaladas', precio: 100, plato: 'Tazón inclinado · aderezo aparte', pasos: [
+			'🥬 Base igual que la Sencilla (pasos 1-6)',
 			'🍗 Proteína: pollo (120 g) al centro',
-		], nota: 'Aderezo siempre APARTE: César, ranch o mil islas', llevar: 'Bowl kraft → aderezo en refractario chico con tapa → tapa transparente → bolsa kraft' },
+			'🧀 Crutones, parmesano, semillas',
+		], nota: 'Aderezo siempre APARTE: César, ranch o mil islas', llevar: '1. Armar en bowl kraft · 2. aderezo en refractario con tapa · 3. tapa y bolsa kraft' },
 
-		'Ensalada de atún': { categoria: 'Ensaladas', precio: 95, plato: 'Tazón blanco inclinado', pasos: [
-			'🥬 Base igual que la Sencilla (pasos 1-7)',
+		'Ensalada de atún': { categoria: 'Ensaladas', precio: 95, plato: 'Tazón inclinado · aderezo aparte', pasos: [
+			'🥬 Base igual que la Sencilla (pasos 1-6)',
 			'🐟 Proteína: 1 lata de atún escurrida al centro',
-		], nota: 'Aderezo siempre APARTE: César, ranch o mil islas', llevar: 'Bowl kraft → aderezo en refractario chico con tapa → tapa transparente → bolsa kraft' },
+			'🧀 Crutones, parmesano, semillas',
+		], nota: 'Aderezo siempre APARTE: César, ranch o mil islas', llevar: '1. Armar en bowl kraft · 2. aderezo en refractario con tapa · 3. tapa y bolsa kraft' },
 
-		'Ensalada de bistec': { categoria: 'Ensaladas', precio: 110, plato: 'Tazón blanco inclinado', pasos: [
-			'🥬 Base igual que la Sencilla (pasos 1-7)',
+		'Ensalada de bistec': { categoria: 'Ensaladas', precio: 110, plato: 'Tazón inclinado · aderezo aparte', pasos: [
+			'🥬 Base igual que la Sencilla (pasos 1-6)',
 			'🥩 Proteína: bistec de res (120 g) al centro',
-		], nota: 'Aderezo siempre APARTE: César, ranch o mil islas', llevar: 'Bowl kraft → aderezo en refractario chico con tapa → tapa transparente → bolsa kraft' },
+			'🧀 Crutones, parmesano, semillas',
+		], nota: 'Aderezo siempre APARTE: César, ranch o mil islas', llevar: '1. Armar en bowl kraft · 2. aderezo en refractario con tapa · 3. tapa y bolsa kraft' },
 
 		// ═══════ CHILAQUILES VERDES ═══════
-		'Chilaquiles sencillos': { categoria: 'Chilaquiles', precio: 65, plato: 'Plato blanco plano', pasos: [
+		'Chilaquiles sencillos': { categoria: 'Chilaquiles', precio: 65, plato: 'Verdes · plato plano', pasos: [
 			'🌽 Totopos en el plato — 2 puños',
 			'🍲 Salsa verde caliente encima — 1 taza',
 			'🧀 Queso — 1 puñito',
 			'🧅 Cebolla — 4 aros',
 			'🥛 Crema con el botecito (hilito) — 5 pasadas',
 			'🥑 Aguacate — 3 rodajitas',
-			'🫘 Frijoles al lado (microondas tantito) — 3 cdas',
-		], nota: 'Crema con el botecito en hilito: 5 pasadas', llevar: 'Bowl kraft → frijoles en refractario chico con tapa → tapa transparente → bolsa kraft' },
+			'🍗 Proteína hasta arriba — si lleva',
+		], nota: 'PROTEÍNA: Sencillos $65 sin proteína · Pollo $90: 120 g · Res $100: 120 g · Crema con el botecito en hilito: 5 pasadas', llevar: '1. Armar en bowl kraft · 2. tapa transparente · 3. bolsa kraft' },
 
-		'Chilaquiles con pollo': { categoria: 'Chilaquiles', precio: 90, plato: 'Plato blanco plano', pasos: [
+		'Chilaquiles con pollo': { categoria: 'Chilaquiles', precio: 90, plato: 'Verdes · plato plano', pasos: [
 			'🌽 Base igual que los sencillos (pasos 1-6)',
 			'🍗 Proteína hasta arriba: pollo (120 g)',
-			'🫘 Frijoles al lado — 3 cdas',
-		], llevar: 'Bowl kraft → frijoles en refractario chico con tapa → tapa transparente → bolsa kraft' },
+		], llevar: '1. Armar en bowl kraft · 2. tapa transparente · 3. bolsa kraft' },
 
-		'Chilaquiles con res': { categoria: 'Chilaquiles', precio: 100, plato: 'Plato blanco plano', pasos: [
+		'Chilaquiles con res': { categoria: 'Chilaquiles', precio: 100, plato: 'Verdes · plato plano', pasos: [
 			'🌽 Base igual que los sencillos (pasos 1-6)',
 			'🥩 Proteína hasta arriba: res (120 g)',
-			'🫘 Frijoles al lado — 3 cdas',
-		], llevar: 'Bowl kraft → frijoles en refractario chico con tapa → tapa transparente → bolsa kraft' },
+		], llevar: '1. Armar en bowl kraft · 2. tapa transparente · 3. bolsa kraft' },
 
 		// ═══════ MOLLETES ═══════
-		'Molletes sencillos': { categoria: 'Molletes', precio: 50, plato: 'Plato blanco plano', pasos: [
-			'🥖 Pan abierto y caliente — 2 mitades',
-			'🫘 Frijoles — 2 cdas por pan',
+		'Molletes sencillos': { categoria: 'Molletes', precio: 50, plato: 'Orden de 2 · plato blanco plano', pasos: [
+			'🥖 Dividir el pan y calentarlo — 2 mitades',
+			'🫘 Untar frijoles — 2 cdas por pan',
 			'🧀 Queso manchego — 1 rebanada por pan',
-			'🔥 Gratinar hasta derretir',
+			'🔥 Gratinar en microondas — 20 segundos',
+			'♨️ Regresar a la plancha',
 			'🌶 Pico de gallo — 1 refractario chico',
-		], llevar: 'Molletes en división grande de charola 3 div → pico de gallo en refractario chico con tapa → cerrar → bolsa kraft' },
+		], nota: 'TIPO: Sencillos $50 pan, frijoles y queso · Atoyac $80 + pollo y tocino', llevar: '1. Molletes en la división grande de la charola · 2. pico de gallo en refractario con tapa · 3. cerrar y bolsa kraft' },
 
-		'Molletes Atoyac': { categoria: 'Molletes', precio: 80, plato: 'Plato blanco plano', pasos: [
-			'🥖 Pan abierto y caliente — 2 mitades',
-			'🫘 Frijoles — 2 cdas por pan',
-			'🍗 Pollo (solo Atoyac) — 60 g por pan',
-			'🥓 Tocino (solo Atoyac) — ½ rebanada por pan',
+		'Molletes Atoyac': { categoria: 'Molletes', precio: 80, plato: 'Orden de 2 · plato blanco plano', pasos: [
+			'🥖 Dividir el pan y calentarlo — 2 mitades',
+			'🫘 Untar frijoles — 2 cdas por pan',
 			'🧀 Queso manchego — 1 rebanada por pan',
-			'🔥 Gratinar hasta derretir',
+			'🔥 Gratinar en microondas — 20 segundos',
+			'♨️ Regresar a la plancha',
+			'🍗 Pollo encima — 60 g por pan',
+			'🥓 Tocino arriba — ½ rebanada por pan',
 			'🌶 Pico de gallo — 1 refractario chico',
-		], llevar: 'Molletes en división grande de charola 3 div → pico de gallo en refractario chico con tapa → cerrar → bolsa kraft' },
+		], llevar: '1. Molletes en la división grande de la charola · 2. pico de gallo en refractario con tapa · 3. cerrar y bolsa kraft' },
 
 		// ═══════ CHAPATAS ═══════
 		'Chapata jamón de pavo': { categoria: 'Chapatas', precio: 80, plato: 'Entera, sin cortar · plato plano', pasos: [
@@ -99,7 +103,7 @@
 			'🥩 Jamón de pavo — 4 rebanadas',
 			'🥑 Aguacate y cerrar — 3 rebanadas',
 			'🌶 Jalapeños aparte — 1 refractario chico',
-		], nota: 'Acompañar: ensalada (lechuga, jitomate, zanahoria) o papas saladas', llevar: 'Envolver chapata en papel encerado → división grande de charola → acompañamiento en otra división → jalapeños en refractario con tapa → cerrar → bolsa kraft' },
+		], nota: 'PROTEÍNA: Jamón $80: 4 rebanadas · Pollo $95: 120 g · Bistec $105: 120 g · Acompañar: ensalada o papas', llevar: '1. Envolver en papel encerado · 2. charola: chapata y acompañamiento · 3. jalapeños en refractario con tapa · 4. bolsa kraft' },
 
 		'Chapata de pollo': { categoria: 'Chapatas', precio: 95, plato: 'Entera, sin cortar · plato plano', pasos: [
 			'🥖 Pan abierto y caliente — 1 pieza',
@@ -112,7 +116,7 @@
 			'🍗 Pollo — 120 g',
 			'🥑 Aguacate y cerrar — 3 rebanadas',
 			'🌶 Jalapeños aparte — 1 refractario chico',
-		], nota: 'Acompañar: ensalada (lechuga, jitomate, zanahoria) o papas saladas', llevar: 'Envolver chapata en papel encerado → división grande de charola → acompañamiento en otra división → jalapeños en refractario con tapa → cerrar → bolsa kraft' },
+		], nota: 'Acompañar: ensalada o papas', llevar: '1. Envolver en papel encerado · 2. charola: chapata y acompañamiento · 3. jalapeños en refractario con tapa · 4. bolsa kraft' },
 
 		'Chapata de bistec': { categoria: 'Chapatas', precio: 105, plato: 'Entera, sin cortar · plato plano', pasos: [
 			'🥖 Pan abierto y caliente — 1 pieza',
@@ -125,28 +129,27 @@
 			'🥩 Bistec de res — 120 g',
 			'🥑 Aguacate y cerrar — 3 rebanadas',
 			'🌶 Jalapeños aparte — 1 refractario chico',
-		], nota: 'Acompañar: ensalada (lechuga, jitomate, zanahoria) o papas saladas', llevar: 'Envolver chapata en papel encerado → división grande de charola → acompañamiento en otra división → jalapeños en refractario con tapa → cerrar → bolsa kraft' },
+		], nota: 'Acompañar: ensalada o papas', llevar: '1. Envolver en papel encerado · 2. charola: chapata y acompañamiento · 3. jalapeños en refractario con tapa · 4. bolsa kraft' },
 
 		// ═══════ HUEVOS ═══════
 		'Huevos al gusto': { categoria: 'Huevos', precio: 65, plato: 'Plato blanco plano', pasos: [
-			'🍳 Poner a cocer en sartén: pico de gallo o jamón según estilo',
+			'🍳 Cocer en sartén: pico de gallo o jamón — 1 cda grande o 1 rebanada',
 			'🥚 Agregar huevos y revolver — 2 piezas',
 			'🫘 Calentar frijoles — 3 cdas',
 			'🍽 Servir huevos y al lado frijoles',
 			'🌽 Totopos en los frijoles — 2 piezas',
 			'🌶 Pico de gallo — 1 refractario chico',
-		], nota: 'A la mexicana $65: pico de gallo cocido · Con jamón $65: 2 rebanadas picadas', llevar: 'Huevos en división grande de charola → frijoles con 2 totopos en otra división → pico de gallo en refractario con tapa → cerrar → bolsa kraft' },
+		], nota: 'ESTILO: A la mexicana $65: 1 cucharada grande de pico de gallo · Con jamón $65: 1 rebanada de jamón de pavo en cuadritos', llevar: '1. Charola: huevos en la grande, frijoles y totopos en otra · 2. pico de gallo en refractario con tapa · 3. bolsa kraft' },
 
 		// ═══════ FRUTA ═══════
 		'Fruta del día': { categoria: 'Fruta', precio: 60, plato: 'Bowl blanco hondo', pasos: [
 			'🍎 Fruta picada en cubos — 1 taza',
 			'🥣 Servir en el bowl',
 			'🥛 Yogur natural ENCIMA — ½ taza',
-			'🫐 Blueberries — 1 cda',
 			'🌾 Granola — 2 cdas',
-			'🌰 Nuez — 3 piezas',
+			'🫐 Blueberries — 1 cda',
 			'🍯 Miel — 1 cdita (hilito)',
-		], nota: 'NUNCA plátano: se pone feo muy rápido. Manzana, pera, guayaba u otra de temporada' },
+		], nota: 'NUNCA plátano: se pone feo muy rápido. Fruta del día $60: manzana, pera, guayaba u otra de temporada', llevar: '1. Fruta en bowl kraft · 2. yogur y toppings encima · 3. tapa y bolsa kraft' },
 
 		// ═══════ CAFÉ CALIENTE ═══════
 		'Café de olla': { categoria: 'Café caliente', precio: 35, plato: 'Taza blanca · al momento', pasos: [
@@ -156,7 +159,25 @@
 			'🟤 Piloncillo molido — 1 cda',
 			'🪵 Canela — 1 ramita',
 			'🥄 Mover y servir',
-		]},
+		], llevar: '1. Preparar en vaso para café · 2. tapa · 3. fajilla · 4. portavasos si son varios · 5. bolsa kraft' },
+
+		'Matcha caliente': { categoria: 'Café caliente', precio: 65, plato: 'Taza blanca', pasos: [
+			'🥣 En recipiente aparte: matcha — 4 g',
+			'💧 Agua caliente — 1 chorrito',
+			'🥄 Revolver muy bien — sin grumos',
+			'☕ Verter el concentrado en la taza — todo',
+			'💧 Completar con agua caliente — hasta llenar',
+		], nota: 'El matcha SIEMPRE se revuelve primero en otro recipiente; ya disuelto pasa a la taza', llevar: '1. preparar en vaso para café · 2. tapa · 3. fajilla · 4. bolsa kraft' },
+
+		'Matcha frío': { categoria: 'Bebidas frías', precio: 65, plato: 'Vaso transparente + popote', pasos: [
+			'🥣 Aparte: matcha + chorrito de agua caliente — 4 g',
+			'🥄 Revolver muy bien (concentrado) — sin grumos',
+			'🍯 En el vaso: jarabe dulce — 1 bombeo',
+			'🧊 Hielo — hasta ⅔',
+			'🥛 Leche entera o deslactosada — casi arriba',
+			'🍵 Concentrado de matcha encima — todo',
+			'🥤 Tapa de plástico y popote',
+		], nota: 'Concentrado aparte bien revuelto · pregunta: ¿leche entera o deslactosada?', llevar: '1. Mismo orden en vaso para agua · 2. tapa de plástico · 3. popote · 4. bolsa kraft' },
 
 		'Tizana': { categoria: 'Café caliente', precio: 60, plato: 'Taza blanca', pasos: [
 			'☕ Taza blanca — 1 pieza',
@@ -165,7 +186,7 @@
 			'❓ Preguntar: ¿la quiere endulzada?',
 			'🍬 Azúcar aparte (si la quiere) — 1 sobre',
 			'☕ Servir',
-		], nota: 'El azúcar siempre va aparte, nunca dentro de la tizana' },
+		], nota: 'El azúcar siempre va aparte, nunca dentro de la tizana', llevar: '1. vaso para café · 2. tapa · 3. fajilla · 4. sobre de azúcar aparte · 5. bolsa kraft' },
 
 		// ═══════ BEBIDAS FRÍAS ═══════
 		'Agua de jamaica': { categoria: 'Bebidas frías', precio: 35, plato: 'Vaso transparente + popote', pasos: [
@@ -174,8 +195,8 @@
 			'💧 Agua — hasta llenar',
 			'❓ Preguntar: ¿endulzada o sin endulzar?',
 			'🌿 Stevia (si la quiere) — a elección',
-			'🥤 Popote y servir',
-		], nota: 'Es agua light: se endulza solo con stevia y solo si el cliente quiere' },
+			'🥤 Tapa de plástico y popote',
+		], nota: 'Es agua light: stevia solo si el cliente quiere', llevar: '1. Vaso para agua · 2. tapa de plástico · 3. popote · 4. bolsa kraft' },
 
 		'Agua de horchata': { categoria: 'Bebidas frías', precio: 35, plato: 'Vaso transparente + popote', pasos: [
 			'🥤 Vaso transparente — 1 pieza',
@@ -183,14 +204,25 @@
 			'🥛 Leche — 1 chorrito',
 			'💧 Agua — hasta llenar',
 			'❓ Preguntar: ¿con canela?',
-			'🥤 Popote y servir',
-		], nota: 'Al servir, pregunta si la quiere con canela' },
+			'🥤 Tapa de plástico y popote',
+		], nota: 'Al servir, pregunta si la quiere con canela', llevar: '1. Vaso para agua · 2. tapa de plástico · 3. popote · 4. bolsa kraft' },
 
 		// ═══════ POSTRES PARA LLEVAR ═══════
 		'Galletas': { categoria: 'Postres', precio: 25, plato: 'En papel encerado', pasos: [
 			'🍪 Tomar 1 galleta del exhibidor',
 			'📦 Envolver en papel encerado',
-		]},
+		], llevar: 'En papel encerado' },
+
+		'Mini donas': { categoria: 'Postres', precio: 35, plato: 'Vasito de café con tapa', pasos: [
+			'🍩 Tomar 5 mini donas',
+			'☕ Servir en vasito de café con tapa',
+			'📦 Bolsa ziploc',
+		], llevar: 'Vasito de café con tapa + bolsa ziploc' },
+
+		'Pastel del día': { categoria: 'Postres', precio: 65, plato: 'En charola', pasos: [
+			'🍰 Cortar 1 rebanada del pastel del día',
+			'📦 Servir en charola',
+		], llevar: 'En charola → todo en bolsa kraft' },
 	};
 
 	const recetasCocina = $derived(
