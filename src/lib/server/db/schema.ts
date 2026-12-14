@@ -59,7 +59,9 @@ export const insumos = sqliteTable('insumos', {
 	unidad: text('unidad').notNull(),
 	stock: real('stock').notNull().default(0),
 	minimo: real('minimo').notNull().default(0),
-	frecuencia: text('frecuencia')
+	frecuencia: text('frecuencia'),
+	tienda: text('tienda'),
+	departamento: text('departamento')
 });
 
 /** Una fila = un insumo que consume un producto O una opción (exactamente uno de los dos). */

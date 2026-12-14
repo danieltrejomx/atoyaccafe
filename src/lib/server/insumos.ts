@@ -15,6 +15,8 @@ function aInsumo(r: typeof insumos.$inferSelect): Insumo {
 		stock: Math.round(r.stock * 1000) / 1000,
 		minimo: r.minimo,
 		frecuencia: r.frecuencia,
+		tienda: r.tienda,
+		departamento: r.departamento,
 		bajoMinimo: r.stock <= r.minimo
 	};
 }

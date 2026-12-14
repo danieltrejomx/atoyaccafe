@@ -54,6 +54,8 @@ export interface Insumo {
 	stock: number;
 	minimo: number;
 	frecuencia: string | null;
+	tienda: string | null;
+	departamento: string | null;
 	bajoMinimo: boolean;
 }
 

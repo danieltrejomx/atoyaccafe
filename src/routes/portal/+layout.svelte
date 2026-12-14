@@ -7,6 +7,7 @@
 	import { api, type TurnoCaja } from '$lib/api';
 	import Icono from '$lib/portal/Icono.svelte';
 	import Intercom from '$lib/portal/Intercom.svelte';
+	import { crearStream } from '$lib/stream.svelte';
 
 	let { data, children } = $props();
 	const items = $derived(data.usuario ? NAV.filter((n) => n.roles.includes(data.usuario!.rol)) : []);
@@ -40,6 +41,25 @@
 	let resumenTurno = $state<ResumenTurno | null>(null);
 	let entregarA = $state<string>('');
 	const COMISION = 0.025;
+
+	// Badge de pedidos nuevos para el tab Monitor
+	let badgeMonitor = $state(0);
+	const enMonitor = $derived(page.url.pathname.replace(/\/$/, '') === '/portal');
+
+	$effect(() => {
+		if (enMonitor) badgeMonitor = 0;
+	});
+
+	const streamBadge = crearStream({
+		'pedido.creado': () => {
+			if (!enMonitor) badgeMonitor++;
+		}
+	});
+
+	onMount(() => {
+		streamBadge.abrir();
+		return streamBadge.cerrar;
+	});
 
 	async function cargarResumenTurno() {
 		resumenTurno = null;
@@ -197,7 +217,12 @@
 			<!-- Desktop nav links -->
 			<div class="nav-links">
 				{#each items as n}
-					<a href={n.href} aria-current={page.url.pathname.replace(/\/$/, '') === n.href ? 'page' : undefined}>{n.texto}</a>
+					<a href={n.href} aria-current={page.url.pathname.replace(/\/$/, '') === n.href ? 'page' : undefined}>
+						{n.texto}
+						{#if n.href === '/portal' && badgeMonitor > 0}
+							<span class="badge-pedidos">{badgeMonitor}</span>
+						{/if}
+					</a>
 				{/each}
 			</div>
 
@@ -235,6 +260,9 @@
 					<line x1="2" y1="11" x2="20" y2="11"/>
 					<line x1="2" y1="17" x2="20" y2="17"/>
 				</svg>
+				{#if badgeMonitor > 0}
+					<span class="badge-hamburguesa">{badgeMonitor}</span>
+				{/if}
 			</button>
 		</nav>
 
@@ -249,7 +277,12 @@
 							class="menu-lateral-link"
 							aria-current={page.url.pathname.replace(/\/$/, '') === n.href ? 'page' : undefined}
 							onclick={cerrarMenu}
-						>{n.texto}</a>
+						>
+							{n.texto}
+							{#if n.href === '/portal' && badgeMonitor > 0}
+								<span class="badge-pedidos">{badgeMonitor}</span>
+							{/if}
+						</a>
 					{/each}
 				</div>
 				<div class="menu-lateral-footer">
@@ -394,6 +427,17 @@
 	a { color: var(--c-menta-tv); text-decoration: none; font: 600 var(--fs-16) var(--f-titulo); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-pill); }
 	a[aria-current] { color: var(--c-bosque); background: var(--c-papel); }
 	a:focus-visible { outline: none; box-shadow: var(--foco); }
+	.badge-pedidos {
+		display: inline-flex; align-items: center; justify-content: center;
+		background: #e53935; color: #fff;
+		font-size: 11px; font-weight: 700; line-height: 1;
+		min-width: 18px; height: 18px; padding: 0 5px;
+		border-radius: 9px;
+		margin-left: 2px;
+		vertical-align: super;
+		animation: badge-pulso 0.3s ease-out;
+	}
+	@keyframes badge-pulso { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 	.yo { margin-left: auto; color: var(--c-menta-tv); font-size: var(--fs-14); flex-shrink: 0; }
 	.turno-info { color: var(--c-maiz); font-size: var(--fs-14); font-weight: 600; flex-shrink: 0; }
 	.cerrar-btn { color: var(--c-menta-tv) !important; margin-left: var(--sp-2); flex-shrink: 0; }
@@ -412,7 +456,17 @@
 		flex-shrink: 0;
 		margin-left: auto;
 	}
+	.hamburguesa { position: relative; }
 	.hamburguesa:hover { background: rgba(255,255,255,0.15); }
+	.badge-hamburguesa {
+		position: absolute; top: -4px; right: -4px;
+		display: flex; align-items: center; justify-content: center;
+		background: #e53935; color: #fff;
+		font-size: 10px; font-weight: 700; line-height: 1;
+		min-width: 16px; height: 16px; padding: 0 4px;
+		border-radius: 8px;
+		pointer-events: none;
+	}
 
 	/* Slide-out menu (mobile) */
 	.menu-fondo {
