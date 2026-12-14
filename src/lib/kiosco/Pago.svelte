@@ -97,12 +97,20 @@
 
 	const totalConPropina = $derived(totalConDescuento + propinaCalculada);
 
+	let dondeElegido = $state(false);
+	let avisoTelMostrado = $state(false);
+
 	function handleMetodo(id: PagoMetodo) {
 		metodoSeleccionado = id;
 		if (id !== 'tarjeta') {
 			opcionPropina = '0';
 			otraCantidad = '';
 		}
+	}
+
+	function elegirDonde(llevar: boolean) {
+		paraLlevar = llevar;
+		dondeElegido = true;
 	}
 </script>
 
@@ -146,9 +154,15 @@
 		<!-- Contenido central -->
 		<div class="centro">
 			<!-- Comer aquí / Para llevar -->
-			<div class="donde" role="radiogroup" aria-label="Dónde lo comes">
-				<button role="radio" aria-checked={!paraLlevar} class:on={!paraLlevar} onclick={() => (paraLlevar = false)}>Comer aquí</button>
-				<button role="radio" aria-checked={paraLlevar} class:on={paraLlevar} onclick={() => (paraLlevar = true)}>Para llevar</button>
+			<div class="donde" class:donde-pulso={!dondeElegido} role="radiogroup" aria-label="Dónde lo comes">
+				<button role="radio" aria-checked={!paraLlevar} class:on={!paraLlevar && dondeElegido} onclick={() => elegirDonde(false)}>
+					<span class="donde-icono">🍽️</span>
+					<span>Comer aquí</span>
+				</button>
+				<button role="radio" aria-checked={paraLlevar} class:on={paraLlevar && dondeElegido} onclick={() => elegirDonde(true)}>
+					<span class="donde-icono">🛍️</span>
+					<span>Para llevar</span>
+				</button>
 			</div>
 
 			<!-- Nombre -->
@@ -269,10 +283,18 @@
 
 	<!-- Botón fijo abajo -->
 	{#if metodoSeleccionado}
-		<button class="pagar-ahora" disabled={ocupado} onclick={() => onpagar(metodoSeleccionado!, cliente.trim(), paraLlevar, telefono.trim(), cuponEstado === 'valido' ? cupon.trim() : undefined, metodoSeleccionado === 'tarjeta' ? propinaCalculada : 0, notasEspeciales.trim() || undefined)}>
+		<button class="pagar-ahora" disabled={ocupado} onclick={() => {
+			if (!telefono.trim() && !avisoTelMostrado) { avisoTelMostrado = true; return; }
+			onpagar(metodoSeleccionado!, cliente.trim(), paraLlevar, telefono.trim(), cuponEstado === 'valido' ? cupon.trim() : undefined, metodoSeleccionado === 'tarjeta' ? propinaCalculada : 0, notasEspeciales.trim() || undefined);
+		}}>
 			<Icono nombre="carrito" tam={28} />
-			Comprar · ${metodoSeleccionado === 'tarjeta' ? totalConPropina : totalConDescuento}
+			{avisoTelMostrado && !telefono.trim() ? 'Continuar sin recibo' : `Comprar · $${metodoSeleccionado === 'tarjeta' ? totalConPropina : totalConDescuento}`}
 		</button>
+		{#if avisoTelMostrado && !telefono.trim()}
+			<div class="aviso-tel-fijo">
+				⚠️ Sin tu celular no podremos enviarte recibo ni podrás facturar
+			</div>
+		{/if}
 	{/if}
 
 </div>
@@ -373,9 +395,19 @@
 	.pagar-ahora:focus-visible { outline: none; box-shadow: var(--foco); }
 
 	/* Comer aquí / Para llevar */
-	.donde { display: flex; gap: var(--sp-2); width: 100%; max-width: 400px; }
-	.donde button { flex: 1; min-height: 48px; border-radius: var(--r-pill); border: 1.5px solid var(--c-linea-fuerte); background: var(--c-blanco); font: 600 var(--fs-16) var(--f-titulo); cursor: pointer; }
-	.donde button.on { background: var(--c-hoja-fuerte); border-color: var(--c-hoja-fuerte); color: #fff; }
+	.donde { display: flex; gap: var(--sp-3); width: 100%; max-width: 420px; }
+	.donde button { flex: 1; min-height: 72px; border-radius: var(--r-lg); border: 2.5px solid var(--c-linea-fuerte); background: var(--c-blanco); font: 700 var(--fs-18) var(--f-titulo); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transition: transform 0.15s, background 0.15s, border-color 0.15s; }
+	.donde button:active { transform: scale(0.96); }
+	.donde button.on { background: var(--c-hoja-fuerte); border-color: var(--c-hoja-fuerte); color: #fff; transform: scale(1.03); box-shadow: 0 4px 16px rgba(76,175,80,0.3); }
+	.donde-icono { font-size: 24px; }
+	@keyframes donde-pulso {
+		0%, 100% { border-color: var(--c-hoja-fuerte); box-shadow: 0 0 0 0 rgba(76,175,80,0.4); }
+		50% { border-color: #4caf50; box-shadow: 0 0 0 6px rgba(76,175,80,0); }
+	}
+	.donde-pulso button { animation: donde-pulso 1.8s ease-in-out infinite; }
+
+	/* Aviso teléfono */
+	.aviso-tel-fijo { text-align: center; padding: 10px 16px; background: #fff3e0; color: #e65100; font: 600 var(--fs-14) var(--f-titulo); border-top: 2px solid #ff9800; }
 
 	/* Nombre */
 	.nombre-label { display: grid; gap: var(--sp-1); font: 600 var(--fs-16) var(--f-titulo); width: 100%; max-width: 400px; text-align: center; }
