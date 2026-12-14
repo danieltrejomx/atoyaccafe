@@ -147,6 +147,9 @@
 
 	<!-- ── Caja por persona ───────────────────────────────────────────── -->
 	{#if data.resumenCajaPersonas.length > 0}
+		{@const totalEfectivo = data.resumenCajaPersonas.reduce((s, p) => s + p.ventasEfectivo, 0)}
+		{@const estimadoPropEfectivo = Math.round(totalEfectivo * 0.10)}
+		{@const totalPropRegistradas = data.resumenCajaPersonas.reduce((s, p) => s + p.propinas, 0)}
 		<div class="panel">
 			<p class="etiqueta" style="margin-bottom: var(--sp-3)">Caja por persona — {tituloRango}</p>
 			<div class="tabla-scroll">
@@ -188,6 +191,23 @@
 						</tr>
 					</tbody>
 				</table>
+			</div>
+			<div class="estimado-propinas">
+				<p class="etiqueta" style="margin-top: var(--sp-4)">Estimado de propinas</p>
+				<div class="propinas-grid">
+					<div class="propina-item">
+						<span class="propina-label">Propinas registradas (tarjeta/retiros)</span>
+						<span class="propina-valor">{pesos(totalPropRegistradas)}</span>
+					</div>
+					<div class="propina-item">
+						<span class="propina-label">Estimado propinas efectivo (~10% de ventas efectivo)</span>
+						<span class="propina-valor suave">{pesos(estimadoPropEfectivo)}</span>
+					</div>
+					<div class="propina-item propina-total">
+						<span class="propina-label">Total estimado propinas</span>
+						<span class="propina-valor">{pesos(totalPropRegistradas + estimadoPropEfectivo)}</span>
+					</div>
+				</div>
 			</div>
 		</div>
 	{/if}
@@ -501,6 +521,15 @@
 	.tabla-cupon td { padding: var(--sp-1) var(--sp-2) var(--sp-1) 0; border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
 	.fecha-col { white-space: nowrap; width: 3.5rem; }
 	.dueno-col { white-space: nowrap; width: 5rem; font-weight: 600; text-transform: capitalize; }
+
+	/* ── Estimado propinas ── */
+	.estimado-propinas { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px dashed var(--c-linea-fuerte); }
+	.propinas-grid { display: flex; flex-direction: column; gap: var(--sp-2); }
+	.propina-item { display: flex; justify-content: space-between; align-items: center; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); background: var(--c-arena); }
+	.propina-label { font-size: var(--fs-14); }
+	.propina-valor { font: 700 var(--fs-16) var(--f-titulo); }
+	.propina-total { background: var(--c-salvia-claro); border: 1.5px solid var(--c-hoja); }
+	.propina-total .propina-valor { color: var(--c-bosque); font-size: var(--fs-20); }
 
 	/* ── Responsive ── */
 	@media (max-width: 900px) {
