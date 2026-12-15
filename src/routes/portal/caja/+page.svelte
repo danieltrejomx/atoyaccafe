@@ -148,13 +148,14 @@
 	// Propinas desglosadas por persona
 	const propinasPorPersona = $derived(() => {
 		const pagados = pedidosFiltrados().filter(p => p.propina > 0);
-		const porPersona = new Map<string, { bruto: number; pedidos: { cliente: string; propina: number }[] }>();
+		const porPersona = new Map<string, { bruto: number; pedidos: { etiqueta: string; propina: number; metodo: string }[] }>();
 		for (const p of pagados) {
 			const turnoActual = movimientos.find(m => m.tipo === 'fondo_inicial')?.usuario;
-		const nombre = cajeroMap().get(p.id) ?? turnoActual ?? 'Turno';
+			const nombre = cajeroMap().get(p.id) ?? turnoActual ?? 'Turno';
 			const actual = porPersona.get(nombre) ?? { bruto: 0, pedidos: [] };
 			actual.bruto += p.propina;
-			actual.pedidos.push({ cliente: p.cliente || `Pedido #${p.turno}`, propina: p.propina });
+			const cliente = p.cliente ? ` — ${p.cliente}` : '';
+			actual.pedidos.push({ etiqueta: `Venta #${p.turno}${cliente}`, propina: p.propina, metodo: p.pagoMetodo ?? '' });
 			porPersona.set(nombre, actual);
 		}
 		return [...porPersona.entries()].map(([nombre, data]) => ({
@@ -328,7 +329,7 @@
 								<div class="pp-pedidos">
 									{#each pp.pedidos as ped}
 										<div class="pp-pedido">
-											<span>{ped.cliente}</span>
+											<span>{ped.etiqueta} {#if ped.metodo}<span class="pp-metodo">({ped.metodo})</span>{/if}</span>
 											<span class="verde">{pesos(ped.propina)}</span>
 										</div>
 									{/each}
@@ -532,6 +533,7 @@
 	.pp-detalle { font-size: var(--fs-12); color: var(--c-hoja); display: flex; gap: var(--sp-3); margin-bottom: var(--sp-2); }
 	.pp-pedidos { font-size: var(--fs-13, 13px); border-top: 1px solid var(--c-linea); padding-top: var(--sp-2); }
 	.pp-pedido { display: flex; justify-content: space-between; padding: 2px 0; }
+	.pp-metodo { font-size: var(--fs-12); color: var(--c-texto-suave); }
 	.propina-total { display: flex; justify-content: space-between; align-items: center; margin-top: var(--sp-3); padding: var(--sp-2) var(--sp-3); background: var(--c-arena); border-radius: var(--r-md); font-size: var(--fs-16); }
 
 	/* Top productos */
