@@ -338,12 +338,12 @@ export const load: PageServerLoad = ({ url }) => {
 	const esEntradaCaja = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'venta_tarjeta' || t === 'ajuste' || t === 'ingreso';
 	type DetalleMov = { concepto: string; monto: number };
 	let totalGastosMP = 0;
-	const cajaPersonas = new Map<string, { ventasEfectivo: number; ventasTarjeta: number; retiros: number; gastos: number; gastosMP: number; gastosPersonales: number; propinas: number; detalleRetiros: DetalleMov[]; detalleGastos: DetalleMov[]; detallePropinas: DetalleMov[] }>();
+	const cajaPersonas = new Map<string, { ventasEfectivo: number; ventasTarjeta: number; numPedidos: number; retiros: number; gastos: number; gastosMP: number; gastosPersonales: number; propinas: number; detalleRetiros: DetalleMov[]; detalleGastos: DetalleMov[]; detallePropinas: DetalleMov[] }>();
 	for (const m of movsCajaRango) {
 		const nombre = m.usuario || 'Sin asignar';
-		const p = cajaPersonas.get(nombre) ?? { ventasEfectivo: 0, ventasTarjeta: 0, retiros: 0, gastos: 0, gastosMP: 0, gastosPersonales: 0, propinas: 0, detalleRetiros: [] as DetalleMov[], detalleGastos: [] as DetalleMov[], detallePropinas: [] as DetalleMov[] };
-		if (m.tipo === 'venta_efectivo') p.ventasEfectivo += m.monto;
-		else if (m.tipo === 'venta_tarjeta') p.ventasTarjeta += m.monto;
+		const p = cajaPersonas.get(nombre) ?? { ventasEfectivo: 0, ventasTarjeta: 0, numPedidos: 0, retiros: 0, gastos: 0, gastosMP: 0, gastosPersonales: 0, propinas: 0, detalleRetiros: [] as DetalleMov[], detalleGastos: [] as DetalleMov[], detallePropinas: [] as DetalleMov[] };
+		if (m.tipo === 'venta_efectivo') { p.ventasEfectivo += m.monto; p.numPedidos += 1; }
+		else if (m.tipo === 'venta_tarjeta') { p.ventasTarjeta += m.monto; p.numPedidos += 1; }
 		else if (m.tipo === 'retiro') {
 			if (m.concepto?.toLowerCase().includes('propina')) {
 				p.propinas += m.monto;
@@ -369,16 +369,20 @@ export const load: PageServerLoad = ({ url }) => {
 		cajaPersonas.set(nombre, p);
 	}
 	// Asegurar que todos los usuarios aparezcan aunque no tengan movimientos
-	const vacio = { ventasEfectivo: 0, ventasTarjeta: 0, retiros: 0, gastos: 0, gastosMP: 0, gastosPersonales: 0, propinas: 0, detalleRetiros: [] as DetalleMov[], detalleGastos: [] as DetalleMov[], detallePropinas: [] as DetalleMov[] };
+	const vacio = { ventasEfectivo: 0, ventasTarjeta: 0, numPedidos: 0, retiros: 0, gastos: 0, gastosMP: 0, gastosPersonales: 0, propinas: 0, detalleRetiros: [] as DetalleMov[], detalleGastos: [] as DetalleMov[], detallePropinas: [] as DetalleMov[] };
 	for (const u of todosUsuarios) {
 		if (!cajaPersonas.has(u.nombre)) cajaPersonas.set(u.nombre, { ...vacio });
 	}
-	const resumenCajaPersonas = [...cajaPersonas.entries()].map(([nombre, d]) => ({
-		nombre,
-		...d,
-		totalVentas: d.ventasEfectivo + d.ventasTarjeta,
-		totalSalidas: d.retiros + d.gastos + d.gastosMP + d.gastosPersonales + d.propinas
-	})).sort((a, b) => b.totalVentas - a.totalVentas);
+	const resumenCajaPersonas = [...cajaPersonas.entries()].map(([nombre, d]) => {
+		const totalVentas = d.ventasEfectivo + d.ventasTarjeta;
+		return {
+			nombre,
+			...d,
+			totalVentas,
+			ticketPromedio: d.numPedidos > 0 ? Math.round(totalVentas / d.numPedidos) : 0,
+			totalSalidas: d.retiros + d.gastos + d.gastosMP + d.gastosPersonales + d.propinas
+		};
+	}).sort((a, b) => b.totalVentas - a.totalVentas);
 
 	return {
 		pedidosCupon,

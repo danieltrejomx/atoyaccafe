@@ -157,9 +157,11 @@
 					<thead>
 						<tr>
 							<th>Persona</th>
+							<th class="num">Pedidos</th>
 							<th class="num">Ventas efectivo</th>
 							<th class="num">Ventas tarjeta</th>
 							<th class="num">Total ventas</th>
+							<th class="num">Ticket prom.</th>
 							<th class="num">Retiros</th>
 							<th class="num">Gastos</th>
 							<th class="num">Propinas</th>
@@ -168,22 +170,27 @@
 					</thead>
 					<tbody>
 						{#each data.resumenCajaPersonas as p}
+							{@const detalleSalidas = [...p.detalleRetiros, ...p.detalleGastos, ...p.detallePropinas]}
 							<tr>
 								<td class="nombre-emp">{p.nombre}</td>
+								<td class="num">{p.numPedidos > 0 ? p.numPedidos : '—'}</td>
 								<td class="num verde">{p.ventasEfectivo > 0 ? pesos(p.ventasEfectivo) : '—'}</td>
 								<td class="num azul">{p.ventasTarjeta > 0 ? pesos(p.ventasTarjeta) : '—'}</td>
 								<td class="num peso-col">{pesos(p.totalVentas)}</td>
+								<td class="num">{p.ticketPromedio > 0 ? pesos(p.ticketPromedio) : '—'}</td>
 								<td class="num rojo celda-hover">{p.retiros > 0 ? pesos(p.retiros) : '—'}{#if p.detalleRetiros.length}<div class="tt-celda">{#each p.detalleRetiros as d}<div class="tt-r"><span>{d.concepto}</span><strong>{pesos(d.monto)}</strong></div>{/each}</div>{/if}</td>
 								<td class="num rojo celda-hover">{p.gastos > 0 ? pesos(p.gastos) : '—'}{#if p.detalleGastos.length}<div class="tt-celda">{#each p.detalleGastos as d}<div class="tt-r"><span>{d.concepto}</span><strong>{pesos(d.monto)}</strong></div>{/each}</div>{/if}</td>
 								<td class="num celda-hover">{p.propinas > 0 ? pesos(p.propinas) : '—'}{#if p.detallePropinas.length}<div class="tt-celda">{#each p.detallePropinas as d}<div class="tt-r"><span>{d.concepto}</span><strong>{pesos(d.monto)}</strong></div>{/each}</div>{/if}</td>
-								<td class="num rojo peso-col">{pesos(p.totalSalidas)}</td>
+								<td class="num rojo peso-col celda-hover">{pesos(p.totalSalidas)}{#if detalleSalidas.length}<div class="tt-celda">{#each detalleSalidas as d}<div class="tt-r"><span>{d.concepto}</span><strong>{pesos(d.monto)}</strong></div>{/each}</div>{/if}</td>
 							</tr>
 						{/each}
 						<tr class="fila-total">
 							<td><strong>Total</strong></td>
+							<td class="num"><strong>{data.resumenCajaPersonas.reduce((s, p) => s + p.numPedidos, 0)}</strong></td>
 							<td class="num verde"><strong>{pesos(data.resumenCajaPersonas.reduce((s, p) => s + p.ventasEfectivo, 0))}</strong></td>
 							<td class="num azul"><strong>{pesos(data.resumenCajaPersonas.reduce((s, p) => s + p.ventasTarjeta, 0))}</strong></td>
 							<td class="num peso-col"><strong>{pesos(data.resumenCajaPersonas.reduce((s, p) => s + p.totalVentas, 0))}</strong></td>
+							<td class="num"><strong>{data.resumenCajaPersonas.reduce((s, p) => s + p.numPedidos, 0) > 0 ? pesos(Math.round(data.resumenCajaPersonas.reduce((s, p) => s + p.totalVentas, 0) / data.resumenCajaPersonas.reduce((s, p) => s + p.numPedidos, 0))) : '—'}</strong></td>
 							<td class="num rojo"><strong>{pesos(data.resumenCajaPersonas.reduce((s, p) => s + p.retiros, 0))}</strong></td>
 							<td class="num rojo"><strong>{pesos(data.resumenCajaPersonas.reduce((s, p) => s + p.gastos, 0))}</strong></td>
 							<td class="num"><strong>{pesos(data.resumenCajaPersonas.reduce((s, p) => s + p.propinas, 0))}</strong></td>
