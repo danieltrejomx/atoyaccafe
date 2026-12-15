@@ -184,7 +184,7 @@ export const turnosCaja = sqliteTable(
 
 /* ── Caja: movimientos de efectivo ── */
 
-export const CAJA_TIPOS = ['fondo_inicial', 'venta_efectivo', 'venta_tarjeta', 'retiro', 'gasto', 'gasto_mp', 'ingreso', 'ajuste'] as const;
+export const CAJA_TIPOS = ['fondo_inicial', 'venta_efectivo', 'venta_tarjeta', 'retiro', 'gasto', 'gasto_mp', 'gasto_personal', 'ingreso', 'ajuste'] as const;
 
 export const movimientosCaja = sqliteTable(
 	'movimientos_caja',

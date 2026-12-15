@@ -54,16 +54,19 @@
 		const base: { id: string; nombre: string; signo: '+' | '-' }[] = [
 			{ id: 'venta_efectivo', nombre: 'Venta efectivo', signo: '+' },
 			{ id: 'retiro', nombre: 'Retiro', signo: '-' },
-			{ id: 'gasto', nombre: 'Gasto (efectivo)', signo: '-' },
+			{ id: 'gasto', nombre: 'Gasto (de caja)', signo: '-' },
 			{ id: 'ingreso', nombre: 'Ingreso', signo: '+' },
 			{ id: 'ajuste', nombre: 'Ajuste', signo: '+' }
 		];
-		if (esAdmin) base.splice(3, 0, { id: 'gasto_mp', nombre: 'Gasto (MercadoPago)', signo: '-' });
+		if (esAdmin) {
+			base.splice(3, 0, { id: 'gasto_mp', nombre: 'Gasto (MercadoPago)', signo: '-' });
+			base.splice(4, 0, { id: 'gasto_personal', nombre: 'Gasto (de mis ahorros)', signo: '-' });
+		}
 		return base;
 	});
 
 	const esEntrada = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'venta_tarjeta' || t === 'ajuste' || t === 'ingreso';
-	const noAfectaCaja = (t: string) => t === 'venta_tarjeta' || t === 'gasto_mp';
+	const noAfectaCaja = (t: string) => t === 'venta_tarjeta' || t === 'gasto_mp' || t === 'gasto_personal';
 	/** Saldo en caja = solo efectivo físico desde el fondo inicial de esa persona. */
 	const esEfectivoCaja = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'ajuste' || t === 'ingreso';
 	// Saldo siempre se calcula sobre movimientos filtrados por usuario (sin filtro de tipo)
@@ -215,7 +218,7 @@
 		return new Date(ts).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Mexico_City' });
 	}
 
-	const nombreTipo = (t: string) => TIPOS().find(x => x.id === t)?.nombre ?? (t === 'fondo_inicial' ? 'Fondo inicial' : t === 'venta_tarjeta' ? 'Venta tarjeta' : t === 'gasto_mp' ? 'Gasto MP' : t);
+	const nombreTipo = (t: string) => TIPOS().find(x => x.id === t)?.nombre ?? (t === 'fondo_inicial' ? 'Fondo inicial' : t === 'venta_tarjeta' ? 'Venta tarjeta' : t === 'gasto_mp' ? 'Gasto MP' : t === 'gasto_personal' ? 'Gasto (ahorros)' : t);
 
 	async function eliminarMov() {
 		if (!eliminandoId || pinAdmin.length < 4) return;
