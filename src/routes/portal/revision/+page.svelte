@@ -28,6 +28,20 @@
 	let historial = $state<any[]>([]);
 	let verDetalle = $state<number | null>(null);
 
+	const SECCIONES = ['Refrigerados', 'Bebidas', 'Panadería', 'Abarrotes', 'Desechables'];
+	const insumosPorSeccion = $derived(() => {
+		const m = new Map<string, Insumo[]>();
+		for (const s of SECCIONES) m.set(s, []);
+		for (const i of insumos) {
+			const depto = i.departamento || 'Otros';
+			if (!m.has(depto)) m.set(depto, []);
+			m.get(depto)!.push(i);
+		}
+		// Ordenar dentro de cada sección
+		for (const [, lista] of m) lista.sort((a, b) => a.nombre.localeCompare(b.nombre));
+		// Quitar secciones vacías
+		return [...m.entries()].filter(([, v]) => v.length > 0);
+	});
 	const insumosOrdenados = $derived([...insumos].sort((a, b) => a.nombre.localeCompare(b.nombre)));
 	const todosLlenados = $derived(insumos.length > 0 && insumos.every(i => stockFisico[i.id] !== undefined && stockFisico[i.id] !== ''));
 	const todasFotos = $derived(ZONAS.every(z => fotos[z.id] !== null));
@@ -196,40 +210,45 @@
 				<h2>Paso 1 de 2 — Stock físico</h2>
 				<span class="progreso">{Object.values(stockFisico).filter(v => v !== '').length} / {insumos.length}</span>
 			</div>
-			<p class="sub">Ingresa la cantidad real que ves de cada insumo.</p>
-			<table>
-				<thead><tr><th>Insumo</th><th class="num">Stock sistema</th><th class="num">Stock físico</th><th>Estado</th></tr></thead>
-				<tbody>
-					{#each insumosOrdenados as i (i.id)}
-						{@const fisico = Number(stockFisico[i.id])}
-						{@const llenado = stockFisico[i.id] !== '' && stockFisico[i.id] !== undefined}
-						{@const diferencia = llenado && Math.abs(fisico - i.stock) > 0.01}
-						<tr class:fila-dif={diferencia}>
-							<td class="nombre-insumo">{i.nombre}</td>
-							<td class="num">{i.stock} {i.unidad}</td>
-							<td class="num">
-								<input
-									type="number"
-									step="any"
-									min="0"
-									bind:value={stockFisico[i.id]}
-									placeholder={String(i.stock)}
-									class="input-stock"
-								/> <span class="unidad-label">{i.unidad}</span>
-							</td>
-							<td>
-								{#if llenado}
-									{#if diferencia}
-										<span class="chip-dif">{fisico > i.stock ? '+' : ''}{(fisico - i.stock).toFixed(1)}</span>
-									{:else}
-										<span class="chip-ok">OK</span>
+			<p class="sub">Ingresa la cantidad real que ves de cada insumo, sección por sección.</p>
+			{#each insumosPorSeccion() as [seccion, lista]}
+			<div class="seccion-grupo">
+				<h3 class="seccion-titulo">{seccion} <span class="seccion-count">({lista.filter(i => stockFisico[i.id] !== '' && stockFisico[i.id] !== undefined).length}/{lista.length})</span></h3>
+				<table>
+					<thead><tr><th>Insumo</th><th class="num">Sistema</th><th class="num">Físico</th><th>Estado</th></tr></thead>
+					<tbody>
+						{#each lista as i (i.id)}
+							{@const fisico = Number(stockFisico[i.id])}
+							{@const llenado = stockFisico[i.id] !== '' && stockFisico[i.id] !== undefined}
+							{@const diferencia = llenado && Math.abs(fisico - i.stock) > 0.01}
+							<tr class:fila-dif={diferencia}>
+								<td class="nombre-insumo">{i.nombre}</td>
+								<td class="num">{i.stock} {i.unidad}</td>
+								<td class="num">
+									<input
+										type="number"
+										step="any"
+										min="0"
+										bind:value={stockFisico[i.id]}
+										placeholder={String(i.stock)}
+										class="input-stock"
+									/> <span class="unidad-label">{i.unidad}</span>
+								</td>
+								<td>
+									{#if llenado}
+										{#if diferencia}
+											<span class="chip-dif">{fisico > i.stock ? '+' : ''}{(fisico - i.stock).toFixed(1)}</span>
+										{:else}
+											<span class="chip-ok">OK</span>
+										{/if}
 									{/if}
-								{/if}
-							</td>
-						</tr>
+								</td>
+							</tr>
 					{/each}
-				</tbody>
-			</table>
+					</tbody>
+				</table>
+			</div>
+			{/each}
 			<div class="paso-acciones">
 				<button class="btn sec" onclick={resetear}>Cancelar</button>
 				<button class="btn" disabled={!todosLlenados} onclick={irAFotos}>Siguiente: Fotos</button>
@@ -315,6 +334,11 @@
 	/* Paso header */
 	.paso-header { display: flex; justify-content: space-between; align-items: center; }
 	.progreso { font: 700 var(--fs-14) var(--f-titulo); color: var(--c-hoja); background: var(--c-arena); padding: 4px 12px; border-radius: var(--r-pill); }
+
+	/* Secciones */
+	.seccion-grupo { margin-bottom: var(--sp-4); }
+	.seccion-titulo { font: 700 var(--fs-18) var(--f-titulo); color: var(--c-bosque); margin: 0 0 var(--sp-2); padding: var(--sp-2) var(--sp-3); background: var(--c-arena); border-radius: var(--r-md); }
+	.seccion-count { font-weight: 400; font-size: var(--fs-14); color: var(--c-hoja); }
 
 	/* Tabla insumos */
 	.nombre-insumo { font-weight: 600; }
