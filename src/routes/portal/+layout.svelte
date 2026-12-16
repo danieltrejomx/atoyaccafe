@@ -199,8 +199,10 @@
 		enviando = true;
 		errorTurno = '';
 		try {
-			await api.cerrarTurno({ cajaCierre: val, tipoCierre: 'total' });
-			turno = null;
+			await api.cerrarTurno({ cajaCierre: val, tipoCierre: 'parcial' });
+			// Abrir nuevo turno automáticamente con el monto del cierre
+			const r = await api.abrirTurno(val);
+			turno = r.turno;
 			cajaCierre = '';
 		} catch (e) {
 			errorTurno = (e as Error).message;
