@@ -644,6 +644,20 @@
 					</div>
 				</div>
 			{/if}
+
+			<p class="cp-seccion-titulo" style="margin-top:var(--sp-4)">LO QUE GENERO EL DIA</p>
+			<div class="corte-flujo">
+				<div class="corte-persona">
+					<div class="cp-lineas">
+						<div class="cp-linea verde-t"><span>Efectivo neto</span><span class="cp-monto">+{pesos(corteDia().netoEfectivo)}</span></div>
+						<div class="cp-linea" style="color:var(--c-nuevo,#42a5f5)"><span>Tarjeta</span><span class="cp-monto">+{pesos(totalTarjeta)}</span></div>
+					</div>
+				</div>
+				<div class="corte-final" style="background:var(--c-bosque);border-color:var(--c-bosque)">
+					<span style="color:#fff">Total neto del dia</span>
+					<strong style="color:#fff">{pesos(corteDia().netoEfectivo + totalTarjeta)}</strong>
+				</div>
+			</div>
 		</div>
 	{/if}
 
