@@ -9,7 +9,7 @@
 
 	let paso = $state<'inicio' | 'insumos' | 'fotos' | 'enviando' | 'listo'>('inicio');
 	let insumos = $state<Insumo[]>([]);
-	let stockFisico = $state<Record<number, string>>({});
+	let estado = $state<Record<number, 'verde' | 'amarillo' | 'rojo'>>({});
 	let error = $state('');
 	let revisionId = $state<number | null>(null);
 
@@ -17,7 +17,7 @@
 	const ZONAS = [
 		{ id: 'refrigerador', nombre: 'Refrigerador' },
 		{ id: 'charola', nombre: 'Charola de servicio' },
-		{ id: 'cafetera', nombre: 'Área de cafetera' }
+		{ id: 'cafetera', nombre: 'Area de cafetera' }
 	] as const;
 	let fotos = $state<Record<string, { archivo: File; preview: string } | null>>({
 		refrigerador: null, charola: null, cafetera: null
@@ -28,7 +28,7 @@
 	let historial = $state<any[]>([]);
 	let verDetalle = $state<number | null>(null);
 
-	const SECCIONES = ['Refrigerados', 'Bebidas', 'Panadería', 'Abarrotes', 'Desechables', 'Limpieza'];
+	const SECCIONES = ['Refrigerados', 'Bebidas', 'Panaderia', 'Abarrotes', 'Desechables', 'Limpieza'];
 	const insumosPorSeccion = $derived(() => {
 		const m = new Map<string, Insumo[]>();
 		for (const s of SECCIONES) m.set(s, []);
@@ -37,36 +37,40 @@
 			if (!m.has(depto)) m.set(depto, []);
 			m.get(depto)!.push(i);
 		}
-		// Ordenar dentro de cada sección
 		for (const [, lista] of m) lista.sort((a, b) => a.nombre.localeCompare(b.nombre));
-		// Quitar secciones vacías
 		return [...m.entries()].filter(([, v]) => v.length > 0);
 	});
-	const insumosOrdenados = $derived([...insumos].sort((a, b) => a.nombre.localeCompare(b.nombre)));
-	const todosLlenados = $derived(insumos.length > 0 && insumos.every(i => stockFisico[i.id] !== undefined && stockFisico[i.id] !== ''));
-	const todasFotos = $derived(ZONAS.every(z => fotos[z.id] !== null));
-	const puedeEnviar = $derived(todosLlenados && todasFotos);
 
-	// Diferencias
-	const conDiferencia = $derived(insumos.filter(i => {
-		const fisico = Number(stockFisico[i.id]);
-		return !isNaN(fisico) && Math.abs(fisico - i.stock) > 0.01;
-	}));
+	const todosRevisados = $derived(insumos.length > 0 && insumos.every(i => estado[i.id]));
+	const todasFotos = $derived(ZONAS.every(z => fotos[z.id] !== null));
+	const puedeEnviar = $derived(todosRevisados && todasFotos);
+	const numRojos = $derived(insumos.filter(i => estado[i.id] === 'rojo').length);
+	const numAmarillos = $derived(insumos.filter(i => estado[i.id] === 'amarillo').length);
+
+	function marcar(id: number, color: 'verde' | 'amarillo' | 'rojo') {
+		estado[id] = estado[id] === color ? undefined as any : color;
+	}
+
+	// Convertir semaforo a stockFisico para guardar
+	function estadoAStock(i: Insumo): number {
+		const e = estado[i.id];
+		if (e === 'verde') return Math.max(i.stock, i.minimo + 1);
+		if (e === 'amarillo') return Math.max(0, Math.round(i.minimo * 0.5 * 10) / 10);
+		if (e === 'rojo') return 0;
+		return i.stock;
+	}
 
 	async function iniciarRevision() {
 		error = '';
 		try {
 			insumos = await api.insumos();
-			// Prellenar con stock actual
-			for (const i of insumos) {
-				stockFisico[i.id] = '';
-			}
+			estado = {};
 			paso = 'insumos';
 		} catch (e) { error = (e as Error).message; }
 	}
 
 	function irAFotos() {
-		if (!todosLlenados) { error = 'Completa el stock físico de todos los insumos'; return; }
+		if (!todosRevisados) { error = 'Marca el estado de todos los insumos'; return; }
 		error = '';
 		paso = 'fotos';
 	}
@@ -83,18 +87,14 @@
 		if (!puedeEnviar) return;
 		paso = 'enviando';
 		error = '';
-
 		try {
-			// 1. Crear revisión con items
 			const items = insumos.map(i => ({
 				insumoId: i.id,
 				stockSistema: i.stock,
-				stockFisico: Number(stockFisico[i.id])
+				stockFisico: estadoAStock(i)
 			}));
 			const { id } = await api.crearRevision(items);
 			revisionId = id;
-
-			// 2. Subir fotos
 			for (const zona of ZONAS) {
 				const foto = fotos[zona.id];
 				if (foto) {
@@ -120,50 +120,50 @@
 
 	function resetear() {
 		paso = 'inicio';
-		stockFisico = {};
+		estado = {};
 		fotos = { refrigerador: null, charola: null, cafetera: null };
 		revisionId = null;
 		error = '';
 		cargarHistorial();
 	}
 
+	function aprox(stock: number, unidad: string): string {
+		const n = Math.round(stock * 10) / 10;
+		return `~${n} ${unidad}`;
+	}
+
 	onMount(cargarHistorial);
 </script>
 
 <div class="pagina">
-	<h1>Revisión de insumos</h1>
+	<h1>Revision de insumos</h1>
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
 
-	<!-- ── INICIO ── -->
 	{#if paso === 'inicio'}
 		<div class="panel inicio-panel">
-			<p>Revisa el stock físico de todos los insumos y sube fotos de que todo está ordenado.</p>
-			<button class="btn btn-grande" onclick={iniciarRevision}>Realizar revisión</button>
+			<p>Revisa los insumos y sube fotos de que todo esta ordenado.</p>
+			<button class="btn btn-grande" onclick={iniciarRevision}>Realizar revision</button>
 		</div>
 
-		<!-- Historial -->
 		{#if historial.length > 0}
 			<div class="panel">
 				<h2>Revisiones anteriores</h2>
 				<table>
-					<thead><tr><th>Fecha</th><th>Quién</th><th>Diferencias</th><th>Fotos</th><th></th></tr></thead>
+					<thead><tr><th>Fecha</th><th>Quien</th><th>Estado</th><th>Fotos</th><th></th></tr></thead>
 					<tbody>
 						{#each historial as r (r.id)}
-							{@const difs = r.items.filter((i: any) => Math.abs(i.stockSistema - i.stockFisico) > 0.01).length}
+							{@const rojos = r.items.filter((i: any) => i.stockFisico === 0).length}
+							{@const amarillos = r.items.filter((i: any) => i.stockFisico > 0 && i.stockFisico < i.stockSistema).length}
 							{@const numFotos = [r.fotoRefrigerador, r.fotoCharola, r.fotoCafetera].filter(Boolean).length}
 							<tr>
 								<td class="fecha-col">{hora(r.creadoEn)}</td>
-								<td><strong>{r.usuario || '—'}</strong></td>
-								<td class="num">
-									{#if difs > 0}<span class="chip-dif">{difs}</span>{:else}<span class="chip-ok">OK</span>{/if}
-								</td>
+								<td><strong>{r.usuario || '-'}</strong></td>
 								<td>
-									{#if r.fotoRefrigerador && r.fotoCharola && r.fotoCafetera}
-										<span class="chip-ok">3/3</span>
-									{:else}
-										<span class="chip-dif">{[r.fotoRefrigerador, r.fotoCharola, r.fotoCafetera].filter(Boolean).length}/3</span>
-									{/if}
+									{#if rojos > 0}<span class="sem sem-rojo">{rojos}</span>{/if}
+									{#if amarillos > 0}<span class="sem sem-amarillo">{amarillos}</span>{/if}
+									{#if rojos === 0 && amarillos === 0}<span class="sem sem-verde">OK</span>{/if}
 								</td>
+								<td>{numFotos}/3</td>
 								<td><button class="btn sec chico" onclick={() => verDetalle = verDetalle === r.id ? null : r.id}>Ver</button></td>
 							</tr>
 							{#if verDetalle === r.id}
@@ -174,25 +174,14 @@
 											{#if r.fotoCharola}<div><p class="etiqueta">Charola</p><img src="/api/avisos/fotos/{r.fotoCharola}" alt="Charola" /></div>{/if}
 											{#if r.fotoCafetera}<div><p class="etiqueta">Cafetera</p><img src="/api/avisos/fotos/{r.fotoCafetera}" alt="Cafetera" /></div>{/if}
 										</div>
-										{#if r.items.some((i: any) => Math.abs(i.stockSistema - i.stockFisico) > 0.01)}
-											<h3>Diferencias encontradas</h3>
-											<table class="tabla-difs">
-												<thead><tr><th>Insumo</th><th class="num">Sistema</th><th class="num">Físico</th><th class="num">Diferencia</th></tr></thead>
-												<tbody>
-													{#each r.items.filter((i: any) => Math.abs(i.stockSistema - i.stockFisico) > 0.01) as item}
-														<tr>
-															<td>{item.insumo}</td>
-															<td class="num">{item.stockSistema} {item.unidad}</td>
-															<td class="num">{item.stockFisico} {item.unidad}</td>
-															<td class="num" class:rojo={item.stockFisico < item.stockSistema} class:verde={item.stockFisico > item.stockSistema}>
-																{item.stockFisico > item.stockSistema ? '+' : ''}{(item.stockFisico - item.stockSistema).toFixed(1)}
-															</td>
-														</tr>
-													{/each}
-												</tbody>
-											</table>
-										{:else}
-											<p class="todo-ok">Todo coincide</p>
+										{#each r.items.filter((i: any) => i.stockFisico === 0) as item}
+											<div class="det-item det-rojo"><span class="dot dot-rojo"></span> {item.insumo} <span class="det-aprox">({item.stockSistema} {item.unidad} en sistema)</span></div>
+										{/each}
+										{#each r.items.filter((i: any) => i.stockFisico > 0 && i.stockFisico < i.stockSistema) as item}
+											<div class="det-item det-amarillo"><span class="dot dot-amarillo"></span> {item.insumo} <span class="det-aprox">({item.stockSistema} {item.unidad} en sistema)</span></div>
+										{/each}
+										{#if rojos === 0 && amarillos === 0}
+											<p class="todo-ok">Todo bien</p>
 										{/if}
 									</div>
 								</td></tr>
@@ -203,65 +192,61 @@
 			</div>
 		{/if}
 
-	<!-- ── PASO 1: INSUMOS ── -->
 	{:else if paso === 'insumos'}
 		<div class="panel">
 			<div class="paso-header">
-				<h2>Paso 1 de 2 — Stock físico</h2>
-				<span class="progreso">{Object.values(stockFisico).filter(v => v !== '').length} / {insumos.length}</span>
+				<h2>Paso 1 de 2</h2>
+				<span class="progreso">{insumos.filter(i => estado[i.id]).length} / {insumos.length}</span>
 			</div>
-			<p class="sub">Ingresa la cantidad real que ves de cada insumo, sección por sección.</p>
+			<p class="sub">Toca el color que corresponde a cada insumo.</p>
+			<div class="leyenda">
+				<span><span class="dot dot-verde"></span> Bien</span>
+				<span><span class="dot dot-amarillo"></span> Poco</span>
+				<span><span class="dot dot-rojo"></span> Se acabo</span>
+			</div>
+
 			{#each insumosPorSeccion() as [seccion, lista]}
-			<div class="seccion-grupo">
-				<h3 class="seccion-titulo">{seccion} <span class="seccion-count">({lista.filter(i => stockFisico[i.id] !== '' && stockFisico[i.id] !== undefined).length}/{lista.length})</span></h3>
-				<table>
-					<thead><tr><th>Insumo</th><th class="num">Sistema</th><th class="num">Físico</th><th>Estado</th></tr></thead>
-					<tbody>
+				{@const hechos = lista.filter(i => estado[i.id]).length}
+				<div class="seccion-grupo">
+					<h3 class="seccion-titulo">{seccion} <span class="seccion-count">({hechos}/{lista.length})</span></h3>
+					<div class="lista-insumos">
 						{#each lista as i (i.id)}
-							{@const fisico = Number(stockFisico[i.id])}
-							{@const llenado = stockFisico[i.id] !== '' && stockFisico[i.id] !== undefined}
-							{@const diferencia = llenado && Math.abs(fisico - i.stock) > 0.01}
-							<tr class:fila-dif={diferencia}>
-								<td class="nombre-insumo">{i.nombre}</td>
-								<td class="num">{i.stock} {i.unidad}</td>
-								<td class="num">
-									<input
-										type="number"
-										step="any"
-										min="0"
-										bind:value={stockFisico[i.id]}
-										placeholder={String(i.stock)}
-										class="input-stock"
-									/> <span class="unidad-label">{i.unidad}</span>
-								</td>
-								<td>
-									{#if llenado}
-										{#if diferencia}
-											<span class="chip-dif">{fisico > i.stock ? '+' : ''}{(fisico - i.stock).toFixed(1)}</span>
-										{:else}
-											<span class="chip-ok">OK</span>
-										{/if}
-									{/if}
-								</td>
-							</tr>
-					{/each}
-					</tbody>
-				</table>
-			</div>
+							{@const sel = estado[i.id]}
+							<div class="insumo-fila" class:fila-marcada={!!sel}>
+								<div class="insumo-info">
+									<span class="insumo-nombre">{i.nombre}</span>
+									<span class="insumo-aprox">{aprox(i.stock, i.unidad)}</span>
+								</div>
+								<div class="semaforo">
+									<button class="sem-btn sem-btn-verde" class:sem-activo={sel === 'verde'} onclick={() => marcar(i.id, 'verde')} aria-label="Bien"></button>
+									<button class="sem-btn sem-btn-amarillo" class:sem-activo={sel === 'amarillo'} onclick={() => marcar(i.id, 'amarillo')} aria-label="Poco"></button>
+									<button class="sem-btn sem-btn-rojo" class:sem-activo={sel === 'rojo'} onclick={() => marcar(i.id, 'rojo')} aria-label="Se acabo"></button>
+								</div>
+							</div>
+						{/each}
+					</div>
+				</div>
 			{/each}
+
+			{#if numRojos > 0 || numAmarillos > 0}
+				<div class="resumen-semaforo">
+					{#if numRojos > 0}<p class="rs-rojo"><span class="dot dot-rojo"></span> <strong>{numRojos}</strong> se acabaron</p>{/if}
+					{#if numAmarillos > 0}<p class="rs-amarillo"><span class="dot dot-amarillo"></span> <strong>{numAmarillos}</strong> quedan pocos</p>{/if}
+				</div>
+			{/if}
+
 			<div class="paso-acciones">
 				<button class="btn sec" onclick={resetear}>Cancelar</button>
-				<button class="btn" disabled={!todosLlenados} onclick={irAFotos}>Siguiente: Fotos</button>
+				<button class="btn" disabled={!todosRevisados} onclick={irAFotos}>Siguiente: Fotos</button>
 			</div>
 		</div>
 
-	<!-- ── PASO 2: FOTOS ── -->
 	{:else if paso === 'fotos'}
 		<div class="panel">
 			<div class="paso-header">
-				<h2>Paso 2 de 2 — Fotos</h2>
+				<h2>Paso 2 de 2 - Fotos</h2>
 			</div>
-			<p class="sub">Sube una foto de cada área para verificar que todo está ordenado.</p>
+			<p class="sub">Sube una foto de cada area.</p>
 			<div class="zonas-grid">
 				{#each ZONAS as z (z.id)}
 					<div class="zona-card" class:zona-lista={fotos[z.id] !== null}>
@@ -278,43 +263,28 @@
 					</div>
 				{/each}
 			</div>
-
-			{#if conDiferencia.length > 0}
-				<div class="resumen-difs">
-					<h3>Resumen de diferencias ({conDiferencia.length})</h3>
-					{#each conDiferencia as i}
-						{@const fisico = Number(stockFisico[i.id])}
-						<div class="dif-fila">
-							<span>{i.nombre}</span>
-							<span class="num" class:rojo={fisico < i.stock} class:verde={fisico > i.stock}>
-								{i.stock} → {fisico} {i.unidad}
-							</span>
-						</div>
-					{/each}
-				</div>
-			{/if}
-
 			<div class="paso-acciones">
 				<button class="btn sec" onclick={() => paso = 'insumos'}>Regresar</button>
-				<button class="btn" disabled={!puedeEnviar} onclick={enviarRevision}>Enviar revisión</button>
+				<button class="btn" disabled={!puedeEnviar} onclick={enviarRevision}>Enviar revision</button>
 			</div>
 		</div>
 
-	<!-- ── ENVIANDO ── -->
 	{:else if paso === 'enviando'}
 		<div class="panel inicio-panel">
-			<p class="enviando-txt">Enviando revisión...{#if subiendoFoto} subiendo foto: {subiendoFoto}{/if}</p>
+			<p class="enviando-txt">Enviando revision...{#if subiendoFoto} subiendo foto: {subiendoFoto}{/if}</p>
 		</div>
 
-	<!-- ── LISTO ── -->
 	{:else if paso === 'listo'}
 		<div class="panel inicio-panel">
-			<h2 class="verde">Revisión enviada</h2>
-			<p>La revisión #{revisionId} se guardó correctamente.</p>
-			{#if conDiferencia.length > 0}
-				<p><strong>{conDiferencia.length} diferencia{conDiferencia.length !== 1 ? 's' : ''}</strong> encontrada{conDiferencia.length !== 1 ? 's' : ''}.</p>
+			<h2 class="verde">Revision enviada</h2>
+			<p>La revision #{revisionId} se guardo correctamente.</p>
+			{#if numRojos > 0 || numAmarillos > 0}
+				<div class="resumen-semaforo" style="text-align:left;margin:var(--sp-3) auto;max-width:300px">
+					{#if numRojos > 0}<p class="rs-rojo"><span class="dot dot-rojo"></span> <strong>{numRojos}</strong> se acabaron</p>{/if}
+					{#if numAmarillos > 0}<p class="rs-amarillo"><span class="dot dot-amarillo"></span> <strong>{numAmarillos}</strong> quedan pocos</p>{/if}
+				</div>
 			{:else}
-				<p>Todo el stock coincide.</p>
+				<p class="verde"><strong>Todo bien</strong></p>
 			{/if}
 			<button class="btn" onclick={resetear}>Volver al inicio</button>
 		</div>
@@ -326,32 +296,57 @@
 	.sub { margin: 0 0 var(--sp-3); font-size: var(--fs-14); color: var(--c-texto-suave); }
 	.verde { color: var(--c-listo); }
 	.rojo { color: var(--c-cancelado); }
-
-	/* Inicio */
 	.inicio-panel { text-align: center; padding: var(--sp-6) !important; }
 	.btn-grande { font-size: var(--fs-18); padding: var(--sp-4) var(--sp-6); }
-
-	/* Paso header */
 	.paso-header { display: flex; justify-content: space-between; align-items: center; }
 	.progreso { font: 700 var(--fs-14) var(--f-titulo); color: var(--c-hoja); background: var(--c-arena); padding: 4px 12px; border-radius: var(--r-pill); }
+
+	/* Leyenda */
+	.leyenda { display: flex; gap: var(--sp-4); margin-bottom: var(--sp-4); font-size: var(--fs-14); font-weight: 600; }
+	.dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: middle; margin-right: 4px; }
+	.dot-verde { background: #4caf50; }
+	.dot-amarillo { background: #ff9800; }
+	.dot-rojo { background: #e53935; }
 
 	/* Secciones */
 	.seccion-grupo { margin-bottom: var(--sp-4); }
 	.seccion-titulo { font: 700 var(--fs-18) var(--f-titulo); color: var(--c-bosque); margin: 0 0 var(--sp-2); padding: var(--sp-2) var(--sp-3); background: var(--c-arena); border-radius: var(--r-md); }
 	.seccion-count { font-weight: 400; font-size: var(--fs-14); color: var(--c-hoja); }
 
-	/* Tabla insumos */
-	.nombre-insumo { font-weight: 600; }
-	.input-stock { width: 80px; text-align: right; padding: 4px 8px; border-radius: var(--r-md); border: 1.5px solid var(--c-linea-fuerte); font-size: var(--fs-14); }
-	.unidad-label { font-size: var(--fs-12); color: var(--c-texto-suave); }
-	.fila-dif { background: #fff3e0; }
-	.chip-dif { display: inline-block; padding: 2px 10px; border-radius: var(--r-pill); font-size: var(--fs-12); font-weight: 700; background: #fff3e0; color: #e65100; }
-	.chip-ok { display: inline-block; padding: 2px 10px; border-radius: var(--r-pill); font-size: var(--fs-12); font-weight: 700; background: var(--c-listo-bg); color: var(--c-listo); }
+	/* Lista insumos semaforo */
+	.lista-insumos { display: flex; flex-direction: column; gap: 2px; }
+	.insumo-fila { display: flex; justify-content: space-between; align-items: center; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); border: 1px solid var(--c-linea); }
+	.fila-marcada { background: var(--c-arena); border-color: transparent; }
+	.insumo-info { display: flex; flex-direction: column; }
+	.insumo-nombre { font-weight: 600; font-size: var(--fs-14); }
+	.insumo-aprox { font-size: var(--fs-12); color: var(--c-texto-suave); }
+
+	/* Semaforo botones */
+	.semaforo { display: flex; gap: 8px; }
+	.sem-btn { width: 40px; height: 40px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; opacity: 0.3; transition: all 0.15s; }
+	.sem-btn:hover { opacity: 0.6; transform: scale(1.1); }
+	.sem-activo { opacity: 1 !important; transform: scale(1.15); box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+	.sem-btn-verde { background: #4caf50; }
+	.sem-btn-amarillo { background: #ff9800; }
+	.sem-btn-rojo { background: #e53935; }
+	.sem-activo.sem-btn-verde { border-color: #2e7d32; }
+	.sem-activo.sem-btn-amarillo { border-color: #e65100; }
+	.sem-activo.sem-btn-rojo { border-color: #b71c1c; }
+
+	/* Semaforo chips en historial */
+	.sem { display: inline-block; padding: 2px 10px; border-radius: var(--r-pill); font-size: var(--fs-12); font-weight: 700; margin-right: 4px; }
+	.sem-rojo { background: #ffebee; color: #e53935; }
+	.sem-amarillo { background: #fff3e0; color: #e65100; }
+	.sem-verde { background: var(--c-listo-bg); color: var(--c-listo); }
+
+	/* Resumen */
+	.resumen-semaforo { margin-top: var(--sp-3); padding: var(--sp-3); background: var(--c-arena); border-radius: var(--r-md); }
+	.rs-rojo, .rs-amarillo { margin: var(--sp-1) 0; font-size: var(--fs-14); }
 
 	/* Acciones */
 	.paso-acciones { display: flex; gap: var(--sp-3); justify-content: flex-end; margin-top: var(--sp-4); padding-top: var(--sp-3); border-top: 1px solid var(--c-linea); }
 
-	/* Zonas fotos */
+	/* Fotos */
 	.zonas-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4); margin-bottom: var(--sp-4); }
 	.zona-card { background: var(--c-arena); border-radius: var(--r-lg); padding: var(--sp-4); display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); border: 2px dashed var(--c-linea-fuerte); }
 	.zona-lista { border-color: var(--c-listo); border-style: solid; }
@@ -359,26 +354,21 @@
 	.foto-preview { width: 100%; max-height: 200px; object-fit: cover; border-radius: var(--r-md); }
 	.btn-foto { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); background: var(--c-bosque); color: #fff; border-radius: var(--r-md); cursor: pointer; font: 600 var(--fs-14) var(--f-titulo); }
 
-	/* Resumen diferencias */
-	.resumen-difs { margin-top: var(--sp-4); padding: var(--sp-3); background: #fff3e0; border-radius: var(--r-md); }
-	.resumen-difs h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-14); color: #e65100; }
-	.dif-fila { display: flex; justify-content: space-between; padding: 2px 0; font-size: var(--fs-14); }
-
-	/* Historial */
+	/* Historial detalle */
 	.fecha-col { white-space: nowrap; }
 	.detalle-revision { padding: var(--sp-3); }
 	.detalle-fotos { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); margin-bottom: var(--sp-3); }
 	.detalle-fotos img { width: 100%; max-height: 200px; object-fit: cover; border-radius: var(--r-md); }
 	.detalle-fotos .etiqueta { font-size: var(--fs-12); font-weight: 600; margin-bottom: var(--sp-1); text-transform: uppercase; color: var(--c-hoja); }
-	.tabla-difs { width: 100%; }
+	.det-item { padding: 4px 8px; font-size: var(--fs-14); display: flex; align-items: center; gap: 8px; }
+	.det-aprox { font-size: var(--fs-12); color: var(--c-texto-suave); }
 	.todo-ok { color: var(--c-listo); font-weight: 600; }
 	.enviando-txt { font-size: var(--fs-18); color: var(--c-hoja); }
 
 	@media (max-width: 600px) {
 		.zonas-grid { grid-template-columns: 1fr; }
 		.detalle-fotos { grid-template-columns: 1fr; }
-		.input-stock { width: 60px; }
-		.panel { overflow-x: auto; }
-		table { min-width: 400px; }
+		.sem-btn { width: 36px; height: 36px; }
+		.leyenda { gap: var(--sp-3); }
 	}
 </style>
