@@ -35,8 +35,8 @@
 	let { data: pageData } = $props() as { data: { nombres: string[] } };
 	const esAdminReal = $derived((page.data as any)?.usuario?.rol === 'admin');
 	const miNombre = $derived((page.data as any)?.usuario?.nombre as string);
-	let verComoCaja = $state(false);
-	const esAdmin = $derived(esAdminReal && !verComoCaja);
+	let verComo = $state<string | null>(null);
+	const esAdmin = $derived(esAdminReal && !verComo);
 	let nombresUsuarios = $state<string[]>(pageData?.nombres ?? []);
 	const personas = $derived(() => {
 		if (!esAdmin) return []; // caja no ve pestañas de otros
@@ -45,8 +45,8 @@
 		return todos.sort();
 	});
 	const movsFiltrados = $derived(() => {
-		// Caja solo ve sus propios movimientos
-		const filtro = esAdmin ? filtroUsuario : miNombre;
+		// Caja solo ve sus propios movimientos, admin "ver como" simula
+		const filtro = esAdmin ? filtroUsuario : (verComo || miNombre);
 		let res = filtro === 'todos' ? movimientos : movimientos.filter(m => m.usuario === filtro);
 		if (filtroTipoMov === 'efectivo') res = res.filter(m => m.tipo !== 'venta_tarjeta');
 		else if (filtroTipoMov === 'tarjeta') res = res.filter(m => m.tipo === 'venta_tarjeta');
@@ -386,9 +386,17 @@
 		</div>
 	{/if}
 	{#if esAdminReal}
-		<button class="btn-ver-como" class:activo={verComoCaja} onclick={() => (verComoCaja = !verComoCaja)}>
-			{verComoCaja ? 'Viendo como empleado' : 'Ver como empleado'}
-		</button>
+		<div class="ver-como-grupo">
+			{#if verComo}
+				<span class="ver-como-label">Viendo como <strong>{verComo}</strong></span>
+				<button class="btn-ver-como activo" onclick={() => (verComo = null)}>Salir</button>
+			{:else}
+				<span class="ver-como-label">Ver como:</span>
+				{#each nombresUsuarios.filter(n => n !== 'Admin' && n !== miNombre) as nombre}
+					<button class="btn-ver-como" onclick={() => { verComo = nombre; filtroUsuario = nombre; }}>{nombre}</button>
+				{/each}
+			{/if}
+		</div>
 	{/if}
 
 	<!-- ── Fila principal: resumen + top productos ── -->
@@ -655,8 +663,11 @@
 	.tab-on { background: var(--c-bosque); color: #fff; border-color: var(--c-bosque); }
 	.tab-on:hover { background: var(--c-hoja-fuerte); }
 	.filtro-activo { color: var(--c-bosque); font-weight: 700; }
-	.btn-ver-como { border: 1.5px dashed var(--c-hoja); background: var(--c-papel); color: var(--c-hoja); font: 600 var(--fs-12) var(--f-titulo); padding: 4px 12px; border-radius: var(--r-pill); cursor: pointer; margin-bottom: var(--sp-2); }
-	.btn-ver-como.activo { background: var(--c-hoja); color: #fff; border-style: solid; }
+	.ver-como-grupo { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-2); flex-wrap: wrap; }
+	.ver-como-label { font-size: var(--fs-12); color: var(--c-hoja); font-weight: 600; }
+	.btn-ver-como { border: 1.5px dashed var(--c-hoja); background: var(--c-papel); color: var(--c-hoja); font: 600 var(--fs-12) var(--f-titulo); padding: 4px 12px; border-radius: var(--r-pill); cursor: pointer; }
+	.btn-ver-como:hover { background: var(--c-arena); }
+	.btn-ver-como.activo { background: var(--c-cancelado); color: #fff; border-color: var(--c-cancelado); border-style: solid; }
 
 	/* Banner turno */
 	.banner-turno { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-4); background: var(--c-salvia-claro); border: 1.5px solid var(--c-hoja); border-radius: var(--r-pill); margin-bottom: var(--sp-3); font-size: var(--fs-14); }
