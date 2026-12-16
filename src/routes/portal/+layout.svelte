@@ -319,17 +319,24 @@
 		{#if cargandoTurno}
 			<main class="centro-turno"><p>Cargando...</p></main>
 		{:else if turnoAjeno && !esAdmin}
-			<!-- Hay un turno abierto de otra persona (solo caja ve esto) -->
+			<!-- Hay un turno abierto de otra persona -->
 			<main class="centro-turno">
 				<div class="tarjeta turno-card">
-					<h1>Turno abierto</h1>
-					<p class="suave">Hay un turno abierto de <strong>{turno?.nombre}</strong>. ¿Quieres cerrarlo para abrir el tuyo?</p>
-					<label class="campo">Caja de cierre de {turno?.nombre} ($)
+					<div class="turno-ajeno-banner">
+						<span class="ta-dot"></span>
+						<span>En turno: <strong>{turno?.nombre}</strong></span>
+					</div>
+					<h1>Hola, {data.usuario?.nombre}</h1>
+					<p class="suave">Si abres tu turno, se le cerrar&aacute; el turno a <strong>{turno?.nombre}</strong>.</p>
+					<p class="suave">Confirma cu&aacute;nto hay en caja ahorita:</p>
+					<label class="campo">Efectivo en caja ($)
 						<input type="number" bind:value={cajaCierre} placeholder="0" min="0" autofocus
 							onkeydown={(e) => e.key === 'Enter' && cerrarTurnoAjeno()} />
 					</label>
 					{#if errorTurno}<p class="error">{errorTurno}</p>{/if}
-					<button class="btn lg" onclick={cerrarTurnoAjeno} disabled={enviando}>{enviando ? 'Cerrando…' : `Cerrar turno de ${turno?.nombre}`}</button>
+					<button class="btn lg" onclick={cerrarTurnoAjeno} disabled={enviando}>
+						{enviando ? 'Cerrando...' : `Cerrar turno de ${turno?.nombre} y abrir el m\u00edo`}
+					</button>
 				</div>
 			</main>
 		{:else if !turno && esCajaOAdmin && !adminSinTurno}
@@ -558,6 +565,9 @@
 	}
 
 	.centro-turno { display: grid; place-content: center; min-height: calc(100dvh - 52px); padding: var(--sp-5); }
+	.turno-ajeno-banner { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); background: #fff3e0; border: 1.5px solid #e65100; border-radius: var(--r-pill); font-size: var(--fs-14); margin-bottom: var(--sp-3); }
+	.ta-dot { width: 10px; height: 10px; border-radius: 50%; background: #e65100; animation: pulso 2s infinite; }
+	@keyframes pulso { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 	.turno-card { display: grid; gap: var(--sp-4); padding: var(--sp-6); max-width: 400px; text-align: center; }
 	.turno-card h1, .turno-card h2 { font-size: var(--fs-24); }
 	.campo { display: grid; gap: var(--sp-1); font-weight: 600; font-size: var(--fs-14); text-align: left; }
