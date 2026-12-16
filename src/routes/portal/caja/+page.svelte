@@ -302,7 +302,12 @@
 			personas.push(p);
 		}
 
-		return { personas, totalCaja: saldoAcumulado };
+		const totalEntroEf = personas.reduce((s, p) => s + p.ventasEf, 0);
+		const totalGastosDia = personas.reduce((s, p) => s + p.gastos, 0);
+		const totalPropinasDia = personas.reduce((s, p) => s + p.propinas, 0);
+		const netoEfectivo = totalEntroEf - totalGastosDia - totalPropinasDia;
+
+		return { personas, totalCaja: saldoAcumulado, totalEntroEf, totalGastosDia, totalPropinasDia, netoEfectivo };
 	});
 
 	onMount(() => {
@@ -602,27 +607,22 @@
 				</div>
 			</div>
 
-			{@const totalEntroEf = personasCorte.reduce((s, p) => s + p.ventasEf, 0)}
-			{@const totalGastos = personasCorte.reduce((s, p) => s + p.gastos, 0)}
-			{@const totalPropinas = personasCorte.reduce((s, p) => s + p.propinas, 0)}
-			{@const totalSalidas = totalGastos + totalPropinas}
-			{@const netoEfectivo = totalEntroEf - totalSalidas}
-			<p class="cp-seccion-titulo" style="margin-top:var(--sp-4)">RESUMEN DEL D&Iacute;A (sin fondo de $400)</p>
+			<p class="cp-seccion-titulo" style="margin-top:var(--sp-4)">RESUMEN DEL DIA (sin fondo de $400)</p>
 			<div class="corte-flujo">
 				<div class="corte-persona">
 					<div class="cp-lineas">
-						<div class="cp-linea verde-t"><span>Total entr&oacute; en efectivo</span><span class="cp-monto">+{pesos(totalEntroEf)}</span></div>
-						{#if totalGastos > 0}
-							<div class="cp-linea rojo-t"><span>Total gastos/retiros</span><span class="cp-monto">-{pesos(totalGastos)}</span></div>
+						<div class="cp-linea verde-t"><span>Total entro en efectivo</span><span class="cp-monto">+{pesos(corteDia().totalEntroEf)}</span></div>
+						{#if corteDia().totalGastosDia > 0}
+							<div class="cp-linea rojo-t"><span>Total gastos/retiros</span><span class="cp-monto">-{pesos(corteDia().totalGastosDia)}</span></div>
 						{/if}
-						{#if totalPropinas > 0}
-							<div class="cp-linea rojo-t"><span>Total propinas retiradas</span><span class="cp-monto">-{pesos(totalPropinas)}</span></div>
+						{#if corteDia().totalPropinasDia > 0}
+							<div class="cp-linea rojo-t"><span>Total propinas retiradas</span><span class="cp-monto">-{pesos(corteDia().totalPropinasDia)}</span></div>
 						{/if}
-						<div class="cp-linea cp-total"><span>Neto efectivo del d&iacute;a</span><span class="cp-monto">{pesos(netoEfectivo)}</span></div>
+						<div class="cp-linea cp-total"><span>Neto efectivo del dia</span><span class="cp-monto">{pesos(corteDia().netoEfectivo)}</span></div>
 					</div>
 				</div>
 				<div class="corte-final">
-					<span>En caja: $400 fondo + {pesos(netoEfectivo)} neto</span>
+					<span>En caja: $400 fondo + {pesos(corteDia().netoEfectivo)} neto</span>
 					<strong>{pesos(corteDia().totalCaja)}</strong>
 				</div>
 			</div>
