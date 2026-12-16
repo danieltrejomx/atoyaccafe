@@ -155,6 +155,9 @@
 	}
 
 	function aprox(stock: number, unidad: string): string {
+		if (unidad === 'contenedor' || unidad === 'topper' || unidad === 'salero' || unidad === 'botes') {
+			return 'completo / mediano / nada';
+		}
 		const n = Math.round(stock * 10) / 10;
 		return `~${n} ${unidad}`;
 	}
