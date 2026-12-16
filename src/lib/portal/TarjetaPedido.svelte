@@ -151,21 +151,21 @@
 			'✂️ Picar 15g de cebolla en rodajas delgadas y ponerla encima',
 			'🥑 Cortar ¼ de aguacate en rebanadas y acomodar al lado',
 			'🥬 Poner una ramita de epazote fresco como decoración',
-			'🫘 Servir siempre con 100g de frijoles refritos al lado en el mismo plato'
+			'🥑 Servir con aguacate al lado'
 		]},
 		'Chilaquiles con pollo': { categoria: 'chilaquiles', pasos: [
 			'🌶️ Preparar los chilaquiles igual que los sencillos (pasos 1-9)',
 			'🍳 Cocinar 100g de pollo en la plancha si no está listo',
 			'✂️ Cortar el pollo en tiras o cubos',
 			'🍗 Poner el pollo HASTA ARRIBA de los chilaquiles (lo último)',
-			'🫘 Servir con 100g de frijoles refritos al lado'
+			'🥑 Servir con aguacate al lado'
 		]},
 		'Chilaquiles con res': { categoria: 'chilaquiles', pasos: [
 			'🌶️ Preparar los chilaquiles igual que los sencillos (pasos 1-9)',
 			'🍳 Cocinar 100g de fajitas de res en la plancha a fuego alto',
 			'✂️ Cortar en tiras',
 			'🥩 Poner la res HASTA ARRIBA de los chilaquiles (lo último)',
-			'🫘 Servir con 100g de frijoles refritos al lado'
+			'🥑 Servir con aguacate al lado'
 		]},
 		'Molletes sencillos': { categoria: 'molletes', pasos: [
 			'🥖 Tomar 2 bolillos y cortar cada uno a la mitad con cuchillo de sierra',
