@@ -28,7 +28,7 @@
 	let historial = $state<any[]>([]);
 	let verDetalle = $state<number | null>(null);
 
-	const SECCIONES = ['Refrigerados', 'Bebidas', 'Panadería', 'Abarrotes', 'Desechables'];
+	const SECCIONES = ['Refrigerados', 'Bebidas', 'Panadería', 'Abarrotes', 'Desechables', 'Limpieza'];
 	const insumosPorSeccion = $derived(() => {
 		const m = new Map<string, Insumo[]>();
 		for (const s of SECCIONES) m.set(s, []);
