@@ -42,13 +42,36 @@
 	});
 
 	const todosRevisados = $derived(insumos.length > 0 && insumos.every(i => estado[i.id]));
-	const todasFotos = $derived(ZONAS.every(z => fotos[z.id] !== null));
-	const puedeEnviar = $derived(todosRevisados && todasFotos);
+	const puedeEnviar = $derived(todosRevisados);
 	const numRojos = $derived(insumos.filter(i => estado[i.id] === 'rojo').length);
 	const numAmarillos = $derived(insumos.filter(i => estado[i.id] === 'amarillo').length);
 
+	const STORAGE_KEY = 'atoyac_revision_avance';
+
+	function guardarAvance() {
+		try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ estado, paso })); } catch {}
+	}
+
+	function restaurarAvance() {
+		try {
+			const guardado = localStorage.getItem(STORAGE_KEY);
+			if (guardado) {
+				const data = JSON.parse(guardado);
+				if (data.estado && Object.keys(data.estado).length > 0) {
+					estado = data.estado;
+					if (data.paso === 'insumos' || data.paso === 'fotos') paso = data.paso;
+				}
+			}
+		} catch {}
+	}
+
+	function limpiarAvance() {
+		try { localStorage.removeItem(STORAGE_KEY); } catch {}
+	}
+
 	function marcar(id: number, color: 'verde' | 'amarillo' | 'rojo') {
 		estado[id] = estado[id] === color ? undefined as any : color;
+		guardarAvance();
 	}
 
 	// Convertir semaforo a stockFisico para guardar
@@ -66,6 +89,8 @@
 			insumos = await api.insumos();
 			estado = {};
 			paso = 'insumos';
+			restaurarAvance();
+			guardarAvance();
 		} catch (e) { error = (e as Error).message; }
 	}
 
@@ -73,6 +98,7 @@
 		if (!todosRevisados) { error = 'Marca el estado de todos los insumos'; return; }
 		error = '';
 		paso = 'fotos';
+		guardarAvance();
 	}
 
 	function seleccionarFoto(zona: string, e: Event) {
@@ -124,6 +150,7 @@
 		fotos = { refrigerador: null, charola: null, cafetera: null };
 		revisionId = null;
 		error = '';
+		limpiarAvance();
 		cargarHistorial();
 	}
 
@@ -132,7 +159,19 @@
 		return `~${n} ${unidad}`;
 	}
 
-	onMount(cargarHistorial);
+	onMount(() => {
+		cargarHistorial();
+		// Si hay avance guardado, retomar automáticamente
+		try {
+			const guardado = localStorage.getItem(STORAGE_KEY);
+			if (guardado) {
+				const data = JSON.parse(guardado);
+				if (data.estado && Object.keys(data.estado).length > 0) {
+					iniciarRevision();
+				}
+			}
+		} catch {}
+	});
 </script>
 
 <div class="pagina">
@@ -237,7 +276,8 @@
 
 			<div class="paso-acciones">
 				<button class="btn sec" onclick={resetear}>Cancelar</button>
-				<button class="btn" disabled={!todosRevisados} onclick={irAFotos}>Siguiente: Fotos</button>
+				<button class="btn sec" disabled={!todosRevisados} onclick={irAFotos}>Agregar fotos</button>
+				<button class="btn" disabled={!todosRevisados} onclick={enviarRevision}>Enviar revision</button>
 			</div>
 		</div>
 
