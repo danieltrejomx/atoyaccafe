@@ -242,6 +242,49 @@
 		}
 	}
 
+	// Corte del día por persona
+	const corteDia = $derived(() => {
+		// Agrupar movimientos por persona en orden de aparición
+		const personas: { nombre: string; fondo: number; ventasEf: number; ventasTj: number; gastos: number; propinas: number; detalleGastos: { concepto: string; monto: number }[]; saldoInicial: number; saldoFinal: number }[] = [];
+		const ordenPersonas: string[] = [];
+		const porPersona = new Map<string, typeof personas[0]>();
+
+		for (const m of movimientos) {
+			const nombre = m.usuario || 'Sin asignar';
+			if (!porPersona.has(nombre)) {
+				const p = { nombre, fondo: 0, ventasEf: 0, ventasTj: 0, gastos: 0, propinas: 0, detalleGastos: [] as { concepto: string; monto: number }[], saldoInicial: 0, saldoFinal: 0 };
+				porPersona.set(nombre, p);
+				ordenPersonas.push(nombre);
+			}
+			const p = porPersona.get(nombre)!;
+			if (m.tipo === 'fondo_inicial') p.fondo += m.monto;
+			else if (m.tipo === 'venta_efectivo') p.ventasEf += m.monto;
+			else if (m.tipo === 'venta_tarjeta') p.ventasTj += m.monto;
+			else if (m.tipo === 'retiro') {
+				if (m.concepto?.toLowerCase().includes('propina')) p.propinas += m.monto;
+				else { p.gastos += m.monto; p.detalleGastos.push({ concepto: m.concepto || 'Retiro', monto: m.monto }); }
+			}
+			else if (m.tipo === 'gasto') { p.gastos += m.monto; p.detalleGastos.push({ concepto: m.concepto || 'Gasto', monto: m.monto }); }
+		}
+
+		// Calcular saldo en cadena: el primero empieza con su fondo, el siguiente con lo que dejó el anterior
+		let saldoAcumulado = 0;
+		for (const nombre of ordenPersonas) {
+			const p = porPersona.get(nombre)!;
+			// El primer turno empieza con el fondo ($400), los siguientes con lo que quedó
+			if (personas.length === 0) {
+				p.saldoInicial = p.fondo;
+			} else {
+				p.saldoInicial = saldoAcumulado;
+			}
+			p.saldoFinal = p.saldoInicial + p.ventasEf - p.gastos - p.propinas;
+			saldoAcumulado = p.saldoFinal;
+			personas.push(p);
+		}
+
+		return { personas, totalCaja: saldoAcumulado };
+	});
+
 	onMount(() => {
 		cargar();
 		intervalo = setInterval(() => { if (esHoy) cargar(); }, 10_000);
@@ -406,6 +449,46 @@
 		</div>
 		{#if error}<p class="error">{error}</p>{/if}
 	</div>
+	{/if}
+
+	<!-- ── Corte del día ── -->
+	{#if corteDia().personas.length > 0 && filtroUsuario === 'todos'}
+		<div class="panel">
+			<h2>Corte del d&iacute;a</h2>
+			<div class="corte-flujo">
+				{#each corteDia().personas as p, idx}
+					<div class="corte-persona">
+						<div class="cp-header">
+							<strong>{p.nombre}</strong>
+							{#if idx === 0}
+								<span class="cp-badge">Abri&oacute; turno</span>
+							{/if}
+						</div>
+						<div class="cp-lineas">
+							<div class="cp-linea"><span>{idx === 0 ? 'Fondo inicial' : 'Recibi&oacute; en caja'}</span><span class="cp-monto">{pesos(p.saldoInicial)}</span></div>
+							<div class="cp-linea verde-t"><span>+ Ventas efectivo</span><span class="cp-monto">+{pesos(p.ventasEf)}</span></div>
+							{#if p.gastos > 0}
+								<div class="cp-linea rojo-t"><span>- Gastos/retiros</span><span class="cp-monto">-{pesos(p.gastos)}</span></div>
+							{/if}
+							{#if p.propinas > 0}
+								<div class="cp-linea rojo-t"><span>- Propinas</span><span class="cp-monto">-{pesos(p.propinas)}</span></div>
+							{/if}
+							<div class="cp-linea cp-total"><span>= Deja en caja</span><span class="cp-monto">{pesos(p.saldoFinal)}</span></div>
+						</div>
+						{#if p.ventasTj > 0}
+							<div class="cp-tarjeta">Ventas tarjeta: {pesos(p.ventasTj)}</div>
+						{/if}
+					</div>
+					{#if idx < corteDia().personas.length - 1}
+						<div class="cp-flecha">&#8595;</div>
+					{/if}
+				{/each}
+				<div class="corte-final">
+					<span>Total en caja</span>
+					<strong>{pesos(corteDia().totalCaja)}</strong>
+				</div>
+			</div>
+		</div>
 	{/if}
 
 	<!-- ── Movimientos del día ── -->
@@ -591,6 +674,23 @@
 	.gi-label { font-size: var(--fs-12); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--c-hoja); }
 	.gi-card strong { font: 700 var(--fs-20) var(--f-titulo); }
 	.gi-tabla { width: 100%; }
+
+	/* Corte del día */
+	.corte-flujo { display: flex; flex-direction: column; gap: var(--sp-2); }
+	.corte-persona { background: var(--c-arena); border-radius: var(--r-lg); padding: var(--sp-3); }
+	.cp-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--sp-2); }
+	.cp-header strong { font-size: var(--fs-16); }
+	.cp-badge { font-size: var(--fs-12); background: var(--c-bosque); color: #fff; padding: 2px 10px; border-radius: var(--r-pill); }
+	.cp-lineas { display: flex; flex-direction: column; gap: 2px; }
+	.cp-linea { display: flex; justify-content: space-between; padding: 2px 0; font-size: var(--fs-14); }
+	.cp-monto { font-weight: 700; }
+	.verde-t .cp-monto { color: var(--c-listo); }
+	.rojo-t .cp-monto { color: var(--c-cancelado); }
+	.cp-total { border-top: 2px solid var(--c-bosque); padding-top: var(--sp-1); margin-top: var(--sp-1); font-weight: 700; font-size: var(--fs-16); }
+	.cp-tarjeta { margin-top: var(--sp-1); font-size: var(--fs-12); color: var(--c-texto-suave); }
+	.cp-flecha { text-align: center; font-size: 20px; color: var(--c-hoja); line-height: 1; }
+	.corte-final { display: flex; justify-content: space-between; padding: var(--sp-3); background: var(--c-salvia-claro); border-radius: var(--r-lg); border: 2px solid var(--c-hoja); font-size: var(--fs-18); }
+	.corte-final strong { font: 700 var(--fs-24) var(--f-titulo); color: var(--c-bosque); }
 
 	/* Form movimiento */
 	.form-mov { display: flex; gap: var(--sp-3); flex-wrap: wrap; align-items: center; margin-top: var(--sp-3); }
