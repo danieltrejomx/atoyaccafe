@@ -374,8 +374,8 @@
 								<input type="number" bind:value={propinaMonto} placeholder="0" min="0" inputmode="numeric" />
 							</label>
 							<div class="cobro-btns">
-								<button class="btn pago" disabled={cobrando} onclick={() => cobrarCon('efectivo')}>💵 Efectivo</button>
-								<button class="btn pago cobro-tarjeta" disabled={cobrando} onclick={() => cobrarCon('tarjeta')}>💳 Tarjeta</button>
+								<button class="btn pago cobro-tarjeta" disabled={cobrando} onclick={() => cobrarCon('tarjeta')}>💳 Cobrar con terminal</button>
+								<button class="btn pago btn-ef-sec" disabled={cobrando} onclick={() => cobrarCon('efectivo')}>💵 Efectivo</button>
 							</div>
 							<button class="btn quieto" onclick={() => (mostrarCobro = false)}>Cancelar</button>
 						</div>
@@ -436,7 +436,8 @@
 	.cobro-propina input { width: 80px; height: 36px; border: 1.5px solid var(--c-linea-fuerte); border-radius: var(--r-md); text-align: center; font-size: var(--fs-16); }
 	.cobro-btns { display: flex; gap: var(--sp-2); }
 	.cobro-btns .btn { flex: 1; }
-	.cobro-tarjeta { background: var(--c-nuevo, #42a5f5) !important; }
+	.cobro-tarjeta { background: var(--c-nuevo, #42a5f5) !important; font-size: var(--fs-16) !important; padding: var(--sp-3) !important; }
+	.btn-ef-sec { background: var(--c-arena) !important; color: var(--c-texto) !important; font-size: var(--fs-13, 13px) !important; }
 
 	/* Countdown timer */
 	.countdown { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; font-weight: 700; font-size: var(--fs-16); color: var(--c-bosque); background: #fff; padding: 4px 12px; border-radius: var(--r-pill); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
