@@ -32,8 +32,10 @@
 
 	import { page } from '$app/state';
 	let { data: pageData } = $props() as { data: { nombres: string[] } };
-	const esAdmin = $derived((page.data as any)?.usuario?.rol === 'admin');
+	const esAdminReal = $derived((page.data as any)?.usuario?.rol === 'admin');
 	const miNombre = $derived((page.data as any)?.usuario?.nombre as string);
+	let verComoCaja = $state(false);
+	const esAdmin = $derived(esAdminReal && !verComoCaja);
 	let nombresUsuarios = $state<string[]>(pageData?.nombres ?? []);
 	const personas = $derived(() => {
 		if (!esAdmin) return []; // caja no ve pestañas de otros
@@ -269,6 +271,11 @@
 			{/each}
 		</div>
 	{/if}
+	{#if esAdminReal}
+		<button class="btn-ver-como" class:activo={verComoCaja} onclick={() => (verComoCaja = !verComoCaja)}>
+			{verComoCaja ? 'Viendo como empleado' : 'Ver como empleado'}
+		</button>
+	{/if}
 
 	<!-- ── Fila principal: resumen + top productos ── -->
 	<div class="fila-principal">
@@ -317,24 +324,31 @@
 			</div>
 
 			{#if propinasPorPersona().length > 0}
+				{@const factorEmpleado = esAdmin ? 1 : (1 - porcentajeAdmin)}
 				<div class="propinas-desglose">
 					<h3>Propinas del d&iacute;a</h3>
 					<div class="propinas-personas">
 						{#each propinasPorPersona() as pp}
+							{@const netoFinal = Math.round(pp.neto * factorEmpleado)}
 							<div class="propina-persona panel">
 								<div class="pp-cabecera">
 									<span class="pp-nombre">{pp.nombre}</span>
-									<span class="pp-neto verde">{pesos(pp.neto)}</span>
+									<span class="pp-neto verde">{pesos(netoFinal)}</span>
 								</div>
 								<div class="pp-detalle">
-									<span>Bruto: {pesos(pp.bruto)}</span>
-									<span>- 2.5% terminal: -{pesos(pp.bruto - pp.neto)}</span>
+									{#if esAdmin}
+										<span>Bruto: {pesos(pp.bruto)}</span>
+										<span>- 2.5% terminal: -{pesos(pp.bruto - pp.neto)}</span>
+									{:else}
+										<span>Bruto: {pesos(pp.bruto)} - terminal - admin</span>
+									{/if}
 								</div>
 								<div class="pp-pedidos">
 									{#each pp.pedidos as ped}
+										{@const pedNeto = Math.round(ped.propina * (1 - comisionTerminal) * factorEmpleado)}
 										<div class="pp-pedido">
 											<span>{ped.etiqueta} {#if ped.metodo}<span class="pp-metodo">({ped.metodo})</span>{/if}</span>
-											<span class="verde">{pesos(ped.propina)}</span>
+											<span class="verde">{pesos(pedNeto)}</span>
 										</div>
 									{/each}
 								</div>
@@ -342,8 +356,8 @@
 						{/each}
 					</div>
 					<div class="propina-total">
-						<span>Total propinas netas</span>
-						<strong class="verde">{pesos(propinaNeta)}</strong>
+						<span>Total propinas {esAdmin ? 'netas' : '(tu parte)'}</span>
+						<strong class="verde">{pesos(Math.round(propinaNeta * factorEmpleado))}</strong>
 					</div>
 					{#if esAdmin}
 					<div class="propina-desglose-final">
@@ -487,6 +501,8 @@
 	.tab-on { background: var(--c-bosque); color: #fff; border-color: var(--c-bosque); }
 	.tab-on:hover { background: var(--c-hoja-fuerte); }
 	.filtro-activo { color: var(--c-bosque); font-weight: 700; }
+	.btn-ver-como { border: 1.5px dashed var(--c-hoja); background: var(--c-papel); color: var(--c-hoja); font: 600 var(--fs-12) var(--f-titulo); padding: 4px 12px; border-radius: var(--r-pill); cursor: pointer; margin-bottom: var(--sp-2); }
+	.btn-ver-como.activo { background: var(--c-hoja); color: #fff; border-style: solid; }
 	/* Rango de fechas */
 	.fecha-rango-label { display: flex; align-items: center; gap: 4px; font-size: var(--fs-12); font-weight: 600; color: var(--c-hoja); }
 	.fecha-rango-label input[type="date"] { padding: 4px 8px; border-radius: var(--r-md); border: 1.5px solid var(--c-linea-fuerte); font-size: var(--fs-14); font-family: inherit; background: var(--c-papel); color: inherit; }
