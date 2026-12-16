@@ -154,12 +154,12 @@
 		cargarHistorial();
 	}
 
-	function aprox(stock: number, unidad: string): string {
-		if (unidad === 'contenedor' || unidad === 'topper' || unidad === 'salero' || unidad === 'botes') {
+	function aprox(i: Insumo): string {
+		const u = i.unidad;
+		if (u === 'contenedor' || u === 'topper' || u === 'salero' || u === 'botes') {
 			return 'completo / mediano / nada';
 		}
-		const n = Math.round(stock * 10) / 10;
-		return `~${n} ${unidad}`;
+		return `${i.minimo} ${u}`;
 	}
 
 	onMount(() => {
@@ -257,7 +257,7 @@
 							<div class="insumo-fila" class:fila-marcada={!!sel}>
 								<div class="insumo-info">
 									<span class="insumo-nombre">{i.nombre}</span>
-									<span class="insumo-aprox">{aprox(i.stock, i.unidad)}</span>
+									<span class="insumo-aprox">{aprox(i)}</span>
 								</div>
 								<div class="semaforo">
 									<button class="sem-btn sem-btn-verde" class:sem-activo={sel === 'verde'} onclick={() => marcar(i.id, 'verde')} aria-label="Bien"></button>
