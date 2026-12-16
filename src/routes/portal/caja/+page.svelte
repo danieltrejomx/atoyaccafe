@@ -243,11 +243,15 @@
 		}
 	}
 
-	// Quién está en turno ahora (último fondo_inicial = turno más reciente)
-	const enTurno = $derived(() => {
-		const fondo = movimientos.find(m => m.tipo === 'fondo_inicial');
-		return fondo?.usuario || null;
-	});
+	// Quién está en turno ahora (consulta turno activo real)
+	let turnoActivo = $state<{ nombre: string } | null>(null);
+	async function cargarTurno() {
+		try {
+			const r = await api.turnoActivo();
+			turnoActivo = r.turno;
+		} catch {}
+	}
+	const enTurno = $derived(() => turnoActivo?.nombre || null);
 
 	// Corte del día por persona (solo quienes manejaron la caja)
 	const corteDia = $derived(() => {
@@ -303,7 +307,8 @@
 
 	onMount(() => {
 		cargar();
-		intervalo = setInterval(() => { if (esHoy) cargar(); }, 10_000);
+		cargarTurno();
+		intervalo = setInterval(() => { if (esHoy) { cargar(); cargarTurno(); } }, 10_000);
 		return () => clearInterval(intervalo);
 	});
 </script>
