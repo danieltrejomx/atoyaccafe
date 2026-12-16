@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import { eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, isNull, isNotNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { cuerpo, ErrorNegocio, manejar } from '$lib/server/http';
 import { exigirRol } from '$lib/server/auth';
@@ -46,19 +46,35 @@ export const POST: RequestHandler = ({ request, locals }) =>
 		const existente = turnoAbierto();
 		if (existente) throw new ErrorNegocio(`Ya hay un turno abierto de ${existente.nombre}`, 409);
 		const fecha = fechaNegocio();
+
+		// ¿Hay un turno cerrado hoy con cierre parcial? (= continuación, no fondo nuevo)
+		const ultimoHoy = db
+			.select({ tipoCierre: turnosCaja.tipoCierre, cajaCierre: turnosCaja.cajaCierre })
+			.from(turnosCaja)
+			.where(and(eq(turnosCaja.fecha, fecha), isNotNull(turnosCaja.cerradoEn)))
+			.orderBy(desc(turnosCaja.cerradoEn))
+			.limit(1)
+			.get();
+		const esContinuacion = ultimoHoy?.tipoCierre === 'parcial';
+
 		const turno = db.insert(turnosCaja).values({
 			usuarioId: locals.usuario!.id,
 			fecha,
 			cajaInicial: input.cajaInicial
 		}).returning().get();
-		db.insert(movimientosCaja).values({
-			fecha,
-			tipo: 'fondo_inicial',
-			monto: input.cajaInicial,
-			concepto: 'Fondo inicial del turno',
-			usuarioId: locals.usuario!.id,
-			turnoId: turno.id
-		}).run();
+
+		// Solo crear fondo_inicial si es el primer turno del día (no continuación)
+		if (!esContinuacion) {
+			db.insert(movimientosCaja).values({
+				fecha,
+				tipo: 'fondo_inicial',
+				monto: input.cajaInicial,
+				concepto: 'Fondo inicial del turno',
+				usuarioId: locals.usuario!.id,
+				turnoId: turno.id
+			}).run();
+		}
+
 		return json({ turno: { ...turno, nombre: locals.usuario!.nombre } }, { status: 201 });
 	});
 
