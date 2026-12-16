@@ -345,6 +345,7 @@
 						<span>Total propinas netas</span>
 						<strong class="verde">{pesos(propinaNeta)}</strong>
 					</div>
+					{#if esAdmin}
 					<div class="propina-desglose-final">
 						<div class="pf-fila">
 							<span>20% administraci&oacute;n</span>
@@ -355,6 +356,7 @@
 							<strong class="verde">{pesos(Math.round(propinaNeta * (1 - porcentajeAdmin)))}</strong>
 						</div>
 					</div>
+					{/if}
 				</div>
 			{/if}
 		</div>
