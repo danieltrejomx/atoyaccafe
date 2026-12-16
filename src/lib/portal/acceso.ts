@@ -6,7 +6,7 @@ export const NAV: { href: string; texto: string; roles: Rol[] }[] = [
 	{ href: '/portal/caja', texto: 'Caja', roles: ['admin', 'caja'] },
 	{ href: '/portal/horarios', texto: 'Horarios', roles: ['admin', 'caja', 'cocina'] },
 	{ href: '/portal/tareas', texto: 'Tareas', roles: ['admin', 'caja', 'cocina'] },
-	{ href: '/portal/avisos', texto: 'Avisos', roles: ['admin', 'caja', 'cocina'] },
+	// { href: '/portal/avisos', texto: 'Avisos', roles: ['admin', 'caja', 'cocina'] },
 	{ href: '/portal/recetas', texto: 'Recetas', roles: ['admin', 'caja', 'cocina'] },
 	{ href: '/portal/revision', texto: 'Revisión', roles: ['admin', 'caja'] },
 	{ href: '/portal/resumen', texto: 'Resumen', roles: ['admin'] }
