@@ -55,7 +55,7 @@ export function pedidosVivos(alNuevo?: (p: Pedido) => void) {
 		/** Abre SSE y el reloj; devolver desde onMount. */
 		iniciar() {
 			stream.abrir();
-			const t = setInterval(() => (ahora = Date.now()), 15000);
+			const t = setInterval(() => (ahora = Date.now()), 1000);
 			return () => (stream.cerrar(), clearInterval(t));
 		}
 	};
