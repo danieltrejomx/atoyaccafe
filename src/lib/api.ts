@@ -167,6 +167,7 @@ export function crearApi(f?: typeof fetch) {
 		revisiones: () => pedir<any[]>('/api/revision'),
 		crearRevision: (items: { insumoId: number; stockSistema: number; stockFisico: number }[]) =>
 			pedir<{ id: number }>('/api/revision', 'POST', { items }),
+		enviarInsumosWA: () => pedir<{ ok: boolean }>('/api/revision/enviar', 'POST'),
 		subirFotoRevision: async (revisionId: number, zona: string, archivo: File) => {
 			const form = new FormData();
 			form.append('revisionId', String(revisionId));

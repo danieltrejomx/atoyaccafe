@@ -136,6 +136,32 @@
 		}
 	}
 
+	let filtroVista = $state<'seccion' | 'tienda'>('seccion');
+	let enviandoWA = $state(false);
+
+	const TIENDAS = ['Sams Club', 'Soriana', 'Central de Abastos', 'Chimalhuacan', 'Proveedor cafe', 'Otro'];
+	const insumosPorTienda = $derived(() => {
+		const m = new Map<string, Insumo[]>();
+		for (const t of TIENDAS) m.set(t, []);
+		for (const i of insumos) {
+			const t = i.tienda || 'Otro';
+			if (!m.has(t)) m.set(t, []);
+			m.get(t)!.push(i);
+		}
+		for (const [, lista] of m) lista.sort((a, b) => a.nombre.localeCompare(b.nombre));
+		return [...m.entries()].filter(([, v]) => v.length > 0);
+	});
+
+	async function enviarPorWhatsApp() {
+		enviandoWA = true;
+		error = '';
+		try {
+			await api.enviarInsumosWA();
+			alert('Lista enviada por WhatsApp');
+		} catch (e) { error = (e as Error).message; }
+		enviandoWA = false;
+	}
+
 	async function cargarHistorial() {
 		try { historial = await api.revisiones(); } catch (e) { error = (e as Error).message; }
 	}
@@ -184,7 +210,12 @@
 	{#if paso === 'inicio'}
 		<div class="panel inicio-panel">
 			<p>Revisa los insumos y sube fotos de que todo esta ordenado.</p>
-			<button class="btn btn-grande" onclick={iniciarRevision}>Realizar revision</button>
+			<div class="inicio-btns">
+				<button class="btn btn-grande" onclick={iniciarRevision}>Realizar revision</button>
+				<button class="btn sec" onclick={enviarPorWhatsApp} disabled={enviandoWA}>
+					{enviandoWA ? 'Enviando...' : 'Enviar lista por WhatsApp'}
+				</button>
+			</div>
 		</div>
 
 		{#if historial.length > 0}
@@ -241,13 +272,19 @@
 				<span class="progreso">{insumos.filter(i => estado[i.id]).length} / {insumos.length}</span>
 			</div>
 			<p class="sub">Toca el color que corresponde a cada insumo.</p>
-			<div class="leyenda">
-				<span><span class="dot dot-verde"></span> Bien</span>
-				<span><span class="dot dot-amarillo"></span> Poco</span>
-				<span><span class="dot dot-rojo"></span> Se acabo</span>
+			<div class="filtros-revision">
+				<div class="leyenda">
+					<span><span class="dot dot-verde"></span> Bien</span>
+					<span><span class="dot dot-amarillo"></span> Poco</span>
+					<span><span class="dot dot-rojo"></span> Se acabo</span>
+				</div>
+				<div class="vista-toggle">
+					<button class:activo={filtroVista === 'seccion'} onclick={() => (filtroVista = 'seccion')}>Por sección</button>
+					<button class:activo={filtroVista === 'tienda'} onclick={() => (filtroVista = 'tienda')}>Por tienda</button>
+				</div>
 			</div>
 
-			{#each insumosPorSeccion() as [seccion, lista]}
+			{#each (filtroVista === 'tienda' ? insumosPorTienda() : insumosPorSeccion()) as [seccion, lista]}
 				{@const hechos = lista.filter(i => estado[i.id]).length}
 				<div class="seccion-grupo">
 					<h3 class="seccion-titulo">{seccion} <span class="seccion-count">({hechos}/{lista.length})</span></h3>
@@ -341,6 +378,11 @@
 	.rojo { color: var(--c-cancelado); }
 	.inicio-panel { text-align: center; padding: var(--sp-6) !important; }
 	.btn-grande { font-size: var(--fs-18); padding: var(--sp-4) var(--sp-6); }
+	.inicio-btns { display: flex; flex-direction: column; gap: var(--sp-3); align-items: center; }
+	.filtros-revision { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--sp-4); flex-wrap: wrap; gap: var(--sp-2); }
+	.vista-toggle { display: flex; border: 1.5px solid var(--c-linea-fuerte); border-radius: var(--r-pill); overflow: hidden; }
+	.vista-toggle button { padding: 6px 16px; border: 0; background: var(--c-blanco); font: 600 var(--fs-12) var(--f-titulo); cursor: pointer; }
+	.vista-toggle button.activo { background: var(--c-bosque); color: #fff; }
 	.paso-header { display: flex; justify-content: space-between; align-items: center; }
 	.progreso { font: 700 var(--fs-14) var(--f-titulo); color: var(--c-hoja); background: var(--c-arena); padding: 4px 12px; border-radius: var(--r-pill); }
 

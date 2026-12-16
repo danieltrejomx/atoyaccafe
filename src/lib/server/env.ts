@@ -26,6 +26,7 @@ export const env = {
 	waMultiToken: process.env.WA_MULTI_TOKEN ?? '',
 	waMultiAccount: process.env.WA_MULTI_ACCOUNT ?? '1',
 	waMultiUser: process.env.WA_MULTI_USER ?? 'admin',
+	waGrupoInsumos: process.env.WA_GRUPO_INSUMOS ?? '',
 	cuponesDueno: (process.env.CUPONES_DUENO || (prod ? '' : 'aldo,fer')).split(',').filter(Boolean),
 	/** Códigos de descuento: "CODIGO:porcentaje" separados por coma. */
 	codigosDescuento: Object.fromEntries(
