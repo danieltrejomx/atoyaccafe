@@ -243,24 +243,25 @@
 		}
 	}
 
-	// Quién está en turno ahora
+	// Quién está en turno ahora (último fondo_inicial = turno más reciente)
 	const enTurno = $derived(() => {
 		const fondo = movimientos.find(m => m.tipo === 'fondo_inicial');
 		return fondo?.usuario || null;
 	});
-	const ultimoMovUsuario = $derived(() => {
-		const ultimo = movimientos[0];
-		return ultimo?.usuario || null;
-	});
 
-	// Corte del día por persona
+	// Corte del día por persona (solo quienes manejaron la caja)
 	const corteDia = $derived(() => {
-		// Agrupar movimientos por persona en orden de aparición
 		const personas: { nombre: string; fondo: number; ventasEf: number; ventasTj: number; gastos: number; propinas: number; detalleGastos: { concepto: string; monto: number }[]; saldoInicial: number; saldoFinal: number }[] = [];
 		const ordenPersonas: string[] = [];
 		const porPersona = new Map<string, typeof personas[0]>();
 
-		for (const m of movimientos) {
+		// Solo contar movimientos que tocan la caja física (excluir gasto_personal, gasto_mp)
+		const movsCaja = movimientos.filter(m =>
+			m.tipo === 'fondo_inicial' || m.tipo === 'venta_efectivo' || m.tipo === 'venta_tarjeta' ||
+			m.tipo === 'retiro' || m.tipo === 'gasto' || m.tipo === 'ingreso' || m.tipo === 'ajuste'
+		);
+
+		for (const m of movsCaja) {
 			const nombre = m.usuario || 'Sin asignar';
 			if (!porPersona.has(nombre)) {
 				const p = { nombre, fondo: 0, ventasEf: 0, ventasTj: 0, gastos: 0, propinas: 0, detalleGastos: [] as { concepto: string; monto: number }[], saldoInicial: 0, saldoFinal: 0 };
@@ -278,11 +279,15 @@
 			else if (m.tipo === 'gasto') { p.gastos += m.monto; p.detalleGastos.push({ concepto: m.concepto || 'Gasto', monto: m.monto }); }
 		}
 
-		// Calcular saldo en cadena: el primero empieza con su fondo, el siguiente con lo que dejó el anterior
+		// Solo incluir personas que tuvieron fondo_inicial o ventas en efectivo
+		const personasCaja = ordenPersonas.filter(n => {
+			const p = porPersona.get(n)!;
+			return p.fondo > 0 || p.ventasEf > 0;
+		});
+
 		let saldoAcumulado = 0;
-		for (const nombre of ordenPersonas) {
+		for (const nombre of personasCaja) {
 			const p = porPersona.get(nombre)!;
-			// El primer turno empieza con el fondo ($400), los siguientes con lo que quedó
 			if (personas.length === 0) {
 				p.saldoInicial = p.fondo;
 			} else {
@@ -320,7 +325,7 @@
 	{#if esHoy && enTurno()}
 		<div class="banner-turno">
 			<span class="bt-dot"></span>
-			<span>En turno: <strong>{ultimoMovUsuario() || enTurno()}</strong></span>
+			<span>En turno: <strong>{enTurno()}</strong></span>
 			{#if esAdminReal}
 				<button class="btn sec chico" onclick={() => (mostrarCierre = !mostrarCierre)}>
 					{mostrarCierre ? 'Ocultar cierre' : 'Simular cierre'}
