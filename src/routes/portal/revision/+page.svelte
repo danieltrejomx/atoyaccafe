@@ -42,7 +42,9 @@
 	});
 
 	const todosRevisados = $derived(insumos.length > 0 && insumos.every(i => estado[i.id]));
-	const puedeEnviar = $derived(todosRevisados);
+	const algunoRevisado = $derived(insumos.some(i => estado[i.id]));
+	const puedeEnviar = $derived(algunoRevisado);
+	const sinRevisar = $derived(insumos.filter(i => !estado[i.id]).length);
 	const numRojos = $derived(insumos.filter(i => estado[i.id] === 'rojo').length);
 	const numAmarillos = $derived(insumos.filter(i => estado[i.id] === 'amarillo').length);
 
@@ -80,7 +82,7 @@
 		if (e === 'verde') return Math.max(i.stock, i.minimo + 1);
 		if (e === 'amarillo') return Math.max(0, Math.round(i.minimo * 0.5 * 10) / 10);
 		if (e === 'rojo') return 0;
-		return i.stock;
+		return -999; // sin revisar
 	}
 
 	async function iniciarRevision() {
@@ -316,8 +318,10 @@
 
 			<div class="paso-acciones">
 				<button class="btn sec" onclick={resetear}>Cancelar</button>
-				<button class="btn sec" disabled={!todosRevisados} onclick={irAFotos}>Agregar fotos</button>
-				<button class="btn" disabled={!todosRevisados} onclick={enviarRevision}>Enviar revision</button>
+				<button class="btn sec" disabled={!algunoRevisado} onclick={irAFotos}>Agregar fotos</button>
+				<button class="btn" disabled={!algunoRevisado} onclick={enviarRevision}>
+					{todosRevisados ? 'Enviar revision' : `Enviar (${sinRevisar} por confirmar)`}
+				</button>
 			</div>
 		</div>
 
