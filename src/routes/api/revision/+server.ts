@@ -13,7 +13,7 @@ const crearSchema = z.object({
 	items: z.array(z.object({
 		insumoId: z.number().int().positive(),
 		stockSistema: z.number().finite(),
-		stockFisico: z.number().finite().min(0)
+		stockFisico: z.number().finite()
 	})).min(1)
 });
 
