@@ -78,6 +78,13 @@
       "when": 1797000000000,
       "tag": "0010_productos_agotado",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1797379631405,
+      "tag": "0011_lovely_corsair",
+      "breakpoints": true
     }
   ]
 }

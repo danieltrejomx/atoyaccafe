@@ -130,12 +130,26 @@
 	<!-- ── El café les debe ────────────────────────────────────────────── -->
 	<div class="balance-cards">
 		{#each data.resumenCajaPersonas.filter(p => p.nombre === 'Aldo' || p.nombre === 'Oscar') as a}
-			<div class="panel balance-card">
+			{@const topGastos = [...a.detalleGastos].sort((x, y) => y.monto - x.monto).slice(0, 5)}
+			{@const ultRetiros = [...a.detalleRetiros].slice(-5).reverse()}
+			<div class="panel balance-card celda-hover">
 				<p class="etiqueta">El café le debe a {a.nombre}</p>
 				<p class="balance-num rojo">
 					{pesos(Math.max(0, a.totalSalidas - a.totalVentas))}
 				</p>
 				<p class="balance-detalle">Invirtió: {pesos(a.retiros + a.gastos)} · Recuperó: {pesos(a.totalVentas)}</p>
+				{#if topGastos.length > 0 || ultRetiros.length > 0}
+					<div class="tt-celda tt-balance">
+						{#if topGastos.length > 0}
+							<p class="tt-titulo">Top 5 gastos</p>
+							{#each topGastos as d}<div class="tt-r"><span>{d.concepto}</span><strong>{pesos(d.monto)}</strong></div>{/each}
+						{/if}
+						{#if ultRetiros.length > 0}
+							<p class="tt-titulo" style="margin-top:8px">Últimos retiros</p>
+							{#each ultRetiros as d}<div class="tt-r"><span>{d.concepto}</span><strong>{pesos(d.monto)}</strong></div>{/each}
+						{/if}
+					</div>
+				{/if}
 			</div>
 		{/each}
 		<div class="panel balance-card balance-mp">
@@ -448,6 +462,8 @@
 	.balance-num { font: 700 var(--fs-32, 32px) var(--f-titulo); margin: var(--sp-1) 0; }
 	.balance-detalle { font-size: var(--fs-12); color: var(--c-texto-suave); margin: 0; }
 	.balance-mp { border: 2px solid var(--c-nuevo, #42a5f5); }
+	.tt-balance { left: 0; right: 0; transform: none; text-align: left; }
+	.tt-titulo { font: 700 var(--fs-12) var(--f-titulo); text-transform: uppercase; color: var(--c-hoja); margin: 0 0 4px; }
 	.azul { color: var(--c-nuevo, #42a5f5); }
 
 	/* Gráfica ventas por día */

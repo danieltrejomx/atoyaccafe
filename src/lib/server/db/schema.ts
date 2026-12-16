@@ -302,3 +302,34 @@ export const checklist = sqliteTable(
 		uniqueIndex('checklist_fecha_tarea_ronda').on(t.fecha, t.tarea, t.ronda)
 	]
 );
+
+/* ── Revisiones de insumos ── */
+
+export const revisiones = sqliteTable(
+	'revisiones',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		fecha: text('fecha').notNull(),
+		usuarioId: integer('usuario_id').references(() => usuarios.id, { onDelete: 'set null' }),
+		fotoRefrigerador: text('foto_refrigerador'),
+		fotoCharola: text('foto_charola'),
+		fotoCafetera: text('foto_cafetera'),
+		creadoEn: integer('creado_en').notNull().$defaultFn(ahora)
+	},
+	(t) => [index('revisiones_fecha').on(t.fecha)]
+);
+
+export const revisionItems = sqliteTable(
+	'revision_items',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		revisionId: integer('revision_id')
+			.notNull()
+			.references(() => revisiones.id, { onDelete: 'cascade' }),
+		insumoId: integer('insumo_id')
+			.notNull()
+			.references(() => insumos.id, { onDelete: 'cascade' }),
+		stockSistema: real('stock_sistema').notNull(),
+		stockFisico: real('stock_fisico').notNull()
+	}
+);

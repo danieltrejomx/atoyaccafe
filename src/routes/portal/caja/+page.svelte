@@ -111,6 +111,7 @@
 	});
 
 	const comisionTerminal = 0.025;
+	const porcentajeAdmin = 0.20;
 
 	// Mapear pedidoId → resumen de items para tooltip
 	const pedidoResumen = $derived(() => {
@@ -344,6 +345,16 @@
 						<span>Total propinas netas</span>
 						<strong class="verde">{pesos(propinaNeta)}</strong>
 					</div>
+					<div class="propina-desglose-final">
+						<div class="pf-fila">
+							<span>20% administraci&oacute;n</span>
+							<strong>{pesos(Math.round(propinaNeta * porcentajeAdmin))}</strong>
+						</div>
+						<div class="pf-fila">
+							<span>Propinas empleados (80%)</span>
+							<strong class="verde">{pesos(Math.round(propinaNeta * (1 - porcentajeAdmin)))}</strong>
+						</div>
+					</div>
 				</div>
 			{/if}
 		</div>
@@ -538,6 +549,8 @@
 	.pp-pedido { display: flex; justify-content: space-between; padding: 2px 0; }
 	.pp-metodo { font-size: var(--fs-12); color: var(--c-texto-suave); }
 	.propina-total { display: flex; justify-content: space-between; align-items: center; margin-top: var(--sp-3); padding: var(--sp-2) var(--sp-3); background: var(--c-arena); border-radius: var(--r-md); font-size: var(--fs-16); }
+	.propina-desglose-final { margin-top: var(--sp-2); padding: var(--sp-2) var(--sp-3); background: var(--c-arena); border-radius: var(--r-md); font-size: var(--fs-14); }
+	.pf-fila { display: flex; justify-content: space-between; padding: 2px 0; }
 
 	/* Top productos */
 	.col-top { max-height: 340px; overflow-y: auto; }

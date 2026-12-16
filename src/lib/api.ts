@@ -159,6 +159,21 @@ export function crearApi(f?: typeof fetch) {
 			const data = await r.json().catch(() => ({}));
 			if (!r.ok) throw new ApiFallo(r.status, data.error ?? 'Error', data.detalle);
 			return data;
+		},
+
+		// Revisiones
+		revisiones: () => pedir<any[]>('/api/revision'),
+		crearRevision: (items: { insumoId: number; stockSistema: number; stockFisico: number }[]) =>
+			pedir<{ id: number }>('/api/revision', 'POST', { items }),
+		subirFotoRevision: async (revisionId: number, zona: string, archivo: File) => {
+			const form = new FormData();
+			form.append('revisionId', String(revisionId));
+			form.append('zona', zona);
+			form.append('foto', archivo);
+			const r = await (f ?? fetch)('/api/revision/foto', { method: 'POST', body: form });
+			const data = await r.json().catch(() => ({}));
+			if (!r.ok) throw new ApiFallo(r.status, data.error ?? 'Error', data.detalle);
+			return data;
 		}
 	};
 }
