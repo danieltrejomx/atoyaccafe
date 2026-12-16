@@ -531,34 +531,43 @@
 	{/if}
 
 	<!-- ── Corte del día ── -->
-	{#if corteDia().personas.length > 0 && filtroUsuario === 'todos'}
+	{#if corteDia().personas.length > 0 && (filtroUsuario === 'todos' || verComo)}
+		{@const personasCorte = verComo ? corteDia().personas : corteDia().personas}
 		<div class="panel">
-			<h2>Corte del d&iacute;a</h2>
+			<h2>{verComo ? `Corte de ${verComo}` : 'Corte del d\u00eda'}</h2>
 			<div class="corte-flujo">
-				{#each corteDia().personas as p, idx}
-					<div class="corte-persona">
+				{#each personasCorte as p, idx}
+					{@const esVerComo = verComo && p.nombre === verComo}
+					{@const esOtro = verComo && p.nombre !== verComo}
+					<div class="corte-persona" class:cp-resaltado={esVerComo} class:cp-opaco={esOtro}>
 						<div class="cp-header">
 							<strong>{p.nombre}</strong>
 							{#if idx === 0}
 								<span class="cp-badge">Abri&oacute; turno</span>
 							{/if}
 						</div>
-						<div class="cp-lineas">
-							<div class="cp-linea"><span>{idx === 0 ? 'Fondo inicial' : 'Recibi&oacute; en caja'}</span><span class="cp-monto">{pesos(p.saldoInicial)}</span></div>
-							<div class="cp-linea verde-t"><span>+ Ventas efectivo</span><span class="cp-monto">+{pesos(p.ventasEf)}</span></div>
-							{#if p.gastos > 0}
-								<div class="cp-linea rojo-t"><span>- Gastos/retiros</span><span class="cp-monto">-{pesos(p.gastos)}</span></div>
+						{#if !esOtro}
+							<div class="cp-lineas">
+								<div class="cp-linea"><span>{idx === 0 ? 'Fondo inicial' : 'Recibi\u00f3 en caja'}</span><span class="cp-monto">{pesos(p.saldoInicial)}</span></div>
+								<div class="cp-linea verde-t"><span>+ Ventas efectivo</span><span class="cp-monto">+{pesos(p.ventasEf)}</span></div>
+								{#if p.gastos > 0}
+									<div class="cp-linea rojo-t"><span>- Gastos/retiros</span><span class="cp-monto">-{pesos(p.gastos)}</span></div>
+								{/if}
+								{#if p.propinas > 0}
+									<div class="cp-linea rojo-t"><span>- Propinas</span><span class="cp-monto">-{pesos(p.propinas)}</span></div>
+								{/if}
+								<div class="cp-linea cp-total"><span>= Dej&oacute; en caja</span><span class="cp-monto">{pesos(p.saldoFinal)}</span></div>
+							</div>
+							{#if p.ventasTj > 0}
+								<div class="cp-tarjeta">Ventas tarjeta: {pesos(p.ventasTj)}</div>
 							{/if}
-							{#if p.propinas > 0}
-								<div class="cp-linea rojo-t"><span>- Propinas</span><span class="cp-monto">-{pesos(p.propinas)}</span></div>
-							{/if}
-							<div class="cp-linea cp-total"><span>= Deja en caja</span><span class="cp-monto">{pesos(p.saldoFinal)}</span></div>
-						</div>
-						{#if p.ventasTj > 0}
-							<div class="cp-tarjeta">Ventas tarjeta: {pesos(p.ventasTj)}</div>
+						{:else}
+							<div class="cp-lineas">
+								<div class="cp-linea"><span>Dej&oacute; en caja</span><span class="cp-monto">{pesos(p.saldoFinal)}</span></div>
+							</div>
 						{/if}
 					</div>
-					{#if idx < corteDia().personas.length - 1}
+					{#if idx < personasCorte.length - 1}
 						<div class="cp-flecha">&#8595;</div>
 					{/if}
 				{/each}
@@ -677,6 +686,8 @@
 	.cp-badge-activo { background: var(--c-listo); }
 	.cp-sub { padding-left: var(--sp-4); font-size: var(--fs-12); color: var(--c-texto-suave); }
 	.cp-tj { color: var(--c-nuevo, #42a5f5); }
+	.cp-resaltado { border: 2px solid var(--c-bosque); background: var(--c-salvia-claro); }
+	.cp-opaco { opacity: 0.5; padding: var(--sp-2); }
 	/* Rango de fechas */
 	.fecha-rango-label { display: flex; align-items: center; gap: 4px; font-size: var(--fs-12); font-weight: 600; color: var(--c-hoja); }
 	.fecha-rango-label input[type="date"] { padding: 4px 8px; border-radius: var(--r-md); border: 1.5px solid var(--c-linea-fuerte); font-size: var(--fs-14); font-family: inherit; background: var(--c-papel); color: inherit; }
