@@ -3,7 +3,8 @@
 	import { page } from '$app/state';
 	import { api } from '$lib/api';
 	import { pesos } from '$lib/portal/acceso';
-	import type { Insumo } from '$lib/types';
+	import type { Insumo, Producto } from '$lib/types';
+	import type { RecetaRespuesta } from '$lib/schemas';
 
 	const esAdmin = $derived((page.data as any)?.usuario?.rol === 'admin');
 
@@ -12,6 +13,8 @@
 	let estado = $state<Record<number, 'verde' | 'amarillo' | 'rojo'>>({});
 	let error = $state('');
 	let revisionId = $state<number | null>(null);
+	let productos = $state<Producto[]>([]);
+	let recetasPorProducto = $state<Map<number, { insumoId: number; nombre: string }[]>>(new Map());
 
 	// Fotos
 	const ZONAS = [
@@ -89,6 +92,18 @@
 		error = '';
 		try {
 			insumos = await api.insumos();
+			productos = (await api.productos(true)).filter(p => p.activo);
+			// Cargar recetas de cada producto
+			const mapa = new Map<number, { insumoId: number; nombre: string }[]>();
+			const insMap = new Map(insumos.map(i => [i.id, i.nombre]));
+			for (const p of productos) {
+				try {
+					const r = await api.receta(p.id);
+					const items = r.base.map(l => ({ insumoId: l.insumoId, nombre: insMap.get(l.insumoId) || '?' }));
+					if (items.length > 0) mapa.set(p.id, items);
+				} catch {}
+			}
+			recetasPorProducto = mapa;
 			estado = {};
 			paso = 'insumos';
 			restaurarAvance();
@@ -138,7 +153,7 @@
 		}
 	}
 
-	let filtroVista = $state<'seccion' | 'tienda'>('seccion');
+	let filtroVista = $state<'seccion' | 'tienda' | 'platillo'>('seccion');
 	let enviandoWA = $state(false);
 
 	const TIENDAS = ['Sams Club', 'Soriana', 'Central de Abastos', 'Chimalhuacan', 'Proveedor cafe', 'Otro'];
@@ -283,10 +298,44 @@
 				<div class="vista-toggle">
 					<button class:activo={filtroVista === 'seccion'} onclick={() => (filtroVista = 'seccion')}>Por sección</button>
 					<button class:activo={filtroVista === 'tienda'} onclick={() => (filtroVista = 'tienda')}>Por tienda</button>
+					<button class:activo={filtroVista === 'platillo'} onclick={() => (filtroVista = 'platillo')}>Por platillo</button>
 				</div>
 			</div>
 
-			{#each (filtroVista === 'tienda' ? insumosPorTienda() : insumosPorSeccion()) as [seccion, lista]}
+			{#if filtroVista === 'platillo'}
+				<div class="platillo-lista">
+					{#each productos.filter(p => recetasPorProducto.has(p.id)) as prod (prod.id)}
+						<div class="platillo-card">
+							<div class="platillo-foto">
+								{#if prod.foto}
+									<img src={prod.foto} alt={prod.nombre} />
+								{:else}
+									<div class="platillo-sin-foto">{prod.nombre.charAt(0)}</div>
+								{/if}
+								<strong>{prod.nombre}</strong>
+								<span class="platillo-precio">{pesos(prod.precio)}</span>
+							</div>
+							<div class="platillo-ingredientes">
+								{#each recetasPorProducto.get(prod.id) || [] as ing}
+									{@const insObj = insumos.find(i => i.id === ing.insumoId)}
+									{@const sel = insObj ? estado[insObj.id] : undefined}
+									<div class="platillo-ing" class:fila-marcada={!!sel}>
+										<span>{ing.nombre}</span>
+										{#if insObj}
+											<div class="semaforo-mini">
+												<button class="sm-btn sm-verde" class:sm-on={sel === 'verde'} onclick={() => insObj && marcar(insObj.id, 'verde')}></button>
+												<button class="sm-btn sm-amarillo" class:sm-on={sel === 'amarillo'} onclick={() => insObj && marcar(insObj.id, 'amarillo')}></button>
+												<button class="sm-btn sm-rojo" class:sm-on={sel === 'rojo'} onclick={() => insObj && marcar(insObj.id, 'rojo')}></button>
+											</div>
+										{/if}
+									</div>
+								{/each}
+							</div>
+						</div>
+					{/each}
+				</div>
+			{:else}
+				{#each (filtroVista === 'tienda' ? insumosPorTienda() : insumosPorSeccion()) as [seccion, lista]}
 				{@const hechos = lista.filter(i => estado[i.id]).length}
 				<div class="seccion-grupo">
 					<h3 class="seccion-titulo">{seccion} <span class="seccion-count">({hechos}/{lista.length})</span></h3>
@@ -308,6 +357,7 @@
 					</div>
 				</div>
 			{/each}
+			{/if}
 
 			{#if numRojos > 0 || numAmarillos > 0}
 				<div class="resumen-semaforo">
@@ -442,6 +492,27 @@
 	.zona-card h3 { margin: 0; font-size: var(--fs-16); }
 	.foto-preview { width: 100%; max-height: 200px; object-fit: cover; border-radius: var(--r-md); }
 	.btn-foto { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); background: var(--c-bosque); color: #fff; border-radius: var(--r-md); cursor: pointer; font: 600 var(--fs-14) var(--f-titulo); }
+
+	/* Vista platillo */
+	.platillo-lista { display: flex; flex-direction: column; gap: var(--sp-3); }
+	.platillo-card { display: grid; grid-template-columns: 140px 1fr; border: 1px solid var(--c-linea); border-radius: var(--r-lg); overflow: hidden; }
+	.platillo-foto { display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); padding: var(--sp-3); background: var(--c-arena); }
+	.platillo-foto img { width: 100px; height: 100px; object-fit: cover; border-radius: var(--r-md); }
+	.platillo-sin-foto { width: 100px; height: 100px; background: var(--c-linea); border-radius: var(--r-md); display: grid; place-items: center; font: 700 var(--fs-32) var(--f-titulo); color: var(--c-texto-suave); }
+	.platillo-foto strong { font-size: var(--fs-14); text-align: center; }
+	.platillo-precio { font-size: var(--fs-12); color: var(--c-hoja); }
+	.platillo-ingredientes { padding: var(--sp-2); display: flex; flex-direction: column; gap: 2px; }
+	.platillo-ing { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; border-radius: var(--r-sm); font-size: var(--fs-14); }
+	.semaforo-mini { display: flex; gap: 4px; }
+	.sm-btn { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; opacity: 0.25; }
+	.sm-btn:hover { opacity: 0.5; }
+	.sm-on { opacity: 1 !important; }
+	.sm-verde { background: #4caf50; }
+	.sm-amarillo { background: #ff9800; }
+	.sm-rojo { background: #e53935; }
+	.sm-on.sm-verde { border-color: #2e7d32; }
+	.sm-on.sm-amarillo { border-color: #e65100; }
+	.sm-on.sm-rojo { border-color: #b71c1c; }
 
 	/* Historial detalle */
 	.fecha-col { white-space: nowrap; }
