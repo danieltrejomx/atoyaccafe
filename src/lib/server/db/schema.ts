@@ -203,6 +203,23 @@ export const movimientosCaja = sqliteTable(
 	(t) => [index('caja_fecha').on(t.fecha)]
 );
 
+export const bitacoraCaja = sqliteTable(
+	'bitacora_caja',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		accion: text('accion').notNull(), // 'eliminar' | 'editar'
+		movimientoId: integer('movimiento_id').notNull(),
+		fecha: text('fecha').notNull(),
+		tipo: text('tipo').notNull(),
+		monto: integer('monto').notNull(),
+		concepto: text('concepto'),
+		usuarioOriginal: text('usuario_original'),
+		eliminadoPor: integer('eliminado_por').references(() => usuarios.id, { onDelete: 'set null' }),
+		creadoEn: integer('creado_en').notNull().$defaultFn(ahora)
+	},
+	(t) => [index('bitacora_fecha').on(t.fecha)]
+);
+
 /* ── Avisos: asistencia del personal ── */
 
 export const asistencia = sqliteTable(

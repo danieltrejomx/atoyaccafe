@@ -9,6 +9,7 @@
 	let nombre = $state('');
 	let telefono = $state('');
 	let notasEspeciales = $state('');
+	let modalidad = $state<'aqui' | 'llevar'>('aqui');
 	let paso = $state<'menu' | 'carrito' | 'pagando' | 'error'>('menu');
 	let error = $state('');
 	let ocupado = $state(false);
@@ -51,7 +52,7 @@
 					canal: 'online',
 					cliente: nombre.trim() || undefined,
 					telefono: telefono.trim().length === 10 ? telefono.trim() : undefined,
-					notas: notasEspeciales.trim() || undefined,
+					notas: [modalidad === 'llevar' ? 'Para llevar' : 'Comer aquí', notasEspeciales.trim()].filter(Boolean).join(' · ') || undefined,
 					pagoMetodo: 'tarjeta',
 					items: carrito.map(l => ({
 						productoId: l.producto.id,
@@ -145,6 +146,10 @@
 			</ul>
 			<input class="input-nombre" bind:value={nombre} placeholder="Tu nombre" maxlength="60" />
 			<input class="input-nombre" bind:value={telefono} placeholder="WhatsApp (10 dígitos) para avisarte cuando esté listo" maxlength="10" inputmode="numeric" />
+			<div class="modalidad-grupo">
+				<button class="modalidad-btn" class:modalidad-on={modalidad === 'aqui'} onclick={() => (modalidad = 'aqui')}>🍽 Comer aquí</button>
+				<button class="modalidad-btn" class:modalidad-on={modalidad === 'llevar'} onclick={() => (modalidad = 'llevar')}>🛍 Para llevar</button>
+			</div>
 			<textarea class="input-notas" bind:value={notasEspeciales} placeholder="Notas: sin cebolla, alérgico a..., sin aderezos, etc." maxlength="300" rows="2"></textarea>
 			<div class="aviso-recoge">
 				<strong>Recoge en ventanilla</strong>
@@ -231,6 +236,9 @@
 	.aviso-recoge strong { display: block; color: #e65100; font-size: 15px; margin-bottom: 4px; }
 	.aviso-recoge span { color: #666; display: block; }
 	.link-mapa { display: inline-block; margin-top: 8px; color: #2e7d32; font-weight: 700; font-size: 13px; }
+	.modalidad-grupo { display: flex; gap: 8px; margin-bottom: 12px; }
+	.modalidad-btn { flex: 1; padding: 12px; border: 2px solid #d4c9b8; border-radius: 10px; background: #fff; font: 600 15px system-ui; cursor: pointer; transition: all 0.15s; }
+	.modalidad-on { border-color: #3f5a2e; background: #3f5a2e; color: #fff; }
 	.input-notas { width: 100%; padding: 12px; border: 1.5px solid #d4c9b8; border-radius: 10px; font-size: 14px; margin-bottom: 12px; box-sizing: border-box; font-family: inherit; resize: vertical; }
 	.vacio { text-align: center; color: #999; padding: 40px 0; }
 	.error { color: #c62828; font-weight: 600; font-size: 14px; margin-bottom: 8px; }

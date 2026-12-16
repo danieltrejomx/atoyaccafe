@@ -79,6 +79,33 @@
 		}
 	}
 
+	// ── Ciclo de videos: menú + clips con audio cada ~25 min ──
+	const CLIPS = ['/video/clip1.mp4', '/video/clip2.mp4', '/video/clip3.mp4', '/video/clip4.mp4'];
+	const MENU = '/video/menu.mp4';
+	const VUELTAS_ENTRE_CLIPS = 16; // 16 vueltas del menú ≈ 25 min
+	let vueltas = $state(0);
+	let clipIdx = $state(0);
+	let bgVideoEl: HTMLVideoElement;
+
+	function siguienteVideo() {
+		if (vueltas >= VUELTAS_ENTRE_CLIPS) {
+			vueltas = 0;
+			const c = CLIPS[clipIdx % CLIPS.length];
+			clipIdx = (clipIdx + 1) % CLIPS.length;
+			return c;
+		}
+		vueltas++;
+		return MENU;
+	}
+
+	function onBgEnded() {
+		if (!bgVideoEl || llamado !== null) return;
+		const src = siguienteVideo();
+		bgVideoEl.src = src;
+		bgVideoEl.load();
+		bgVideoEl.play().catch(() => {});
+	}
+
 	let clienteLlamado = $state<string | null>(null);
 	let ultimoListo = $state<{ turno: number; cliente: string | null } | null>(null);
 	let ultimoTimer: ReturnType<typeof setTimeout>;
@@ -168,8 +195,9 @@
 
 <div class="ventana">
 	<main class="tv">
-		<!-- Video fullscreen -->
-		<video src="/video/menu.mp4" loop autoplay playsinline></video>
+		<!-- Video fullscreen con ciclo menú + clips -->
+		<!-- svelte-ignore a11y_media_has_caption -->
+		<video bind:this={bgVideoEl} src="/video/menu.mp4" autoplay playsinline onended={onBgEnded}></video>
 
 		<!-- QR para pedir -->
 		{#if !llamado}
@@ -225,6 +253,7 @@
 
 		{#if !stream.conectado}<span class="chip">Reconectando…</span>{/if}
 		{#if !sonidoActivo}<button class="btn-sonido" onclick={activarSonido}>Activar sonido</button>{/if}
+		<span class="version-tv">v16-dic-2026 · {new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Mexico_City' })}</span>
 	</main>
 </div>
 
@@ -431,6 +460,14 @@
 		animation: parpadeo 1.5s ease-in-out infinite alternate;
 	}
 
+	.version-tv {
+		position: absolute;
+		bottom: 6px;
+		right: 10px;
+		font: 400 10px var(--f-titulo);
+		color: rgba(255,255,255,0.3);
+		z-index: 1;
+	}
 	@keyframes parpadeo { from { opacity: 1; } to { opacity: 0.4; } }
 	@media (prefers-reduced-motion: reduce) { .ft-num, .overlay-turno, .franja-turno, .lower-third { animation: none; } }
 </style>

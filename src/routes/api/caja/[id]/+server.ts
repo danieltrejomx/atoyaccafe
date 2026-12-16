@@ -20,6 +20,22 @@ export const DELETE: RequestHandler = ({ request, params }) =>
 		const db = getDb();
 		const mov = db.select().from(schema.movimientosCaja).where(eq(schema.movimientosCaja.id, id)).get();
 		if (!mov) throw new ErrorNegocio('Movimiento no encontrado', 404);
+
+		// Guardar en bitácora antes de borrar
+		const usuarioNombre = mov.usuarioId
+			? db.select({ nombre: schema.usuarios.nombre }).from(schema.usuarios).where(eq(schema.usuarios.id, mov.usuarioId)).get()?.nombre
+			: null;
+		db.insert(schema.bitacoraCaja).values({
+			accion: 'eliminar',
+			movimientoId: mov.id,
+			fecha: mov.fecha,
+			tipo: mov.tipo,
+			monto: mov.monto,
+			concepto: mov.concepto,
+			usuarioOriginal: usuarioNombre || 'desconocido',
+			eliminadoPor: usuario.id
+		}).run();
+
 		db.delete(schema.movimientosCaja).where(eq(schema.movimientosCaja.id, id)).run();
 		return { ok: true };
 	});

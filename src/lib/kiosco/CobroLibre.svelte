@@ -6,11 +6,12 @@
 	let {
 		oncobrar,
 		oncerrar
-	}: { oncobrar: (monto: number, metodo: PagoMetodo, propina?: number) => void; oncerrar: () => void } = $props();
+	}: { oncobrar: (monto: number, metodo: PagoMetodo, propina?: number, concepto?: string) => void; oncerrar: () => void } = $props();
 
 	const MINIMO = 5;
 
 	let montoStr = $state('');
+	let concepto = $state('');
 	let metodo = $state<PagoMetodo | null>(null);
 	let opcionPropina = $state<'0' | '10' | '15' | '20' | 'otra'>('0');
 	let otraCantidad = $state('');
@@ -37,6 +38,14 @@
 			<span class="signo">$</span>
 			<span class="monto">{montoStr || '0'}</span>
 		</div>
+
+		<input
+			class="concepto"
+			type="text"
+			bind:value={concepto}
+			placeholder="¿Qué compró? (opcional)"
+			maxlength="80"
+		/>
 
 		<Teclado bind:valor={montoStr} max={6} />
 
@@ -84,7 +93,7 @@
 			</div>
 		{/if}
 
-		<button class="cobrar" disabled={!valido} onclick={() => valido && oncobrar(monto, metodo!, propinaCalculada || undefined)}>
+		<button class="cobrar" disabled={!valido} onclick={() => valido && oncobrar(monto, metodo!, propinaCalculada || undefined, concepto.trim() || undefined)}>
 			Cobrar · {monto > 0 ? `$${metodo === 'tarjeta' && propinaCalculada ? totalConPropina : monto}` : '—'}
 		</button>
 	</div>
@@ -157,6 +166,20 @@
 		min-width: 2ch;
 		text-align: right;
 	}
+
+	.concepto {
+		width: 100%;
+		height: 44px;
+		border: 1.5px solid var(--c-linea-fuerte);
+		border-radius: var(--r-md);
+		padding: 0 var(--sp-3);
+		font: 400 var(--fs-16) var(--f-titulo);
+		color: var(--c-texto);
+		background: var(--c-blanco);
+		text-align: center;
+	}
+	.concepto::placeholder { color: var(--c-texto-suave); opacity: 0.6; }
+	.concepto:focus { outline: none; border-color: var(--c-hoja-fuerte); box-shadow: var(--foco); }
 
 	.aviso {
 		margin: 0;

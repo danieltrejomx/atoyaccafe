@@ -302,7 +302,10 @@
 	{/if}
 	<header>
 		<span class="etiqueta canal">{ETIQUETA_CANAL[pedido.canal]}</span>
-		{#if pedido.origen}<span class="etiqueta origen {pedido.origen}">{pedido.origen === 'celular' ? 'CELULAR' : 'SUCURSAL'}</span>{/if}
+		{#if pedido.origen}<span class="etiqueta origen {pedido.origen}">{pedido.origen === 'celular' ? '📱 CELULAR' : 'SUCURSAL'}</span>{/if}
+		{#if pedido.notas?.includes('Para llevar')}<span class="etiqueta llevar">🛍 LLEVAR</span>
+		{:else if pedido.notas?.includes('Comer aquí')}<span class="etiqueta comer-aqui">🍽 AQUÍ</span>
+		{/if}
 		<span class="chip {pedido.estado}">{pedido.estado}</span>
 	</header>
 	<div class="cab">
@@ -413,6 +416,8 @@
 	.canal { color: var(--canal) !important; font-size: var(--fs-14) !important; }
 	.origen { font-size: var(--fs-14) !important; }
 	.origen.celular { color: var(--c-hoja-fuerte, #2e7d32) !important; }
+	.llevar { color: #e65100 !important; font-weight: 700 !important; font-size: var(--fs-14) !important; }
+	.comer-aqui { color: #1565c0 !important; font-size: var(--fs-14) !important; }
 	.turno { font: 700 var(--fs-56)/1 var(--f-titulo); font-variant-numeric: tabular-nums; }
 	ul { list-style: none; margin: 0; padding: var(--sp-3) 0; display: grid; gap: var(--sp-2); border-block: 1px solid var(--c-linea); }
 	li { display: grid; grid-template-columns: 44px 24px 1fr; gap: var(--sp-2); align-items: start; }

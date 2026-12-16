@@ -151,6 +151,7 @@
 	});
 	const propinasFiltradas = $derived(pedidosFiltrados().reduce((s, p) => s + (p.propina ?? 0), 0));
 	const propinaNeta = $derived(Math.round(propinasFiltradas * (1 - comisionTerminal)));
+	const factorEmpleado = $derived(esAdmin ? 1 : (1 - porcentajeAdmin));
 
 	// Propinas desglosadas por persona
 	const propinasPorPersona = $derived(() => {
@@ -255,7 +256,7 @@
 
 	// Corte del día por persona (solo quienes manejaron la caja)
 	const corteDia = $derived(() => {
-		const personas: { nombre: string; fondo: number; ventasEf: number; ventasTj: number; gastos: number; propinas: number; detalleGastos: { concepto: string; monto: number }[]; saldoInicial: number; saldoFinal: number }[] = [];
+		const personas: { nombre: string; fondo: number; ventasEf: number; ventasTj: number; gastos: number; propinas: number; propinaTarjeta: number; jenRetirado: number; detalleGastos: { concepto: string; monto: number }[]; saldoInicial: number; saldoFinal: number }[] = [];
 		const ordenPersonas: string[] = [];
 		const porPersona = new Map<string, typeof personas[0]>();
 
@@ -268,7 +269,7 @@
 		for (const m of movsCaja) {
 			const nombre = m.usuario || 'Sin asignar';
 			if (!porPersona.has(nombre)) {
-				const p = { nombre, fondo: 0, ventasEf: 0, ventasTj: 0, gastos: 0, propinas: 0, detalleGastos: [] as { concepto: string; monto: number }[], saldoInicial: 0, saldoFinal: 0 };
+				const p = { nombre, fondo: 0, ventasEf: 0, ventasTj: 0, gastos: 0, propinas: 0, propinaTarjeta: 0, jenRetirado: 0, detalleGastos: [] as { concepto: string; monto: number }[], saldoInicial: 0, saldoFinal: 0 };
 				porPersona.set(nombre, p);
 				ordenPersonas.push(nombre);
 			}
@@ -302,12 +303,36 @@
 			personas.push(p);
 		}
 
+		// Calcular propinas de tarjeta por persona
+		const pedidosConPropina = pedidosDia.filter(p => p.propina > 0 && p.pagoEstado === 'pagado' && p.estado !== 'cancelado');
+		for (const ped of pedidosConPropina) {
+			const cajero = cajeroMap().get(ped.id);
+			if (cajero) {
+				const p = porPersona.get(cajero);
+				if (p) p.propinaTarjeta += ped.propina;
+			}
+		}
+		// Detectar retiros de Jen (concepto contiene "jen" o "admin" + "propina")
+		const retirosJen = [...movimientos].filter(m =>
+			m.tipo === 'retiro' && m.concepto?.toLowerCase().includes('propina') &&
+			(m.concepto?.toLowerCase().includes('jen') || m.concepto?.toLowerCase().includes('admin'))
+		);
+		const totalJenRetirado = retirosJen.reduce((s, m) => s + m.monto, 0);
+
 		const totalEntroEf = personas.reduce((s, p) => s + p.ventasEf, 0);
 		const totalGastosDia = personas.reduce((s, p) => s + p.gastos, 0);
 		const totalPropinasDia = personas.reduce((s, p) => s + p.propinas, 0);
 		const netoEfectivo = totalEntroEf - totalGastosDia - totalPropinasDia;
 
-		return { personas, totalCaja: saldoAcumulado, totalEntroEf, totalGastosDia, totalPropinasDia, netoEfectivo };
+		const totalPropinaTarjeta = personas.reduce((s, p) => s + p.propinaTarjeta, 0);
+		const jenDebeSacar = Math.round(totalPropinaTarjeta * (1 - comisionTerminal) * porcentajeAdmin);
+		const jenFalta = Math.max(0, jenDebeSacar - totalJenRetirado);
+
+		const estPropEfectivo = Math.round(totalEntroEf * 0.05);
+		const jenEstEfectivo = Math.round(estPropEfectivo * porcentajeAdmin);
+		const jenTotalEstimado = jenDebeSacar + jenEstEfectivo;
+
+		return { personas, totalCaja: saldoAcumulado, totalEntroEf, totalGastosDia, totalPropinasDia, netoEfectivo, jenDebeSacar, totalJenRetirado, jenFalta, estPropEfectivo, jenEstEfectivo, jenTotalEstimado };
 	});
 
 	onMount(() => {
@@ -356,22 +381,27 @@
 							{#if idx === 0}<span class="cp-badge">Abri&oacute; turno</span>{/if}
 							{#if idx === corteDia().personas.length - 1}<span class="cp-badge cp-badge-activo">En turno</span>{/if}
 						</div>
-						<div class="cp-lineas">
-							<div class="cp-linea"><span>{idx === 0 ? 'Fondo inicial' : 'Recibi&oacute; en caja'}</span><span class="cp-monto">{pesos(p.saldoInicial)}</span></div>
-							<div class="cp-linea verde-t"><span>+ Ventas efectivo ({Math.round(p.ventasEf > 0 ? p.ventasEf / (p.ventasEf + p.ventasTj) * 100 : 0)}%)</span><span class="cp-monto">+{pesos(p.ventasEf)}</span></div>
+						<div class="cp-caja-row">
+							<div class="cp-lineas">
+								<div class="cp-linea"><span>{idx === 0 ? 'Fondo inicial' : 'Recibi&oacute; en caja'}</span><span class="cp-monto">{pesos(p.saldoInicial)}</span></div>
+								<div class="cp-linea verde-t"><span>+ Ventas efectivo</span><span class="cp-monto">+{pesos(p.ventasEf)}</span></div>
+								{#if p.gastos > 0}
+									<div class="cp-linea rojo-t"><span>- Gastos/retiros</span><span class="cp-monto">-{pesos(p.gastos)}</span></div>
+									{#each p.detalleGastos as g}
+										<div class="cp-linea cp-sub"><span>{g.concepto}</span><span class="cp-monto">-{pesos(g.monto)}</span></div>
+									{/each}
+								{/if}
+								{#if p.propinas > 0}
+									<div class="cp-linea rojo-t"><span>- Propinas</span><span class="cp-monto">-{pesos(p.propinas)}</span></div>
+								{/if}
+								<div class="cp-linea cp-total"><span>= Deja en caja</span><span class="cp-monto">{pesos(p.saldoFinal)}</span></div>
+							</div>
 							{#if p.ventasTj > 0}
-								<div class="cp-linea"><span>Ventas tarjeta</span><span class="cp-monto cp-tj">{pesos(p.ventasTj)}</span></div>
+								<div class="cp-tarjeta-aside">
+									<span class="cp-tj-label">Tarjeta</span>
+									<span class="cp-tj-monto">{pesos(p.ventasTj)}</span>
+								</div>
 							{/if}
-							{#if p.gastos > 0}
-								<div class="cp-linea rojo-t"><span>- Gastos/retiros</span><span class="cp-monto">-{pesos(p.gastos)}</span></div>
-								{#each p.detalleGastos as g}
-									<div class="cp-linea cp-sub"><span>{g.concepto}</span><span class="cp-monto">-{pesos(g.monto)}</span></div>
-								{/each}
-							{/if}
-							{#if p.propinas > 0}
-								<div class="cp-linea rojo-t"><span>- Propinas</span><span class="cp-monto">-{pesos(p.propinas)}</span></div>
-							{/if}
-							<div class="cp-linea cp-total"><span>= Deja en caja</span><span class="cp-monto">{pesos(p.saldoFinal)}</span></div>
 						</div>
 					</div>
 					{#if idx < corteDia().personas.length - 1}
@@ -455,10 +485,9 @@
 				</div>
 			</div>
 
-			{#if propinasPorPersona().length > 0}
-				{@const factorEmpleado = esAdmin ? 1 : (1 - porcentajeAdmin)}
-				<div class="propinas-desglose">
-					<h3>Propinas del d&iacute;a</h3>
+			<div class="propinas-desglose">
+				<h3>Propinas del d&iacute;a</h3>
+				{#if propinasPorPersona().length > 0}
 					<div class="propinas-personas">
 						{#each propinasPorPersona() as pp}
 							{@const netoFinal = Math.round(pp.neto * factorEmpleado)}
@@ -487,10 +516,11 @@
 							</div>
 						{/each}
 					</div>
-					<div class="propina-total">
-						<span>Total propinas {esAdmin ? 'netas' : '(tu parte)'}</span>
-						<strong class="verde">{pesos(Math.round(propinaNeta * factorEmpleado))}</strong>
-					</div>
+				{/if}
+				<div class="propina-total">
+					<span>Total propinas {esAdmin ? 'netas' : '(tu parte)'}</span>
+					<strong class="verde">{pesos(Math.round(propinaNeta * factorEmpleado))}</strong>
+				</div>
 					{#if esAdmin}
 					<div class="propina-desglose-final">
 						<div class="pf-fila">
@@ -522,7 +552,6 @@
 						</div>
 					{/if}
 				</div>
-			{/if}
 		</div>
 
 		<!-- Derecha: top productos -->
@@ -558,7 +587,9 @@
 	</div>
 	{/if}
 
+	<div class="caja-grid">
 	<!-- ── Corte del día ── -->
+	<div class="caja-col-corte">
 	{#if corteDia().personas.length > 0 && (filtroUsuario === 'todos' || verComo)}
 		{@const personasCorte = corteDia().personas}
 		{@const totalTarjeta = personasCorte.reduce((s, p) => s + p.ventasTj, 0)}
@@ -577,19 +608,27 @@
 							{#if idx === personasCorte.length - 1}<span class="cp-badge cp-badge-activo">En turno</span>{/if}
 						</div>
 						{#if !esOtro}
-							<div class="cp-lineas">
-								<div class="cp-linea"><span>{idx === 0 ? 'Fondo inicial' : 'Recibió en caja'}</span><span class="cp-monto">{pesos(p.saldoInicial)}</span></div>
-								<div class="cp-linea verde-t"><span>+ Ventas efectivo</span><span class="cp-monto">+{pesos(p.ventasEf)}</span></div>
-								{#if p.gastos > 0}
-									<div class="cp-linea rojo-t"><span>- Gastos/retiros</span><span class="cp-monto">-{pesos(p.gastos)}</span></div>
-									{#each p.detalleGastos as g}
-										<div class="cp-linea cp-sub"><span>{g.concepto}</span><span class="cp-monto">-{pesos(g.monto)}</span></div>
-									{/each}
+							<div class="cp-caja-row">
+								<div class="cp-lineas">
+									<div class="cp-linea"><span>{idx === 0 ? 'Fondo inicial' : 'Recibió en caja'}</span><span class="cp-monto">{pesos(p.saldoInicial)}</span></div>
+									<div class="cp-linea verde-t"><span>+ Ventas efectivo</span><span class="cp-monto">+{pesos(p.ventasEf)}</span></div>
+									{#if p.gastos > 0}
+										<div class="cp-linea rojo-t"><span>- Gastos/retiros</span><span class="cp-monto">-{pesos(p.gastos)}</span></div>
+										{#each p.detalleGastos as g}
+											<div class="cp-linea cp-sub"><span>{g.concepto}</span><span class="cp-monto">-{pesos(g.monto)}</span></div>
+										{/each}
+									{/if}
+									{#if p.propinas > 0}
+										<div class="cp-linea rojo-t"><span>- Propinas</span><span class="cp-monto">-{pesos(p.propinas)}</span></div>
+									{/if}
+									<div class="cp-linea cp-total"><span>= Dejó en caja</span><span class="cp-monto">{pesos(p.saldoFinal)}</span></div>
+								</div>
+								{#if p.ventasTj > 0}
+									<div class="cp-tarjeta-aside">
+										<span class="cp-tj-label">Tarjeta</span>
+										<span class="cp-tj-monto">{pesos(p.ventasTj)}</span>
+									</div>
 								{/if}
-								{#if p.propinas > 0}
-									<div class="cp-linea rojo-t"><span>- Propinas</span><span class="cp-monto">-{pesos(p.propinas)}</span></div>
-								{/if}
-								<div class="cp-linea cp-total"><span>= Dejó en caja</span><span class="cp-monto">{pesos(p.saldoFinal)}</span></div>
 							</div>
 						{:else}
 							<div class="cp-lineas">
@@ -604,6 +643,54 @@
 				<div class="corte-final">
 					<span>Debe haber en caja (efectivo)</span>
 					<strong>{pesos(corteDia().totalCaja)}</strong>
+				</div>
+
+				<div class="jen-bloque">
+					<div class="jen-header">
+						<strong>Jen · 20% propinas</strong>
+						{#if corteDia().jenDebeSacar > 0}
+							{#if corteDia().jenFalta === 0}
+								<span class="jen-ok">Tarjeta retirado</span>
+							{:else}
+								<span class="jen-pendiente">Pendiente</span>
+							{/if}
+						{/if}
+					</div>
+					{#if corteDia().jenDebeSacar > 0}
+						<div class="jen-detalle">
+							<span>Tarjeta (20% neto)</span>
+							<strong>{pesos(corteDia().jenDebeSacar)}</strong>
+						</div>
+						{#if corteDia().totalJenRetirado > 0}
+							<div class="jen-detalle">
+								<span>Ya retiró</span>
+								<span>-{pesos(corteDia().totalJenRetirado)}</span>
+							</div>
+						{/if}
+						{#if corteDia().jenFalta > 0}
+							<div class="jen-detalle jen-falta">
+								<span>Falta que retire</span>
+								<strong>{pesos(corteDia().jenFalta)}</strong>
+							</div>
+						{/if}
+					{:else}
+						<div class="jen-detalle" style="color:var(--c-texto-suave)">
+							<span>Tarjeta</span>
+							<span>$0</span>
+						</div>
+					{/if}
+					<div class="jen-detalle" style="color:var(--c-texto-suave);font-style:italic">
+						<span>Efectivo aprox (~50% dejan ~10%)</span>
+						<span>~{pesos(corteDia().estPropEfectivo)}</span>
+					</div>
+					<div class="jen-detalle" style="font-style:italic">
+						<span>20% Jen (efectivo aprox)</span>
+						<span>~{pesos(corteDia().jenEstEfectivo)}</span>
+					</div>
+					<div class="jen-detalle" style="border-top:1px solid #ffe082;padding-top:var(--sp-1);margin-top:var(--sp-1);font-weight:700">
+						<span>Total estimado Jen</span>
+						<strong>~{pesos(corteDia().jenTotalEstimado)}</strong>
+					</div>
 				</div>
 			</div>
 
@@ -661,7 +748,9 @@
 		</div>
 	{/if}
 
+	</div>
 	<!-- ── Movimientos del día ── -->
+	<div class="caja-col-movs">
 	<div class="panel">
 		<div class="mov-header">
 			<h2>Movimientos{#if esHoy} <span class="auto-txt">(se actualiza solo)</span>{/if}{#if filtroUsuario !== 'todos'} <span class="filtro-activo">· {filtroUsuario}</span>{/if}</h2>
@@ -705,6 +794,8 @@
 				</tbody>
 			</table>
 		{/if}
+	</div>
+	</div>
 	</div>
 </div>
 
@@ -767,7 +858,21 @@
 	.panel-cierre { border: 2px solid var(--c-hoja); background: var(--c-arena); }
 	.cp-badge-activo { background: var(--c-listo); }
 	.cp-sub { padding-left: var(--sp-4); font-size: var(--fs-12); color: var(--c-texto-suave); }
+	.caja-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); align-items: start; }
+	.caja-col-corte, .caja-col-movs { min-width: 0; }
+	@media (max-width: 1100px) { .caja-grid { grid-template-columns: 1fr; } }
+	.jen-bloque { margin-top: var(--sp-3); padding: var(--sp-3); background: #fff8e1; border: 1.5px solid #ffe082; border-radius: var(--r-lg); }
+	.jen-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--sp-2); }
+	.jen-ok { font: 600 var(--fs-12) var(--f-titulo); color: var(--c-listo); background: var(--c-listo-bg); padding: 2px 10px; border-radius: var(--r-pill); }
+	.jen-pendiente { font: 600 var(--fs-12) var(--f-titulo); color: #e65100; background: #fff3e0; padding: 2px 10px; border-radius: var(--r-pill); }
+	.jen-detalle { display: flex; justify-content: space-between; font-size: var(--fs-14); padding: 2px 0; }
+	.jen-falta { font-weight: 700; color: #e65100; }
 	.cp-tj { color: var(--c-nuevo, #42a5f5); }
+	.cp-caja-row { display: flex; gap: var(--sp-3); align-items: flex-start; }
+	.cp-caja-row .cp-lineas { flex: 1; }
+	.cp-tarjeta-aside { display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); background: rgba(66,165,245,0.08); border: 1.5px solid rgba(66,165,245,0.25); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); min-width: 80px; }
+	.cp-tj-label { font: 600 var(--fs-12) var(--f-titulo); color: var(--c-nuevo, #42a5f5); text-transform: uppercase; letter-spacing: 0.5px; }
+	.cp-tj-monto { font: 700 var(--fs-18) var(--f-titulo); color: var(--c-nuevo, #42a5f5); }
 	.cp-resaltado { border: 2px solid var(--c-bosque); background: var(--c-salvia-claro); }
 	.cp-opaco { opacity: 0.5; padding: var(--sp-2); }
 	/* Rango de fechas */

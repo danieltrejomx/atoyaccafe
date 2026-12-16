@@ -111,9 +111,13 @@
 		} catch (e) { error = (e as Error).message; }
 	}
 
+	let fotoIdx = $state(0);
+	const zonaActual = $derived(ZONAS[fotoIdx]);
+
 	function irAFotos() {
 		if (!todosRevisados) { error = 'Marca el estado de todos los insumos'; return; }
 		error = '';
+		fotoIdx = 0;
 		paso = 'fotos';
 		guardarAvance();
 	}
@@ -124,6 +128,19 @@
 		if (!archivo) return;
 		const preview = URL.createObjectURL(archivo);
 		fotos[zona] = { archivo, preview };
+	}
+
+	function siguienteFoto() {
+		if (fotoIdx < ZONAS.length - 1) {
+			fotoIdx++;
+		} else {
+			enviarRevision();
+		}
+	}
+
+	function omitirFoto() {
+		fotos[zonaActual.id] = null;
+		siguienteFoto();
 	}
 
 	async function enviarRevision() {
@@ -376,31 +393,35 @@
 		</div>
 
 	{:else if paso === 'fotos'}
-		<div class="panel">
-			<div class="paso-header">
-				<h2>Paso 2 de 2 - Fotos</h2>
+		<div class="panel inicio-panel">
+			<div class="paso-header" style="justify-content:center">
+				<h2>Foto: {zonaActual.nombre}</h2>
 			</div>
-			<p class="sub">Sube una foto de cada area.</p>
-			<div class="zonas-grid">
-				{#each ZONAS as z (z.id)}
-					<div class="zona-card" class:zona-lista={fotos[z.id] !== null}>
-						<h3>{z.nombre}</h3>
-						{#if fotos[z.id]}
-							<img src={fotos[z.id]!.preview} alt={z.nombre} class="foto-preview" />
-							<button class="btn sec chico" onclick={() => fotos[z.id] = null}>Cambiar</button>
-						{:else}
-							<label class="btn-foto">
-								Tomar foto
-								<input type="file" accept="image/*" capture="environment" onchange={(e) => seleccionarFoto(z.id, e)} hidden />
-							</label>
-						{/if}
+			<p class="sub">Foto {fotoIdx + 1} de {ZONAS.length}</p>
+
+			<div class="foto-unica">
+				{#if fotos[zonaActual.id]}
+					<img src={fotos[zonaActual.id]!.preview} alt={zonaActual.nombre} class="foto-preview-grande" />
+					<div class="foto-btns">
+						<button class="btn sec" onclick={() => fotos[zonaActual.id] = null}>Cambiar</button>
+						<button class="btn" onclick={siguienteFoto}>{fotoIdx < ZONAS.length - 1 ? 'Siguiente' : 'Enviar revision'}</button>
 					</div>
-				{/each}
+				{:else}
+					<div class="foto-placeholder">
+						<span style="font-size:64px">📷</span>
+						<p>{zonaActual.nombre}</p>
+					</div>
+					<div class="foto-btns">
+						<button class="btn sec" onclick={omitirFoto}>Omitir</button>
+						<label class="btn btn-foto-label">
+							Tomar foto
+							<input type="file" accept="image/*" capture="environment" onchange={(e) => { seleccionarFoto(zonaActual.id, e); }} hidden />
+						</label>
+					</div>
+				{/if}
 			</div>
-			<div class="paso-acciones">
-				<button class="btn sec" onclick={() => paso = 'insumos'}>Regresar</button>
-				<button class="btn" disabled={!puedeEnviar} onclick={enviarRevision}>Enviar revision</button>
-			</div>
+
+			<button class="btn sec chico" style="margin-top:var(--sp-3)" onclick={() => { paso = 'insumos'; fotoIdx = 0; }}>Regresar a insumos</button>
 		</div>
 
 	{:else if paso === 'enviando'}
@@ -420,7 +441,12 @@
 			{:else}
 				<p class="verde"><strong>Todo bien</strong></p>
 			{/if}
-			<button class="btn" onclick={resetear}>Volver al inicio</button>
+			<div class="listo-btns">
+				<button class="btn" onclick={enviarPorWhatsApp} disabled={enviandoWA}>
+					{enviandoWA ? 'Enviando...' : 'Enviar lista por WhatsApp'}
+				</button>
+				<button class="btn sec" onclick={resetear}>Volver al inicio</button>
+			</div>
 		</div>
 	{/if}
 </div>
@@ -433,6 +459,7 @@
 	.inicio-panel { text-align: center; padding: var(--sp-6) !important; }
 	.btn-grande { font-size: var(--fs-18); padding: var(--sp-4) var(--sp-6); }
 	.inicio-btns { display: flex; flex-direction: column; gap: var(--sp-3); align-items: center; }
+	.listo-btns { display: flex; flex-direction: column; gap: var(--sp-3); align-items: center; margin-top: var(--sp-4); }
 	.filtros-revision { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--sp-4); flex-wrap: wrap; gap: var(--sp-2); }
 	.vista-toggle { display: flex; border: 1.5px solid var(--c-linea-fuerte); border-radius: var(--r-pill); overflow: hidden; }
 	.vista-toggle button { padding: 6px 16px; border: 0; background: var(--c-blanco); font: 600 var(--fs-12) var(--f-titulo); cursor: pointer; }
@@ -492,6 +519,12 @@
 	.zona-card h3 { margin: 0; font-size: var(--fs-16); }
 	.foto-preview { width: 100%; max-height: 200px; object-fit: cover; border-radius: var(--r-md); }
 	.btn-foto { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); background: var(--c-bosque); color: #fff; border-radius: var(--r-md); cursor: pointer; font: 600 var(--fs-14) var(--f-titulo); }
+	.foto-unica { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); }
+	.foto-preview-grande { width: 100%; max-width: 350px; max-height: 300px; object-fit: cover; border-radius: var(--r-lg); border: 2px solid var(--c-listo); }
+	.foto-placeholder { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); padding: var(--sp-6); background: var(--c-arena); border-radius: var(--r-lg); border: 2px dashed var(--c-linea-fuerte); min-width: 250px; }
+	.foto-placeholder p { margin: 0; font: 600 var(--fs-18) var(--f-titulo); color: var(--c-texto-suave); }
+	.foto-btns { display: flex; gap: var(--sp-3); }
+	.btn-foto-label { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); background: var(--c-bosque); color: #fff; border-radius: var(--r-md); cursor: pointer; font: 600 var(--fs-14) var(--f-titulo); }
 
 	/* Vista platillo */
 	.platillo-lista { display: flex; flex-direction: column; gap: var(--sp-3); }

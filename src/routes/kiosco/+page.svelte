@@ -115,7 +115,7 @@
 		}
 	}
 
-	async function pagarLibre(monto: number, metodo: PagoMetodo, propina?: number) {
+	async function pagarLibre(monto: number, metodo: PagoMetodo, propina?: number, concepto?: string) {
 		ocupado = true;
 		error = '';
 		paso = 'menu'; // cerrar modal antes de continuar
@@ -125,7 +125,7 @@
 				origen: tablet ? 'sucursal' : 'celular',
 				pagoMetodo: metodo,
 				propina: propina ?? 0,
-				items: [{ nombre: 'Cobro libre', precioManual: monto, cantidad: 1, opcionIds: [] }]
+				items: [{ nombre: concepto || 'Cobro libre', precioManual: monto, cantidad: 1, opcionIds: [] }]
 			});
 			if (metodo === 'tarjeta') await cobrar(pedido);
 			else paso = 'turno';
