@@ -20,6 +20,7 @@
 
 	let capturando = $state(false);
 	let agotados = $state(false);
+	let turnosHoy = $state<{ nombre: string; abiertoEn: number; cerradoEn: number | null }[]>([]);
 	let agregandoA = $state<Pedido | null>(null);
 	let productosLista = $state<Producto[]>([]);
 	let agregandoOcupado = $state(false);
@@ -66,8 +67,45 @@
 			setTimeout(() => anunciar(`¡Nuevo pedido! Turno ${p.turno}.${llevar} ${detalles}${nota}. ¡Apúrale!`), 500);
 		}
 	});
+	async function cargarTurnosHoy() {
+		try {
+			const r = await fetch('/api/turno-caja');
+			if (!r.ok) return;
+			const d = await r.json();
+			// Cargar todos los turnos de hoy via movimientos (fondos iniciales)
+			const movs = await api.movimientosCaja();
+			const fondos = movs.filter((m: any) => m.tipo === 'fondo_inicial');
+			turnosHoy = fondos.map((m: any) => ({
+				nombre: m.usuario || '?',
+				abiertoEn: m.creadoEn,
+				cerradoEn: null as number | null
+			})).reverse();
+			// Marcar el turno activo
+			if (d.turno) {
+				const activo = turnosHoy.find(t => t.nombre === d.turno.nombre);
+				if (activo) activo.cerradoEn = null;
+				// Los demás ya cerraron
+				for (const t of turnosHoy) {
+					if (t !== activo) {
+						// Aproximar cierre con el inicio del siguiente
+						const idx = turnosHoy.indexOf(t);
+						if (idx < turnosHoy.length - 1) t.cerradoEn = turnosHoy[idx + 1].abiertoEn;
+						else t.cerradoEn = Date.now();
+					}
+				}
+			} else {
+				// Todos cerrados
+				for (let i = 0; i < turnosHoy.length; i++) {
+					if (i < turnosHoy.length - 1) turnosHoy[i].cerradoEn = turnosHoy[i + 1].abiertoEn;
+					else turnosHoy[i].cerradoEn = Date.now();
+				}
+			}
+		} catch {}
+	}
+
 	onMount(() => {
 		cargarVoces();
+		cargarTurnosHoy();
 		return pv.iniciar();
 	});
 
@@ -161,6 +199,19 @@
 <svelte:window onpointerdown={activarAudio} />
 
 <div class="monitor" class:flash={destello}>
+	{#if turnosHoy.length > 0}
+		<div class="turnos-barra">
+			{#each turnosHoy as t, i}
+				{@const horaIni = new Date(t.abiertoEn).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Mexico_City' })}
+				{@const horaFin = t.cerradoEn ? new Date(t.cerradoEn).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Mexico_City' }) : 'ahora'}
+				<div class="turno-bloque" class:turno-activo={!t.cerradoEn}>
+					<span class="tb-nombre">{t.nombre}</span>
+					<span class="tb-horas">{horaIni} - {horaFin}</span>
+				</div>
+			{/each}
+		</div>
+	{/if}
+
 	<section class="pedidos">
 		<div class="barra">
 			<label class="fila ver"><input type="checkbox" bind:checked={verCerrados} /> Ver cerrados</label>
@@ -240,6 +291,14 @@
 <style>
 	.monitor { display: grid; grid-template-columns: 1fr; height: calc(100dvh - 52px); transition: box-shadow var(--dur-2); }
 	.monitor.flash { box-shadow: inset 0 0 0 6px var(--c-maiz); }
+
+	/* Barra de turnos del día */
+	.turnos-barra { display: flex; gap: 2px; padding: var(--sp-2) var(--sp-5); background: var(--c-arena); }
+	.turno-bloque { flex: 1; display: flex; flex-direction: column; align-items: center; padding: var(--sp-1) var(--sp-2); background: var(--c-papel); border-radius: var(--r-md); border: 1.5px solid var(--c-linea); }
+	.turno-activo { background: var(--c-salvia-claro); border-color: var(--c-hoja); }
+	.tb-nombre { font: 700 var(--fs-14) var(--f-titulo); }
+	.turno-activo .tb-nombre { color: var(--c-bosque); }
+	.tb-horas { font-size: var(--fs-12); color: var(--c-texto-suave); }
 	.pedidos { padding: 0 var(--sp-5) var(--sp-5); overflow-y: auto; display: grid; gap: var(--sp-4); align-content: start; }
 	.barra { display: flex; gap: var(--sp-3); align-items: center; justify-content: flex-end; flex-wrap: wrap; padding-bottom: var(--sp-3); position: sticky; top: 0; background: var(--c-papel); z-index: 1; }
 	.tabs { display: flex; flex: 1 1 100%; overflow-x: auto; border-bottom: 1px solid var(--c-linea); }
