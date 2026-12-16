@@ -29,6 +29,7 @@
 	let filtroUsuario = $state<string>('todos');
 	let filtroTipoMov = $state<string>('todos');
 	let verDetalle = $state<number | null>(null);
+	let mostrarCierre = $state(false);
 
 	import { page } from '$app/state';
 	let { data: pageData } = $props() as { data: { nombres: string[] } };
@@ -242,6 +243,16 @@
 		}
 	}
 
+	// Quién está en turno ahora
+	const enTurno = $derived(() => {
+		const fondo = movimientos.find(m => m.tipo === 'fondo_inicial');
+		return fondo?.usuario || null;
+	});
+	const ultimoMovUsuario = $derived(() => {
+		const ultimo = movimientos[0];
+		return ultimo?.usuario || null;
+	});
+
 	// Corte del día por persona
 	const corteDia = $derived(() => {
 		// Agrupar movimientos por persona en orden de aparición
@@ -304,6 +315,61 @@
 			{/if}
 		</div>
 	</div>
+
+	<!-- ── Banner turno activo ── -->
+	{#if esHoy && enTurno()}
+		<div class="banner-turno">
+			<span class="bt-dot"></span>
+			<span>En turno: <strong>{ultimoMovUsuario() || enTurno()}</strong></span>
+			{#if esAdminReal}
+				<button class="btn sec chico" onclick={() => (mostrarCierre = !mostrarCierre)}>
+					{mostrarCierre ? 'Ocultar cierre' : 'Simular cierre'}
+				</button>
+			{/if}
+		</div>
+	{/if}
+
+	{#if mostrarCierre && esAdminReal}
+		<div class="panel panel-cierre">
+			<h2>Simulaci&oacute;n de cierre</h2>
+			<p class="sub">As&iacute; quedar&iacute;a el corte si se cierra ahorita.</p>
+			<div class="corte-flujo">
+				{#each corteDia().personas as p, idx}
+					<div class="corte-persona">
+						<div class="cp-header">
+							<strong>{p.nombre}</strong>
+							{#if idx === 0}<span class="cp-badge">Abri&oacute; turno</span>{/if}
+							{#if idx === corteDia().personas.length - 1}<span class="cp-badge cp-badge-activo">En turno</span>{/if}
+						</div>
+						<div class="cp-lineas">
+							<div class="cp-linea"><span>{idx === 0 ? 'Fondo inicial' : 'Recibi&oacute; en caja'}</span><span class="cp-monto">{pesos(p.saldoInicial)}</span></div>
+							<div class="cp-linea verde-t"><span>+ Ventas efectivo ({Math.round(p.ventasEf > 0 ? p.ventasEf / (p.ventasEf + p.ventasTj) * 100 : 0)}%)</span><span class="cp-monto">+{pesos(p.ventasEf)}</span></div>
+							{#if p.ventasTj > 0}
+								<div class="cp-linea"><span>Ventas tarjeta</span><span class="cp-monto cp-tj">{pesos(p.ventasTj)}</span></div>
+							{/if}
+							{#if p.gastos > 0}
+								<div class="cp-linea rojo-t"><span>- Gastos/retiros</span><span class="cp-monto">-{pesos(p.gastos)}</span></div>
+								{#each p.detalleGastos as g}
+									<div class="cp-linea cp-sub"><span>{g.concepto}</span><span class="cp-monto">-{pesos(g.monto)}</span></div>
+								{/each}
+							{/if}
+							{#if p.propinas > 0}
+								<div class="cp-linea rojo-t"><span>- Propinas</span><span class="cp-monto">-{pesos(p.propinas)}</span></div>
+							{/if}
+							<div class="cp-linea cp-total"><span>= Deja en caja</span><span class="cp-monto">{pesos(p.saldoFinal)}</span></div>
+						</div>
+					</div>
+					{#if idx < corteDia().personas.length - 1}
+						<div class="cp-flecha">&#8595;</div>
+					{/if}
+				{/each}
+				<div class="corte-final">
+					<span>Debe haber en caja</span>
+					<strong>{pesos(corteDia().totalCaja)}</strong>
+				</div>
+			</div>
+		</div>
+	{/if}
 
 	<!-- ── Pestañas por persona ── -->
 	{#if personas().length > 0}
@@ -586,6 +652,15 @@
 	.filtro-activo { color: var(--c-bosque); font-weight: 700; }
 	.btn-ver-como { border: 1.5px dashed var(--c-hoja); background: var(--c-papel); color: var(--c-hoja); font: 600 var(--fs-12) var(--f-titulo); padding: 4px 12px; border-radius: var(--r-pill); cursor: pointer; margin-bottom: var(--sp-2); }
 	.btn-ver-como.activo { background: var(--c-hoja); color: #fff; border-style: solid; }
+
+	/* Banner turno */
+	.banner-turno { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-4); background: var(--c-salvia-claro); border: 1.5px solid var(--c-hoja); border-radius: var(--r-pill); margin-bottom: var(--sp-3); font-size: var(--fs-14); }
+	.bt-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c-listo); animation: pulso 2s infinite; }
+	@keyframes pulso { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+	.panel-cierre { border: 2px solid var(--c-hoja); background: var(--c-arena); }
+	.cp-badge-activo { background: var(--c-listo); }
+	.cp-sub { padding-left: var(--sp-4); font-size: var(--fs-12); color: var(--c-texto-suave); }
+	.cp-tj { color: var(--c-nuevo, #42a5f5); }
 	/* Rango de fechas */
 	.fecha-rango-label { display: flex; align-items: center; gap: 4px; font-size: var(--fs-12); font-weight: 600; color: var(--c-hoja); }
 	.fecha-rango-label input[type="date"] { padding: 4px 8px; border-radius: var(--r-md); border: 1.5px solid var(--c-linea-fuerte); font-size: var(--fs-14); font-family: inherit; background: var(--c-papel); color: inherit; }
