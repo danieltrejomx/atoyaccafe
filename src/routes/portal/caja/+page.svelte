@@ -74,7 +74,7 @@
 	const esEfectivoCaja = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'ajuste' || t === 'ingreso';
 	// Saldo siempre se calcula sobre movimientos filtrados por usuario (sin filtro de tipo)
 	const movsPorUsuario = $derived(() => {
-		const filtro = esAdmin ? filtroUsuario : miNombre;
+		const filtro = esAdmin ? filtroUsuario : (verComo || miNombre);
 		return filtro === 'todos' ? movimientos : movimientos.filter(m => m.usuario === filtro);
 	});
 	const saldo = $derived.by(() => {
