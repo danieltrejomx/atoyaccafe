@@ -255,11 +255,11 @@
 		const ordenPersonas: string[] = [];
 		const porPersona = new Map<string, typeof personas[0]>();
 
-		// Solo contar movimientos que tocan la caja física (excluir gasto_personal, gasto_mp)
-		const movsCaja = movimientos.filter(m =>
+		// Solo movimientos que tocan la caja, ordenados del más viejo al más nuevo
+		const movsCaja = [...movimientos].filter(m =>
 			m.tipo === 'fondo_inicial' || m.tipo === 'venta_efectivo' || m.tipo === 'venta_tarjeta' ||
 			m.tipo === 'retiro' || m.tipo === 'gasto' || m.tipo === 'ingreso' || m.tipo === 'ajuste'
-		);
+		).reverse();
 
 		for (const m of movsCaja) {
 			const nombre = m.usuario || 'Sin asignar';
