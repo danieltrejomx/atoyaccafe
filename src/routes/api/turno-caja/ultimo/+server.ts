@@ -11,6 +11,7 @@ export const GET: RequestHandler = ({ locals }) =>
 		const ultimo = getDb()
 			.select({
 				cajaCierre: schema.turnosCaja.cajaCierre,
+				tipoCierre: schema.turnosCaja.tipoCierre,
 				nombre: schema.usuarios.nombre,
 				fecha: schema.turnosCaja.fecha
 			})
@@ -20,5 +21,5 @@ export const GET: RequestHandler = ({ locals }) =>
 			.orderBy(desc(schema.turnosCaja.cerradoEn))
 			.limit(1)
 			.get();
-		return ultimo ?? { cajaCierre: 400, nombre: null, fecha: null };
+		return ultimo ?? { cajaCierre: 400, tipoCierre: null, nombre: null, fecha: null };
 	});

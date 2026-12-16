@@ -176,6 +176,7 @@ export const turnosCaja = sqliteTable(
 		fecha: text('fecha').notNull(),
 		cajaInicial: integer('caja_inicial').notNull(),
 		cajaCierre: integer('caja_cierre'),
+		tipoCierre: text('tipo_cierre', { enum: ['parcial', 'total'] }),
 		abiertoEn: integer('abierto_en').notNull().$defaultFn(ahora),
 		cerradoEn: integer('cerrado_en')
 	},

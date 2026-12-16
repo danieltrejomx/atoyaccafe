@@ -18,6 +18,7 @@ export interface TurnoCaja {
 	fecha: string;
 	cajaInicial: number;
 	cajaCierre: number | null;
+	tipoCierre: 'parcial' | 'total' | null;
 	abiertoEn: number;
 	cerradoEn: number | null;
 	nombre: string;
@@ -119,7 +120,8 @@ export function crearApi(f?: typeof fetch) {
 		// Turno de caja
 		turnoActivo: () => pedir<{ turno: TurnoCaja | null }>('/api/turno-caja'),
 		abrirTurno: (cajaInicial: number) => pedir<{ turno: TurnoCaja }>('/api/turno-caja', 'POST', { cajaInicial }),
-		cerrarTurno: (cajaCierre: number) => pedir<{ ok: true; turno: TurnoCaja }>('/api/turno-caja', 'PATCH', { cajaCierre }),
+		cerrarTurno: (p: { cajaCierre: number; tipoCierre: 'parcial' | 'total'; propinas?: number; entregaA?: string; montoEntrega?: number }) =>
+			pedir<{ ok: true; turno: TurnoCaja }>('/api/turno-caja', 'PATCH', p),
 		// Caja
 		movimientosCaja: (fecha?: string, rango?: { desde: string; hasta: string }) =>
 			pedir<CajaMov[]>(`/api/caja${rango ? `?desde=${rango.desde}&hasta=${rango.hasta}` : fecha ? `?fecha=${fecha}` : ''}`),

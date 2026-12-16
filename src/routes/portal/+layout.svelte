@@ -20,6 +20,7 @@
 	let cargandoTurno = $state(true);
 	let cajaInicial = $state('400');
 	let ultimoCierre = $state<number | null>(null);
+	let ultimoNombre = $state<string | null>(null);
 	let cajaCierre = $state('');
 	let errorTurno = $state('');
 	let cerrando = $state(false);
@@ -117,7 +118,7 @@
 			// Si el turno es de un día anterior, cerrarlo y abrir uno nuevo con $400
 			if (turno && turno.fecha !== hoyNegocio() && esCajaOAdmin) {
 				try {
-					await api.cerrarTurno(0);
+					await api.cerrarTurno({ cajaCierre: 0, tipoCierre: 'total' });
 					const nuevo = await api.abrirTurno(400);
 					turno = nuevo.turno;
 				} catch { /* si falla, dejar que el flujo normal lo maneje */ }
@@ -133,6 +134,7 @@
 					const d = await r2.json();
 					if (d.cajaCierre != null) {
 						ultimoCierre = d.cajaCierre;
+						ultimoNombre = d.nombre || null;
 						cajaInicial = String(d.cajaCierre);
 					}
 				}
@@ -164,21 +166,25 @@
 		enviando = false;
 	}
 
+	let tipoCierreElegido = $state<'parcial' | 'total'>('parcial');
+	let entregarSupervisor = $state(false);
+
 	async function cerrarTurnoYSalir() {
 		enviando = true;
 		errorTurno = '';
 		try {
-			const miNombre = data.usuario?.nombre ?? '';
-			// Registrar retiro de MIS propinas
-			if (resumenTurno && resumenTurno.misPropinasNetas > 0) {
-				await api.crearMovCaja({ tipo: 'retiro', monto: resumenTurno.misPropinasNetas, concepto: `Retiro propinas (${miNombre}: ${resumenTurno.misPropinasNetas})` });
-			}
-			// Si es último turno y entrega al gerente, registrarlo
-			if (resumenTurno?.esUltimoTurno && resumenTurno.entregarGerente > 0 && entregarA) {
-				await api.crearMovCaja({ tipo: 'retiro', monto: resumenTurno.entregarGerente, concepto: `Entrega a ${entregarA}` });
-			}
-			const cajaCierre = resumenTurno ? resumenTurno.dejaAlSiguiente - (resumenTurno.esUltimoTurno ? resumenTurno.entregarGerente : 0) : CAJA_BASE;
-			await api.cerrarTurno(Math.max(0, cajaCierre));
+			const propinasNetas = resumenTurno?.misPropinasNetas ?? 0;
+			const montoEntrega = entregarSupervisor && entregarA ? (resumenTurno?.entregarGerente ?? 0) : 0;
+			const cajaCierre = resumenTurno
+				? resumenTurno.dejaAlSiguiente - montoEntrega
+				: CAJA_BASE;
+			await api.cerrarTurno({
+				cajaCierre: Math.max(0, cajaCierre),
+				tipoCierre: tipoCierreElegido,
+				propinas: propinasNetas,
+				entregaA: entregarSupervisor ? entregarA : undefined,
+				montoEntrega
+			});
 		} catch (e) {
 			errorTurno = (e as Error).message;
 			enviando = false;
@@ -193,7 +199,7 @@
 		enviando = true;
 		errorTurno = '';
 		try {
-			await api.cerrarTurno(val);
+			await api.cerrarTurno({ cajaCierre: val, tipoCierre: 'total' });
 			turno = null;
 			cajaCierre = '';
 		} catch (e) {
@@ -332,7 +338,9 @@
 				<div class="tarjeta turno-card">
 					<h1>Abrir turno</h1>
 					<p class="suave">Hola, {data.usuario.nombre}.</p>
-					{#if ultimoCierre != null}
+					{#if ultimoCierre != null && ultimoNombre}
+						<p class="suave"><strong>{ultimoNombre}</strong> te dejó <strong>{pesos(ultimoCierre)}</strong> en caja. ¿Confirmas?</p>
+					{:else if ultimoCierre != null}
 						<p class="suave">El turno anterior dejó <strong>{pesos(ultimoCierre)}</strong> en caja.</p>
 					{/if}
 					<label class="campo">Empiezas con ($)
@@ -361,58 +369,77 @@
 			<h2>Cerrar turno</h2>
 			{#if resumenTurno}
 				<div class="resumen-turno">
+					<p class="rt-seccion">EFECTIVO EN CAJA</p>
 					<div class="rt-fila"><span>Empezaste con</span><strong>{pesos(resumenTurno.fondoInicial)}</strong></div>
 					<div class="rt-fila"><span>Entró en efectivo</span><strong class="rt-propina-color">+{pesos(resumenTurno.efectivo)}</strong></div>
-					<div class="rt-fila"><span>Entró en tarjeta</span><strong class="azul-txt">+{pesos(resumenTurno.tarjeta)}</strong></div>
 					{#if resumenTurno.gastos > 0}
 						<div class="rt-fila"><span>Gastos/retiros</span><strong class="rojo-txt">-{pesos(resumenTurno.gastos)}</strong></div>
 						{#each resumenTurno.detalleGastos as g}
 							<p class="suave" style="margin:0;font-size:10px;padding-left:8px">{g.concepto}: -{pesos(g.monto)}</p>
 						{/each}
 					{/if}
-					<div class="rt-fila rt-saldo"><span>Efectivo en caja</span><strong>{pesos(resumenTurno.saldoCaja)}</strong></div>
+					<div class="rt-fila rt-saldo"><span>Subtotal en caja</span><strong>{pesos(resumenTurno.saldoCaja)}</strong></div>
 
 					{#if resumenTurno.misPropinasNetas > 0}
+						<p class="rt-seccion" style="margin-top:var(--sp-3)">TUS PROPINAS TARJETA</p>
 						<div class="rt-fila rt-corte-fila">
-							<span>Tus propinas</span>
-							<strong class="rt-propina-color">{pesos(resumenTurno.misPropinasNetas)}</strong>
+							<span>Retiras propinas (80%)</span>
+							<strong class="rt-propina-color">{pesos(Math.round(resumenTurno.misPropinasNetas * 0.8))}</strong>
 						</div>
-						<p class="suave" style="margin:0;font-size:10px">Bruto {pesos(resumenTurno.misPropinas)} − 2.5% terminal</p>
+						<p class="suave" style="margin:0;font-size:10px">Bruto {pesos(resumenTurno.misPropinas)} − 2.5% terminal − 20% admin = {pesos(Math.round(resumenTurno.misPropinasNetas * 0.8))}</p>
+						<div class="rt-fila"><span>20% supervisor</span><strong>{pesos(Math.round(resumenTurno.misPropinasNetas * 0.2))}</strong></div>
 					{/if}
 
-					{#if resumenTurno.esUltimoTurno}
-						<!-- Último turno del día: entregar al gerente -->
-						<div class="rt-corte">
-							<div class="rt-fila rt-corte-fila"><span>Dejas en caja</span><strong>{pesos(CAJA_BASE)}</strong></div>
-							<div class="rt-fila rt-corte-fila rt-dueno">
-								<span>Entregar a gerente</span>
-								<strong>{pesos(resumenTurno.entregarGerente)}</strong>
+					<div class="rt-fila rt-saldo" style="margin-top:var(--sp-2)"><span>Queda en caja</span><strong>{pesos(resumenTurno.dejaAlSiguiente)}</strong></div>
+
+					{#if resumenTurno.tarjeta > 0}
+						<p class="rt-seccion" style="margin-top:var(--sp-3)">TARJETA (referencia)</p>
+						<div class="rt-fila"><span>Ventas tarjeta</span><strong class="azul-txt">{pesos(resumenTurno.tarjeta)}</strong></div>
+					{/if}
+
+					{#if resumenTurno.efectivo > 0}
+						<p class="rt-seccion" style="margin-top:var(--sp-3)">ESTIMADO PROPINAS EFECTIVO</p>
+						<div class="rt-fila"><span>~50% clientes dejan ~10%</span><strong>{pesos(Math.round(resumenTurno.efectivo * 0.05))}</strong></div>
+						<p class="suave" style="margin:0;font-size:10px">80% empleados: {pesos(Math.round(resumenTurno.efectivo * 0.05 * 0.8))} · 20% supervisor: {pesos(Math.round(resumenTurno.efectivo * 0.05 * 0.2))}</p>
+					{/if}
+				</div>
+
+				<div class="rt-opciones">
+					<p class="rt-seccion">TIPO DE CIERRE</p>
+					<div class="rt-selector-btns">
+						<button class:activo={tipoCierreElegido === 'parcial'} onclick={() => (tipoCierreElegido = 'parcial')}>Parcial (sigue un compañero)</button>
+						<button class:activo={tipoCierreElegido === 'total'} onclick={() => (tipoCierreElegido = 'total')}>Total (fin del día)</button>
+					</div>
+
+					<div class="rt-entrega">
+						<label class="rt-check">
+							<input type="checkbox" bind:checked={entregarSupervisor} />
+							<span>¿Entregas dinero a supervisor?</span>
+						</label>
+						{#if entregarSupervisor}
+							<p class="suave" style="margin:var(--sp-1) 0">Dejas $400 en caja, entregas <strong>{pesos(resumenTurno.entregarGerente)}</strong></p>
+							<div class="rt-selector-btns">
+								<button class:activo={entregarA === 'Aldo'} onclick={() => (entregarA = 'Aldo')}>Aldo</button>
+								<button class:activo={entregarA === 'Oscar'} onclick={() => (entregarA = 'Oscar')}>Oscar</button>
+								<button class:activo={entregarA === 'Jen'} onclick={() => (entregarA = 'Jen')}>Jen</button>
 							</div>
-							{#if resumenTurno.entregarGerente > 0}
-								<div class="rt-selector">
-									<span>¿A quién se lo das?</span>
-									<div class="rt-selector-btns">
-										<button class:activo={entregarA === 'Aldo'} onclick={() => (entregarA = 'Aldo')}>Aldo</button>
-										<button class:activo={entregarA === 'Oscar'} onclick={() => (entregarA = 'Oscar')}>Oscar</button>
-									</div>
-								</div>
-							{/if}
-						</div>
+						{/if}
+					</div>
+				</div>
+
+				<div class="rt-resultado">
+					{#if entregarSupervisor}
+						<div class="rt-fila"><span>Entregas a {entregarA || '...'}</span><strong class="rojo-txt">{pesos(resumenTurno.entregarGerente)}</strong></div>
+						<div class="rt-fila rt-saldo"><span>Dejas en caja</span><strong>{pesos(Math.max(0, resumenTurno.dejaAlSiguiente - resumenTurno.entregarGerente))}</strong></div>
 					{:else}
-						<!-- Turno intermedio: dejar al siguiente -->
-						<div class="rt-corte">
-							<div class="rt-fila rt-corte-fila rt-queda">
-								<span>Dejas al siguiente turno</span>
-								<strong>{pesos(resumenTurno.dejaAlSiguiente)}</strong>
-							</div>
-						</div>
+						<div class="rt-fila rt-saldo"><span>{tipoCierreElegido === 'parcial' ? 'Dejas a tu compañero' : 'Dejas en caja'}</span><strong>{pesos(resumenTurno.dejaAlSiguiente)}</strong></div>
 					{/if}
 				</div>
 			{/if}
 			{#if errorTurno}<p class="error">{errorTurno}</p>{/if}
 			<div class="turno-btns">
-				<button class="btn lg" onclick={cerrarTurnoYSalir} disabled={enviando || (resumenTurno?.esUltimoTurno && resumenTurno?.entregarGerente > 0 && !entregarA)}>
-					{enviando ? 'Cerrando…' : resumenTurno?.esUltimoTurno ? `Cerrar turno · entregar ${pesos(resumenTurno?.entregarGerente ?? 0)}` : `Cerrar turno · dejar ${pesos(resumenTurno?.dejaAlSiguiente ?? 0)}`}
+				<button class="btn lg" onclick={cerrarTurnoYSalir} disabled={enviando || (entregarSupervisor && !entregarA)}>
+					{enviando ? 'Cerrando…' : tipoCierreElegido === 'parcial' ? 'Cerrar turno parcial' : 'Cerrar turno del día'}
 				</button>
 				<button class="btn sec" onclick={() => (cerrando = false)}>Cancelar</button>
 			</div>
@@ -560,6 +587,12 @@
 	.rt-selector-btns { display: flex; gap: var(--sp-2); }
 	.rt-selector-btns button { flex: 1; padding: var(--sp-2); border: 1.5px solid var(--c-linea-fuerte); border-radius: var(--r-md); background: var(--c-blanco); font: 600 var(--fs-14) var(--f-titulo); cursor: pointer; }
 	.rt-selector-btns button.activo { background: var(--c-bosque); color: #fff; border-color: var(--c-bosque); }
+	.rt-seccion { font: 700 var(--fs-12) var(--f-titulo); text-transform: uppercase; letter-spacing: 0.08em; color: var(--c-hoja); margin: 0 0 var(--sp-1); }
+	.rt-opciones { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--c-linea); display: grid; gap: var(--sp-3); }
+	.rt-entrega { margin-top: var(--sp-2); }
+	.rt-check { display: flex; align-items: center; gap: var(--sp-2); font: 600 var(--fs-14) var(--f-titulo); cursor: pointer; }
+	.rt-check input { width: 20px; height: 20px; }
+	.rt-resultado { margin-top: var(--sp-3); padding: var(--sp-3); background: var(--c-arena); border-radius: var(--r-md); }
 	.azul-txt { color: var(--c-nuevo, #42a5f5); }
 	.rojo-txt { color: var(--c-cancelado); }
 	.rt-propina { color: var(--c-hoja-fuerte); }

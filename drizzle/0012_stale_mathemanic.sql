@@ -1,0 +1,1 @@
+ALTER TABLE `turnos_caja` ADD `tipo_cierre` text;

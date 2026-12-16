@@ -62,7 +62,13 @@ export const POST: RequestHandler = ({ request, locals }) =>
 		return json({ turno: { ...turno, nombre: locals.usuario!.nombre } }, { status: 201 });
 	});
 
-const cerrarSchema = z.object({ cajaCierre: z.number().int().min(0) });
+const cerrarSchema = z.object({
+	cajaCierre: z.number().int().min(0),
+	tipoCierre: z.enum(['parcial', 'total']).default('total'),
+	propinas: z.number().int().min(0).default(0),
+	entregaA: z.string().optional(),
+	montoEntrega: z.number().int().min(0).default(0)
+});
 
 /** PATCH: cerrar turno */
 export const PATCH: RequestHandler = ({ request, locals }) =>
@@ -72,9 +78,30 @@ export const PATCH: RequestHandler = ({ request, locals }) =>
 		const db = getDb();
 		const turno = turnoAbierto();
 		if (!turno) throw new ErrorNegocio('No hay turno abierto', 404);
+		const fecha = fechaNegocio();
+		const miNombre = locals.usuario!.nombre;
+
+		// Registrar retiro de propinas
+		if (input.propinas > 0) {
+			db.insert(movimientosCaja).values({
+				fecha, tipo: 'retiro', monto: input.propinas,
+				concepto: `Retiro propinas (${miNombre})`,
+				usuarioId: locals.usuario!.id, turnoId: turno.id
+			}).run();
+		}
+
+		// Registrar entrega a supervisor
+		if (input.montoEntrega > 0 && input.entregaA) {
+			db.insert(movimientosCaja).values({
+				fecha, tipo: 'retiro', monto: input.montoEntrega,
+				concepto: `Entrega a ${input.entregaA}`,
+				usuarioId: locals.usuario!.id, turnoId: turno.id
+			}).run();
+		}
+
 		db.update(turnosCaja)
-			.set({ cajaCierre: input.cajaCierre, cerradoEn: Date.now() })
+			.set({ cajaCierre: input.cajaCierre, tipoCierre: input.tipoCierre, cerradoEn: Date.now() })
 			.where(eq(turnosCaja.id, turno.id))
 			.run();
-		return { ok: true, turno: { ...turno, cajaCierre: input.cajaCierre, cerradoEn: Date.now() } };
+		return { ok: true, turno: { ...turno, cajaCierre: input.cajaCierre, tipoCierre: input.tipoCierre, cerradoEn: Date.now() } };
 	});

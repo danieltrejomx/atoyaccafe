@@ -493,6 +493,24 @@
 						</div>
 					</div>
 					{/if}
+
+					{#if esAdmin && ventasEfectivo > 0}
+						<div class="propina-desglose-final" style="margin-top:var(--sp-3)">
+							<p class="pf-titulo">Estimado propinas efectivo</p>
+							<div class="pf-fila">
+								<span>~50% clientes dejan ~10%</span>
+								<strong>{pesos(Math.round(ventasEfectivo * 0.05))}</strong>
+							</div>
+							<div class="pf-fila">
+								<span>80% empleados</span>
+								<strong class="verde">{pesos(Math.round(ventasEfectivo * 0.05 * 0.8))}</strong>
+							</div>
+							<div class="pf-fila">
+								<span>20% supervisor</span>
+								<strong>{pesos(Math.round(ventasEfectivo * 0.05 * 0.2))}</strong>
+							</div>
+						</div>
+					{/if}
 				</div>
 			{/if}
 		</div>
@@ -774,6 +792,7 @@
 	.propina-total { display: flex; justify-content: space-between; align-items: center; margin-top: var(--sp-3); padding: var(--sp-2) var(--sp-3); background: var(--c-arena); border-radius: var(--r-md); font-size: var(--fs-16); }
 	.propina-desglose-final { margin-top: var(--sp-2); padding: var(--sp-2) var(--sp-3); background: var(--c-arena); border-radius: var(--r-md); font-size: var(--fs-14); }
 	.pf-fila { display: flex; justify-content: space-between; padding: 2px 0; }
+	.pf-titulo { font: 700 var(--fs-12) var(--f-titulo); text-transform: uppercase; color: var(--c-hoja); margin: 0 0 var(--sp-1); }
 
 	/* Top productos */
 	.col-top { max-height: 340px; overflow-y: auto; }

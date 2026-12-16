@@ -85,6 +85,13 @@
       "when": 1797379631405,
       "tag": "0011_lovely_corsair",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797393314542,
+      "tag": "0012_stale_mathemanic",
+      "breakpoints": true
     }
   ]
 }
