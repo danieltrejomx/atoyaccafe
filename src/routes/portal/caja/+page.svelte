@@ -532,9 +532,12 @@
 
 	<!-- ── Corte del día ── -->
 	{#if corteDia().personas.length > 0 && (filtroUsuario === 'todos' || verComo)}
-		{@const personasCorte = verComo ? corteDia().personas : corteDia().personas}
+		{@const personasCorte = corteDia().personas}
+		{@const totalTarjeta = personasCorte.reduce((s, p) => s + p.ventasTj, 0)}
 		<div class="panel">
-			<h2>{verComo ? `Corte de ${verComo}` : 'Corte del d\u00eda'}</h2>
+			<h2>{verComo ? `Corte de ${verComo}` : 'Corte del día'}</h2>
+
+			<p class="cp-seccion-titulo">EFECTIVO (lo que hay en la caja)</p>
 			<div class="corte-flujo">
 				{#each personasCorte as p, idx}
 					{@const esVerComo = verComo && p.nombre === verComo}
@@ -542,28 +545,27 @@
 					<div class="corte-persona" class:cp-resaltado={esVerComo} class:cp-opaco={esOtro}>
 						<div class="cp-header">
 							<strong>{p.nombre}</strong>
-							{#if idx === 0}
-								<span class="cp-badge">Abri&oacute; turno</span>
-							{/if}
+							{#if idx === 0}<span class="cp-badge">Abrió turno</span>{/if}
+							{#if idx === personasCorte.length - 1}<span class="cp-badge cp-badge-activo">En turno</span>{/if}
 						</div>
 						{#if !esOtro}
 							<div class="cp-lineas">
-								<div class="cp-linea"><span>{idx === 0 ? 'Fondo inicial' : 'Recibi\u00f3 en caja'}</span><span class="cp-monto">{pesos(p.saldoInicial)}</span></div>
+								<div class="cp-linea"><span>{idx === 0 ? 'Fondo inicial' : 'Recibió en caja'}</span><span class="cp-monto">{pesos(p.saldoInicial)}</span></div>
 								<div class="cp-linea verde-t"><span>+ Ventas efectivo</span><span class="cp-monto">+{pesos(p.ventasEf)}</span></div>
 								{#if p.gastos > 0}
 									<div class="cp-linea rojo-t"><span>- Gastos/retiros</span><span class="cp-monto">-{pesos(p.gastos)}</span></div>
+									{#each p.detalleGastos as g}
+										<div class="cp-linea cp-sub"><span>{g.concepto}</span><span class="cp-monto">-{pesos(g.monto)}</span></div>
+									{/each}
 								{/if}
 								{#if p.propinas > 0}
 									<div class="cp-linea rojo-t"><span>- Propinas</span><span class="cp-monto">-{pesos(p.propinas)}</span></div>
 								{/if}
-								<div class="cp-linea cp-total"><span>= Dej&oacute; en caja</span><span class="cp-monto">{pesos(p.saldoFinal)}</span></div>
+								<div class="cp-linea cp-total"><span>= Dejó en caja</span><span class="cp-monto">{pesos(p.saldoFinal)}</span></div>
 							</div>
-							{#if p.ventasTj > 0}
-								<div class="cp-tarjeta">Ventas tarjeta: {pesos(p.ventasTj)}</div>
-							{/if}
 						{:else}
 							<div class="cp-lineas">
-								<div class="cp-linea"><span>Dej&oacute; en caja</span><span class="cp-monto">{pesos(p.saldoFinal)}</span></div>
+								<div class="cp-linea"><span>Dejó en caja</span><span class="cp-monto">{pesos(p.saldoFinal)}</span></div>
 							</div>
 						{/if}
 					</div>
@@ -572,10 +574,28 @@
 					{/if}
 				{/each}
 				<div class="corte-final">
-					<span>Total en caja</span>
+					<span>Debe haber en caja (efectivo)</span>
 					<strong>{pesos(corteDia().totalCaja)}</strong>
 				</div>
 			</div>
+
+			{#if totalTarjeta > 0}
+				<p class="cp-seccion-titulo" style="margin-top:var(--sp-4)">TARJETA (cotejar con terminal)</p>
+				<div class="corte-flujo">
+					{#each personasCorte.filter(p => p.ventasTj > 0) as p}
+						<div class="corte-persona cp-tarjeta-card">
+							<div class="cp-header"><strong>{p.nombre}</strong></div>
+							<div class="cp-lineas">
+								<div class="cp-linea"><span>Ventas tarjeta</span><span class="cp-monto cp-tj">{pesos(p.ventasTj)}</span></div>
+							</div>
+						</div>
+					{/each}
+					<div class="corte-final corte-final-tj">
+						<span>Total tarjeta (debe coincidir con terminal)</span>
+						<strong>{pesos(totalTarjeta)}</strong>
+					</div>
+				</div>
+			{/if}
 		</div>
 	{/if}
 
@@ -793,6 +813,10 @@
 	.cp-flecha { text-align: center; font-size: 20px; color: var(--c-hoja); line-height: 1; }
 	.corte-final { display: flex; justify-content: space-between; padding: var(--sp-3); background: var(--c-salvia-claro); border-radius: var(--r-lg); border: 2px solid var(--c-hoja); font-size: var(--fs-18); }
 	.corte-final strong { font: 700 var(--fs-24) var(--f-titulo); color: var(--c-bosque); }
+	.cp-seccion-titulo { font: 700 var(--fs-12) var(--f-titulo); text-transform: uppercase; letter-spacing: 0.08em; color: var(--c-hoja); margin: 0 0 var(--sp-2); }
+	.cp-tarjeta-card { border-left: 3px solid var(--c-nuevo, #42a5f5); }
+	.corte-final-tj { background: #e3f2fd; border-color: var(--c-nuevo, #42a5f5); }
+	.corte-final-tj strong { color: var(--c-nuevo, #42a5f5); }
 
 	/* Form movimiento */
 	.form-mov { display: flex; gap: var(--sp-3); flex-wrap: wrap; align-items: center; margin-top: var(--sp-3); }
