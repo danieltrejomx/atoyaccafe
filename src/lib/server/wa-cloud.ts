@@ -12,6 +12,12 @@ const VENTANA_MS = 24 * 60 * 60_000;
 
 export const cloudActivo = () => !!(env.waCloudToken && env.waCloudPhoneId);
 
+/** Los tickets pasan a la API oficial solo para quien diga WA_CLOUD_TICKETS; el resto sigue por whatsapp-multi. */
+export const ticketPorCloud = (tel: string) =>
+	cloudActivo() &&
+	(env.waCloudTickets === 'todos' ||
+		env.waCloudTickets.split(',').some((t) => /^\d{10}$/.test(t.trim()) && normalizar(tel) === `52${t.trim()}`));
+
 /** México llega como 521XXXXXXXXXX y se envía como 52XXXXXXXXXX: se guarda siempre sin el 1. */
 export const normalizar = (tel: string) => tel.replace(/\D/g, '').replace(/^521(\d{10})$/, '52$1');
 

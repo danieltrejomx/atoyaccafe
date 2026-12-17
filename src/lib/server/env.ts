@@ -29,6 +29,8 @@ export const env = {
 	// WhatsApp oficial (Cloud API). Sin token e id de número, los tickets siguen saliendo por whatsapp-multi.
 	waCloudToken: process.env.WA_CLOUD_TOKEN ?? '',
 	waCloudPhoneId: process.env.WA_CLOUD_PHONE_ID ?? '',
+	// A quién le llega el ticket por la API oficial: 'todos', o teléfonos de prueba de 10 dígitos separados por coma. Vacío = a nadie.
+	waCloudTickets: process.env.WA_CLOUD_TICKETS ?? '',
 	waCloudAppSecret: process.env.WA_CLOUD_APP_SECRET ?? '',
 	waCloudVerify: process.env.WA_CLOUD_VERIFY ?? '',
 	waCloudVersion: process.env.WA_CLOUD_VERSION || 'v23.0',

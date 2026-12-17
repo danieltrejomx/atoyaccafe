@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { cerrarDb, getDb, schema } from './db';
 import { env } from './env';
 import { obtenerPedido } from './pedidos';
-import { abrirChat, contestar, enviarPlantillaTicket, firmaValida, listarChats, normalizar, procesarWebhook } from './wa-cloud';
+import { abrirChat, contestar, enviarPlantillaTicket, firmaValida, listarChats, normalizar, procesarWebhook, ticketPorCloud } from './wa-cloud';
 
 let n = 0;
 const enviados: any[] = [];
@@ -31,6 +31,14 @@ describe('WhatsApp oficial', () => {
 	it('quita el 1 de los celulares de México', () => {
 		expect(normalizar('5215512345678')).toBe('525512345678');
 		expect(normalizar('525512345678')).toBe('525512345678');
+	});
+	it('solo usa la API oficial con los teléfonos autorizados', () => {
+		expect(ticketPorCloud('5215511111111')).toBe(false);
+		env.waCloudTickets = '5511111111';
+		expect(ticketPorCloud('5215511111111')).toBe(true);
+		expect(ticketPorCloud('5215522222222')).toBe(false);
+		env.waCloudTickets = 'todos';
+		expect(ticketPorCloud('5215522222222')).toBe(true);
 	});
 	it('rechaza firmas falsas', () => {
 		expect(firmaValida('{}', 'sha256=' + createHmac('sha256', 's').update('{}').digest('hex'))).toBe(true);
