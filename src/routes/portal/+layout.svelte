@@ -560,7 +560,7 @@
 	@media (min-width: 601px) and (max-width: 1480px) {
 		nav { gap: var(--sp-3); }
 		.nav-links { gap: 0; }
-		.nav-links a { padding-inline: 10px; }
+		.nav-links a { padding-inline: 8px; font-size: var(--fs-14); }
 	}
 	@media (max-width: 600px) {
 		nav { padding: var(--sp-2) var(--sp-3); gap: var(--sp-2); }

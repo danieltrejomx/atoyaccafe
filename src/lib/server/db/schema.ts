@@ -301,6 +301,35 @@ export const contactosWa = sqliteTable('contactos_wa', {
 	ultimoMensaje: integer('ultimo_mensaje').notNull().$defaultFn(ahora)
 });
 
+/* ── WhatsApp oficial (Cloud API de Meta) ── */
+
+export const waChats = sqliteTable('wa_chats', {
+	telefono: text('telefono').primaryKey(), // con lada, sin el "1" de México: 52XXXXXXXXXX
+	nombre: text('nombre'),
+	noLeidos: integer('no_leidos').notNull().default(0),
+	esperaCorreo: integer('espera_correo', { mode: 'boolean' }).notNull().default(false),
+	correoTicket: text('correo_ticket'), // pidió su ticket por correo y falta mandarlo
+	ultimoEntrante: integer('ultimo_entrante'),
+	actualizadoEn: integer('actualizado_en').notNull().$defaultFn(ahora)
+});
+
+export const waMensajes = sqliteTable(
+	'wa_mensajes',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		wamid: text('wamid').unique(), // id de Meta: evita duplicados si reintenta
+		telefono: text('telefono').notNull(),
+		direccion: text('direccion', { enum: ['entra', 'sale'] }).notNull(),
+		texto: text('texto').notNull(),
+		estado: text('estado'), // sent | delivered | read | failed
+		error: text('error'),
+		pedidoId: integer('pedido_id').references(() => pedidos.id, { onDelete: 'set null' }),
+		usuario: text('usuario'), // quién contestó desde el portal
+		creadoEn: integer('creado_en').notNull().$defaultFn(ahora)
+	},
+	(t) => [index('wa_mensajes_telefono').on(t.telefono, t.creadoEn)]
+);
+
 /* ── Checklist diario de empleados ── */
 
 export const checklist = sqliteTable(

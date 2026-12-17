@@ -8,7 +8,8 @@ describe('acceso del portal', () => {
 		expect(permitido('caja', '/portal/caja')).toBe(true);
 		expect(permitido('caja', '/portal/resumen')).toBe(false);
 		expect(permitido('cocina', '/portal/insumos')).toBe(true);
-		expect(permitido('caja', '/portal/whatsapp')).toBe(false);
+		expect(permitido('caja', '/portal/whatsapp')).toBe(true);
+		expect(permitido('cocina', '/portal/whatsapp')).toBe(false);
 		expect(permitido('cocina', '/portal/algo-nuevo')).toBe(false);
 		expect(permitido('admin', '/portal/algo-nuevo')).toBe(true);
 	});

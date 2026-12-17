@@ -1,133 +1,191 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import Boton from '$lib/ui/Boton.svelte';
+	import { onMount, tick } from 'svelte';
 
-	type Contacto = { jid: string; nombre: string | null; creadoEn: number; ultimoMensaje: number };
+	type Chat = { telefono: string; nombre: string | null; noLeidos: number; correoTicket: string | null; actualizadoEn: number; ultimo: string | null };
+	type Mensaje = { id: number; direccion: 'entra' | 'sale'; texto: string; estado: string | null; error: string | null; usuario: string | null; creadoEn: number };
+	type Abierto = { telefono: string; nombre: string | null; correoTicket: string | null; cierra: number; mensajes: Mensaje[] };
 
-	let contactos = $state<Contacto[]>([]);
-	let total = $state(0);
-	let mensaje = $state('');
+	let conectado = $state(true);
+	let cargado = $state(false);
+	let chats = $state<Chat[]>([]);
+	let abierto = $state<Abierto | null>(null);
+	let busca = $state('');
+	let texto = $state('');
 	let enviando = $state(false);
-	let resultado = $state('');
 	let error = $state('');
+	let lista = $state<HTMLElement>();
 
-	function telefono(jid: string) {
-		return jid.replace('@s.whatsapp.net', '');
-	}
-	function fecha(ts: number) {
-		return new Date(ts).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+	const visibles = $derived(chats.filter((c) => `${c.nombre ?? ''} ${c.telefono}`.toLowerCase().includes(busca.trim().toLowerCase())));
+	const puede = $derived(conectado && !!abierto && abierto.cierra > Date.now());
+
+	const tel = (t: string) => t.replace(/^52(\d{2})(\d{4})(\d{4})$/, '$1 $2 $3');
+	const hora = (ts: number) => {
+		const d = new Date(ts);
+		return d.toDateString() === new Date().toDateString()
+			? d.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })
+			: d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
+	};
+	const ESTADO: Record<string, string> = { sent: 'Enviado', delivered: 'Entregado', read: 'Leído', failed: 'No se entregó' };
+
+	async function pedir<T>(url: string, o?: RequestInit): Promise<T> {
+		const r = await fetch(url, o);
+		const d = await r.json().catch(() => ({}));
+		if (!r.ok) throw new Error(d.error || 'No se pudo conectar');
+		return d;
 	}
 
-	async function cargar() {
+	async function mostrar(d: Abierto) {
+		const alFondo = abierto?.telefono !== d.telefono || !lista || lista.scrollHeight - lista.scrollTop - lista.clientHeight < 80;
+		abierto = d;
+		await tick();
+		if (alFondo && lista) lista.scrollTop = lista.scrollHeight;
+	}
+
+	async function actualizar() {
 		try {
-			const r = await fetch('/api/wa/contactos');
-			const d = await r.json();
-			contactos = d.contactos ?? [];
-			total = d.total ?? 0;
-		} catch (e) {
-			error = (e as Error).message;
-		}
+			const t = abierto?.telefono;
+			if (t) {
+				const d = await pedir<Abierto>(`/api/wa/chats/${t}`);
+				if (abierto?.telefono === t) await mostrar(d);
+			}
+			const d = await pedir<{ conectado: boolean; chats: Chat[] }>('/api/wa/chats');
+			conectado = d.conectado;
+			chats = d.chats;
+			cargado = true;
+		} catch (e) { error = (e as Error).message; }
 	}
 
-	async function enviarPromo() {
-		if (!mensaje.trim() || enviando) return;
-		if (!confirm(`¿Enviar este mensaje a ${total} contactos?`)) return;
+	async function abrir(t: string) {
+		error = '';
+		texto = '';
+		try {
+			await mostrar(await pedir<Abierto>(`/api/wa/chats/${t}`));
+			chats = chats.map((c) => (c.telefono === t ? { ...c, noLeidos: 0 } : c));
+		} catch (e) { error = (e as Error).message; }
+	}
+
+	async function enviar(e: SubmitEvent) {
+		e.preventDefault();
+		if (!abierto || !texto.trim() || enviando) return;
 		enviando = true;
-		resultado = '';
 		error = '';
 		try {
-			const r = await fetch('/api/wa/promo', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ texto: mensaje })
+			const d = await pedir<Abierto>(`/api/wa/chats/${abierto.telefono}`, {
+				method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ texto })
 			});
-			const d = await r.json();
-			if (!r.ok) throw new Error(d.error);
-			resultado = `Enviado a ${d.enviados} de ${total} contactos`;
-			mensaje = '';
-		} catch (e) {
-			error = (e as Error).message;
-		} finally {
-			enviando = false;
-		}
+			texto = '';
+			await mostrar(d);
+		} catch (e) { error = (e as Error).message; }
+		enviando = false;
 	}
 
-	onMount(cargar);
+	async function correoListo() {
+		if (!abierto) return;
+		try { await mostrar(await pedir<Abierto>(`/api/wa/chats/${abierto.telefono}`, { method: 'PATCH' })); } catch (e) { error = (e as Error).message; }
+	}
+
+	onMount(() => {
+		actualizar();
+		const i = setInterval(() => { if (!document.hidden) actualizar(); }, 5000);
+		return () => clearInterval(i);
+	});
 </script>
 
-<div class="wa-page">
-	<h1>WhatsApp</h1>
+<svelte:head><title>WhatsApp | Atoyac Café</title></svelte:head>
 
-	<!-- Enviar promo -->
-	<section class="promo">
-		<h2>Enviar promoción</h2>
-		<p class="desc">Envía un mensaje a todos los contactos que han escrito al WhatsApp del café ({total} contactos).</p>
-		<textarea bind:value={mensaje} rows="4" placeholder="Escribe tu promoción aquí... Puedes usar *negritas* y emojis 🎉"></textarea>
-		<div class="acciones">
-			<Boton tamano="lg" disabled={!mensaje.trim() || enviando} onclick={enviarPromo}>
-				{enviando ? 'Enviando...' : `Enviar a ${total} contactos`}
-			</Boton>
+<div class="wa" class:con-chat={!!abierto}>
+	<aside>
+		<div class="buscar">
+			<h1>WhatsApp</h1>
+			<input type="search" bind:value={busca} placeholder="Buscar nombre o teléfono" aria-label="Buscar chat" />
 		</div>
-		{#if resultado}<p class="ok">{resultado}</p>{/if}
-		{#if error}<p class="err">{error}</p>{/if}
-	</section>
-
-	<!-- Lista de contactos -->
-	<section class="contactos">
-		<h2>Contactos ({total})</h2>
-		{#if contactos.length === 0}
-			<p class="vacio">Aún no hay contactos. Cuando alguien escriba al WhatsApp del café aparecerá aquí.</p>
+		{#if !conectado}<p class="aviso">El número oficial todavía no está conectado.</p>{/if}
+		{#each visibles as c (c.telefono)}
+			<button class="chat" class:sel={abierto?.telefono === c.telefono} onclick={() => abrir(c.telefono)}>
+				<span class="c-nom">{c.nombre || tel(c.telefono)}</span>
+				<span class="c-hora">{hora(c.actualizadoEn)}</span>
+				<span class="c-txt">{c.correoTicket ? 'Pidió su ticket por correo' : c.ultimo}</span>
+				{#if c.noLeidos}<span class="c-num" aria-label="{c.noLeidos} sin leer">{c.noLeidos}</span>{/if}
+			</button>
 		{:else}
-			<div class="tabla-wrap">
-				<table>
-					<thead>
-						<tr>
-							<th>Teléfono</th>
-							<th>Nombre</th>
-							<th>Primer contacto</th>
-							<th>Último mensaje</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each contactos as c (c.jid)}
-							<tr>
-								<td class="tel">{telefono(c.jid)}</td>
-								<td>{c.nombre || '—'}</td>
-								<td>{fecha(c.creadoEn)}</td>
-								<td>{fecha(c.ultimoMensaje)}</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
+			{#if cargado}<p class="vacio">{busca ? 'Ningún chat coincide.' : 'Aquí aparecerán los mensajes de tus clientes.'}</p>{/if}
+		{/each}
+	</aside>
+
+	<section>
+		{#if abierto}
+			<header>
+				<button class="volver" aria-label="Volver a los chats" onclick={() => (abierto = null)}>‹</button>
+				<div><strong>{abierto.nombre || tel(abierto.telefono)}</strong>{#if abierto.nombre}<span>{tel(abierto.telefono)}</span>{/if}</div>
+			</header>
+			{#if abierto.correoTicket}
+				<div class="aviso correo"><span>Mandar ticket a <strong>{abierto.correoTicket}</strong></span><button class="btn sec chico" onclick={correoListo}>Ya lo mandé</button></div>
+			{/if}
+			<div class="mensajes" bind:this={lista}>
+				{#each abierto.mensajes as m (m.id)}
+					<div class="msj" class:mio={m.direccion === 'sale'}>
+						<p>{#each m.texto.split(/(\*[^*\n]+\*)/) as t}{#if /^\*[^*]+\*$/.test(t)}<strong>{t.slice(1, -1)}</strong>{:else}{t}{/if}{/each}</p>
+						<small class:falla={m.estado === 'failed'} title={m.error}>{hora(m.creadoEn)}{#if m.direccion === 'sale'}{m.usuario ? `, ${m.usuario}` : ', automático'}. {ESTADO[m.estado ?? ''] ?? ''}{/if}</small>
+					</div>
+				{/each}
 			</div>
+			{#if error}<p class="error" role="alert">{error}</p>{/if}
+			{#if puede}
+				<form onsubmit={enviar}>
+					<input bind:value={texto} placeholder="Escribe un mensaje" aria-label="Mensaje" maxlength="4000" autocomplete="off" />
+					<button class="btn" disabled={!texto.trim() || enviando}>Enviar</button>
+				</form>
+			{:else}
+				<p class="aviso">{conectado ? 'Pasaron más de 24 horas desde su último mensaje. Podrás contestar cuando vuelva a escribir.' : 'Podrás contestar cuando el número esté conectado.'}</p>
+			{/if}
+		{:else}
+			<p class="vacio">{error || 'Elige un chat para leerlo.'}</p>
 		{/if}
 	</section>
 </div>
 
 <style>
-	.wa-page { padding: var(--sp-5); max-width: 900px; margin: 0 auto; }
-	h1 { font: 700 var(--fs-32) var(--f-titulo); margin: 0 0 var(--sp-5); }
-	h2 { font: 600 var(--fs-20) var(--f-titulo); margin: 0 0 var(--sp-2); }
-	.desc { margin: 0 0 var(--sp-3); color: var(--c-texto-suave); font-size: var(--fs-14); }
-	.promo { background: var(--c-papel); border-radius: var(--r-lg); padding: var(--sp-5); margin-bottom: var(--sp-5); box-shadow: var(--sh-1); }
-	textarea {
-		width: 100%;
-		border: 1.5px solid var(--c-linea-fuerte);
-		border-radius: var(--r-md);
-		padding: var(--sp-3);
-		font: 400 var(--fs-16) var(--f-texto);
-		resize: vertical;
-		background: var(--c-blanco);
+	p { margin: 0; }
+	/* La bandeja ocupa justo lo que deja libre el menú, mida lo que mida */
+	:global(.portal:has(.wa)) { display: flex; flex-direction: column; height: 100dvh; }
+	.wa { display: grid; grid-template-columns: 340px minmax(0, 1fr); flex: 1; min-height: 0; background: var(--c-blanco); }
+	aside { border-right: 1px solid var(--c-linea); overflow-y: auto; }
+	.buscar { position: sticky; top: 0; z-index: 1; display: grid; gap: var(--sp-3); padding: var(--sp-4); background: var(--c-blanco); }
+	h1 { font-size: var(--fs-24); }
+	.buscar input { width: 100%; box-sizing: border-box; }
+	.chat { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--sp-2); width: 100%; padding: var(--sp-3) var(--sp-4); border: 0; border-bottom: 1px solid var(--c-linea); background: none; color: inherit; text-align: left; font-size: var(--fs-14); cursor: pointer; }
+	.chat:hover { background: var(--c-papel); }
+	.chat:focus-visible { outline: 2px solid var(--c-hoja); outline-offset: -2px; }
+	.sel, .sel:hover { background: var(--c-salvia-claro); }
+	.c-nom { font-weight: 700; font-size: var(--fs-16); }
+	.c-hora { color: var(--c-texto-suave); font-size: var(--fs-12); }
+	.c-nom, .c-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.c-txt { color: var(--c-texto-suave); }
+	.c-num { justify-self: end; min-width: 20px; box-sizing: border-box; padding: 0 6px; border-radius: 10px; background: var(--c-listo); color: #fff; font-size: var(--fs-12); font-weight: 700; line-height: 20px; text-align: center; }
+
+	section { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--c-papel); }
+	section > .vacio { margin: auto; }
+	header { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); background: var(--c-blanco); border-bottom: 1px solid var(--c-linea); }
+	header span { margin-left: var(--sp-2); color: var(--c-texto-suave); font-size: var(--fs-14); }
+	.volver { display: none; width: 44px; height: 44px; border: 0; background: none; color: inherit; font-size: 28px; cursor: pointer; }
+	.mensajes { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-4); }
+	.msj { max-width: min(75%, 520px); align-self: flex-start; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); background: var(--c-blanco); }
+	.mio { align-self: flex-end; background: var(--c-listo-bg); }
+	.msj p { white-space: pre-wrap; overflow-wrap: anywhere; }
+	.msj small { color: var(--c-texto-suave); font-size: var(--fs-12); }
+	.msj small.falla { color: var(--c-peligro); font-weight: 600; }
+	form { display: flex; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); background: var(--c-blanco); border-top: 1px solid var(--c-linea); }
+	form input { flex: 1; min-width: 0; }
+	.aviso { padding: var(--sp-3) var(--sp-4); background: var(--c-maiz-claro); font-size: var(--fs-14); }
+	.correo { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); }
+	.correo span { min-width: 0; overflow-wrap: anywhere; }
+	.error { padding: 0 var(--sp-4); }
+
+	@media (max-width: 760px) {
+		.wa { grid-template-columns: minmax(0, 1fr); }
+		section { display: none; }
+		.con-chat aside { display: none; }
+		.con-chat section { display: flex; }
+		.volver { display: block; }
 	}
-	textarea:focus { outline: none; box-shadow: var(--foco); }
-	.acciones { margin-top: var(--sp-3); }
-	.ok { color: var(--c-hoja-fuerte); font-weight: 600; margin: var(--sp-2) 0 0; }
-	.err { color: var(--c-peligro); font-weight: 600; margin: var(--sp-2) 0 0; }
-	.contactos { background: var(--c-papel); border-radius: var(--r-lg); padding: var(--sp-5); box-shadow: var(--sh-1); }
-	.vacio { color: var(--c-texto-suave); }
-	.tabla-wrap { overflow-x: auto; margin-top: var(--sp-3); }
-	table { width: 100%; border-collapse: collapse; font-size: var(--fs-14); }
-	th { text-align: left; padding: var(--sp-2) var(--sp-3); border-bottom: 2px solid var(--c-linea); font-weight: 600; color: var(--c-texto-suave); }
-	td { padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--c-linea); }
-	.tel { font-variant-numeric: tabular-nums; font-weight: 600; }
 </style>

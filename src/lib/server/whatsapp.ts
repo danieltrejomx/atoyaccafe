@@ -1,5 +1,6 @@
 // Ticket por WhatsApp via whatsapp-multi (Baileys). Credenciales en env.
 import { env } from './env';
+import { cloudActivo, enviarPlantillaTicket } from './wa-cloud';
 import type { Pedido } from '../types';
 
 const SALUDOS = [
@@ -223,6 +224,7 @@ async function enviarDocWA(jid: string, file: Buffer, filename: string, caption:
 
 /** Manda el ticket del pedido al teléfono via whatsapp-multi. */
 export async function enviarTicket(telefono: string, pedido: Pedido): Promise<boolean> {
+	if (cloudActivo()) return enviarPlantillaTicket(telefono, pedido);
 	if (!env.waMultiUrl || !env.waMultiToken) {
 		console.log(`[whatsapp simulado] a ${telefono}:\n${textoTicket(pedido)}`);
 		return true;

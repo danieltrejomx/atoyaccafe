@@ -92,6 +92,13 @@
       "when": 1797393314542,
       "tag": "0012_stale_mathemanic",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1797477158000,
+      "tag": "0013_whatsapp_oficial",
+      "breakpoints": true
     }
   ]
 }

@@ -26,6 +26,14 @@ export const env = {
 	waMultiToken: process.env.WA_MULTI_TOKEN ?? '',
 	waMultiAccount: process.env.WA_MULTI_ACCOUNT ?? '1',
 	waMultiUser: process.env.WA_MULTI_USER ?? 'admin',
+	// WhatsApp oficial (Cloud API). Sin token e id de número, los tickets siguen saliendo por whatsapp-multi.
+	waCloudToken: process.env.WA_CLOUD_TOKEN ?? '',
+	waCloudPhoneId: process.env.WA_CLOUD_PHONE_ID ?? '',
+	waCloudAppSecret: process.env.WA_CLOUD_APP_SECRET ?? '',
+	waCloudVerify: process.env.WA_CLOUD_VERIFY ?? '',
+	waCloudVersion: process.env.WA_CLOUD_VERSION || 'v23.0',
+	waCloudPlantilla: process.env.WA_CLOUD_PLANTILLA || 'ticket_compra',
+	waCloudIdioma: process.env.WA_CLOUD_IDIOMA || 'es_MX',
 	waGrupoInsumos: process.env.WA_GRUPO_INSUMOS ?? '',
 	cuponesDueno: (process.env.CUPONES_DUENO || (prod ? '' : 'aldo,fer')).split(',').filter(Boolean),
 	/** Códigos de descuento: "CODIGO:porcentaje" separados por coma. */
