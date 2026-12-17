@@ -556,6 +556,12 @@
 	.menu-usuario { font-size: var(--fs-14); color: var(--c-menta-tv); font-weight: 600; }
 	.menu-lateral-footer :global(.btn.sec) { width: 100%; justify-content: center; }
 
+	/* Laptops: que quepan todas las secciones en un renglón */
+	@media (min-width: 601px) and (max-width: 1480px) {
+		nav { gap: var(--sp-3); }
+		.nav-links { gap: 0; }
+		.nav-links a { padding-inline: 10px; }
+	}
 	@media (max-width: 600px) {
 		nav { padding: var(--sp-2) var(--sp-3); gap: var(--sp-2); }
 		.marca { font-size: var(--fs-16); }

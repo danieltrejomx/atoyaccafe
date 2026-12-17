@@ -8,7 +8,8 @@ export const NAV: { href: string; texto: string; roles: Rol[] }[] = [
 	{ href: '/portal/tareas', texto: 'Tareas', roles: ['admin', 'caja', 'cocina'] },
 	// { href: '/portal/avisos', texto: 'Avisos', roles: ['admin', 'caja', 'cocina'] },
 	{ href: '/portal/revision', texto: 'Insumos', roles: ['admin', 'caja'] },
-	{ href: '/portal/resumen', texto: 'Resumen', roles: ['admin'] }
+	{ href: '/portal/resumen', texto: 'Resumen', roles: ['admin'] },
+	{ href: '/portal/proyeccion', texto: 'Proyección', roles: ['admin'] }
 ];
 
 /** Páginas que no salen en el menú pero siguen existiendo. */
