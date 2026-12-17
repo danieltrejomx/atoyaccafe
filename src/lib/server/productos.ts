@@ -1,10 +1,10 @@
-import { eq, lte } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import type { Opcion, Producto } from '../types';
 import { getDb, schema } from './db';
 import { ErrorNegocio } from './http';
 import { emitir } from './sse';
 
-const { productos, opciones, recetas, insumos } = schema;
+const { productos, opciones } = schema;
 
 /** Producto comodín para SKUs desconocidos de las apps; nunca se muestra en el catálogo público. */
 export const GENERICO_APP = 'Artículo de app (revisar)';
@@ -19,15 +19,6 @@ export function listarProductos(soloActivos = true): Producto[] {
 		.orderBy(productos.orden, productos.id)
 		.all();
 	const ops = db.select().from(opciones).all();
-	const agotados = new Set(
-		db
-			.select({ id: recetas.productoId })
-			.from(recetas)
-			.innerJoin(insumos, eq(insumos.id, recetas.insumoId))
-			.where(lte(insumos.stock, 0))
-			.all()
-			.map((r) => r.id)
-	);
 	return filas
 		.filter((p) => !soloActivos || p.nombre !== GENERICO_APP)
 		.map((p) => ({
@@ -38,7 +29,8 @@ export function listarProductos(soloActivos = true): Producto[] {
 		precio: p.precio,
 		foto: p.foto,
 		activo: p.activo,
-		disponible: !p.agotado && !agotados.has(p.id),
+		// Solo lo apaga el personal a mano. El inventario es un estimado y no debe impedir vender.
+		disponible: !p.agotado,
 		skuDidi: p.skuDidi,
 		skuRappi: p.skuRappi,
 		skuUber: p.skuUber,

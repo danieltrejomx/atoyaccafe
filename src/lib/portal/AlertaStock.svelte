@@ -8,7 +8,7 @@
 
 <span class="alerta" role="status">
 	<Icono nombre="alerta" tam={16} />
-	{#if insumo.stock <= 0}Se acabó: {n}. Los platillos que lo usan salen como agotados.
+	{#if insumo.stock <= 0}Inventario en cero: {n}. Si ya no hay, marca sus platillos en Agotados.
 	{:else}Queda poco {n}: {insumo.stock} {insumo.unidad} (mínimo {insumo.minimo}){/if}
 </span>
 
