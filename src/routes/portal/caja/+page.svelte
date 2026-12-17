@@ -33,10 +33,8 @@
 
 	import { page } from '$app/state';
 	let { data: pageData } = $props() as { data: { nombres: string[] } };
-	const esAdminReal = $derived((page.data as any)?.usuario?.rol === 'admin');
+	const esAdmin = $derived((page.data as any)?.usuario?.rol === 'admin');
 	const miNombre = $derived((page.data as any)?.usuario?.nombre as string);
-	let verComo = $state<string | null>(null);
-	const esAdmin = $derived(esAdminReal && !verComo);
 	let nombresUsuarios = $state<string[]>(pageData?.nombres ?? []);
 	const personas = $derived(() => {
 		if (!esAdmin) return []; // caja no ve pestañas de otros
@@ -45,8 +43,8 @@
 		return todos.sort();
 	});
 	const movsFiltrados = $derived(() => {
-		// Caja solo ve sus propios movimientos, admin "ver como" simula
-		const filtro = esAdmin ? filtroUsuario : (verComo || miNombre);
+		// Caja solo ve sus propios movimientos
+		const filtro = esAdmin ? filtroUsuario : miNombre;
 		let res = filtro === 'todos' ? movimientos : movimientos.filter(m => m.usuario === filtro);
 		if (filtroTipoMov === 'efectivo') res = res.filter(m => m.tipo !== 'venta_tarjeta');
 		else if (filtroTipoMov === 'tarjeta') res = res.filter(m => m.tipo === 'venta_tarjeta');
@@ -74,7 +72,7 @@
 	const esEfectivoCaja = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'ajuste' || t === 'ingreso';
 	// Saldo siempre se calcula sobre movimientos filtrados por usuario (sin filtro de tipo)
 	const movsPorUsuario = $derived(() => {
-		const filtro = esAdmin ? filtroUsuario : (verComo || miNombre);
+		const filtro = esAdmin ? filtroUsuario : miNombre;
 		return filtro === 'todos' ? movimientos : movimientos.filter(m => m.usuario === filtro);
 	});
 	const saldo = $derived.by(() => {
@@ -213,7 +211,7 @@
 	// ── Historial 30 días ──
 	type Dia = { fecha: string; ingresos: number; salidas: number; pedidos: number; finde: boolean };
 	let historial = $state<Dia[]>([]);
-	let graficaAbierta = $state(true);
+	let verTodosProductos = $state(false);
 
 	async function cargarHistorial() {
 		if (!esAdmin) return;
@@ -247,8 +245,12 @@
 	const total30 = $derived(historial.reduce((s, d) => s + d.ingresos, 0));
 	const diasConVenta = $derived(historial.filter(d => d.ingresos > 0).length);
 	const promedio30 = $derived(diasConVenta ? Math.round(total30 / diasConVenta) : 0);
-	const mejorDia = $derived(historial.reduce<Dia | null>((m, d) => (d.ingresos > (m?.ingresos ?? 0) ? d : m), null));
 	const pesosCorto = (v: number) => (v >= 1000 ? `$${+(v / 1000).toFixed(1)}k` : `$${v}`);
+
+	function moverDia(n: number) {
+		const nueva = sumarDias(n < 0 ? fechaDesde : fechaHasta, n);
+		if (nueva <= hoyStr()) cambiarFechas(nueva, nueva);
+	}
 
 	function cambiarFechas(desde: string, hasta: string) {
 		fechaDesde = desde;
@@ -389,7 +391,6 @@
 	});
 
 	onMount(() => {
-		graficaAbierta = localStorage.getItem('caja-grafica-abierta') !== '0';
 		cargar();
 		cargarTurno();
 		cargarHistorial();
@@ -402,33 +403,32 @@
 	});
 </script>
 
-<div class="pagina">
-	<div class="titulo-fecha">
-		<h1>{esHoy ? 'Caja del día' : esRango ? 'Caja por período' : `Caja del ${new Date(fechaDesde + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })}`}</h1>
+<div class="pagina caja">
+	<header class="cab">
+		<h1>Caja</h1>
+		{#if esHoy && enTurno()}
+			<span class="turno"><span class="bt-dot"></span>{enTurno()} en turno</span>
+			{#if esAdmin}
+				<button class="btn-texto" onclick={() => (mostrarCierre = !mostrarCierre)}>{mostrarCierre ? 'Ocultar cierre' : 'Simular cierre'}</button>
+			{/if}
+		{/if}
 		<div class="fecha-controles">
-			<button class="btn-fecha" onclick={() => { const d = new Date(fechaDesde + 'T12:00:00'); d.setDate(d.getDate() - 1); cambiarFechas(d.toLocaleDateString('sv-SE'), d.toLocaleDateString('sv-SE')); }}>&#8249;</button>
-			<label class="fecha-rango-label">Desde <input type="date" value={fechaDesde} max={hoyStr()} onchange={(e) => cambiarFechas((e.target as HTMLInputElement).value, fechaHasta)} /></label>
-			<label class="fecha-rango-label">Hasta <input type="date" value={fechaHasta} max={hoyStr()} onchange={(e) => cambiarFechas(fechaDesde, (e.target as HTMLInputElement).value)} /></label>
-			{#if !esHoy}
-				<button class="btn sec chico" onclick={() => cambiarFechas(hoyStr(), hoyStr())}>Hoy</button>
+			{#if personas().length > 0}
+				<select aria-label="Ver movimientos de" bind:value={filtroUsuario}>
+					<option value="todos">Todos</option>
+					{#each personas() as p}<option value={p}>{p}</option>{/each}
+				</select>
 			{/if}
+			<button class="btn-fecha" aria-label="Día anterior" onclick={() => moverDia(-1)}>&#8249;</button>
+			<input type="date" aria-label="Desde" value={fechaDesde} max={hoyStr()} onchange={(e) => cambiarFechas(e.currentTarget.value, fechaHasta)} />
+			<span class="a">a</span>
+			<input type="date" aria-label="Hasta" value={fechaHasta} max={hoyStr()} onchange={(e) => cambiarFechas(fechaDesde, e.currentTarget.value)} />
+			<button class="btn-fecha" aria-label="Día siguiente" disabled={fechaHasta >= hoyStr()} onclick={() => moverDia(1)}>&#8250;</button>
+			<button class="btn-texto" disabled={esHoy} onclick={() => cambiarFechas(hoyStr(), hoyStr())}>Hoy</button>
 		</div>
-	</div>
+	</header>
 
-	<!-- ── Banner turno activo ── -->
-	{#if esHoy && enTurno()}
-		<div class="banner-turno">
-			<span class="bt-dot"></span>
-			<span>En turno: <strong>{enTurno()}</strong></span>
-			{#if esAdminReal}
-				<button class="btn sec chico" onclick={() => (mostrarCierre = !mostrarCierre)}>
-					{mostrarCierre ? 'Ocultar cierre' : 'Simular cierre'}
-				</button>
-			{/if}
-		</div>
-	{/if}
-
-	{#if mostrarCierre && esAdminReal}
+	{#if mostrarCierre && esAdmin}
 		<div class="panel panel-cierre">
 			<h2>Simulaci&oacute;n de cierre</h2>
 			<p class="sub">As&iacute; quedar&iacute;a el corte si se cierra ahorita.</p>
@@ -475,23 +475,55 @@
 		</div>
 	{/if}
 
-	<!-- ── Gráfica últimos 30 días (desplegable) ── -->
-	{#if esAdmin}
-	<details class="panel grafica-panel" bind:open={graficaAbierta} ontoggle={(e) => localStorage.setItem('caja-grafica-abierta', e.currentTarget.open ? '1' : '0')}>
-		<summary>
-			<span class="gp-titulo">Últimos 30 días</span>
-			{#if historial.length > 0}
-				<span class="gp-resumen">
-					<span>Total <strong>{pesos(total30)}</strong></span>
-					<span>Promedio por día <strong>{pesos(promedio30)}</strong></span>
-					{#if mejorDia}<span>Mejor día <strong>{fechaCorta(mejorDia.fecha)} · {pesos(mejorDia.ingresos)}</strong></span>{/if}
-				</span>
-			{/if}
-			<span class="gp-flecha" aria-hidden="true">&#8250;</span>
-		</summary>
-		{#if historial.length === 0}
-			<p class="vacio">Cargando…</p>
+	<!-- ── Números del día ── -->
+	<section class="panel kpis">
+		{#if esAdmin}
+			<div>
+				<span class="k-etq">Ingresos</span>
+				<strong class="verde">{pesos(ventas)}</strong>
+				<span class="k-sub">{numEfectivo + numTarjeta} pedidos. Efectivo {pesos(ventasEfectivo)}, tarjeta {pesos(ventasTarjeta)}</span>
+			</div>
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<div class="tarjeta-salidas" tabindex={detalleSalidas.length ? 0 : -1} role="group" aria-label="Salidas">
+				<span class="k-etq">Salidas</span>
+				<strong class="rojo">{salidas > 0 ? '-' : ''}{pesos(salidas)}</strong>
+				<span class="k-sub">{detalleSalidas.length} {detalleSalidas.length === 1 ? 'movimiento' : 'movimientos'}</span>
+				{#if detalleSalidas.length > 0}
+							<div class="tooltip-salidas">
+								{#each detalleSalidas as s}
+									<div class="ts-fila">
+										<span>{s.concepto}{s.usuario ? ` (${s.usuario})` : ''}</span>
+										<strong>-{pesos(s.monto)}</strong>
+									</div>
+								{/each}
+							</div>
+				{/if}
+			</div>
 		{:else}
+			<div>
+				<span class="k-etq">Pedidos</span>
+				<strong>{numEfectivo + numTarjeta}</strong>
+			</div>
+		{/if}
+		<div>
+			<span class="k-etq">Saldo en caja</span>
+			<strong class:rojo={saldo < 0}>{saldo < 0 ? '-' : ''}{pesos(Math.abs(saldo))}</strong>
+			<span class="k-sub">Efectivo físico</span>
+		</div>
+		<div>
+			<span class="k-etq">{esAdmin ? 'Propinas netas' : 'Propinas (tu parte)'}</span>
+			<strong>{pesos(Math.round(propinaNeta * factorEmpleado))}</strong>
+			{#if esAdmin}<span class="k-sub">Empleados {pesos(Math.round(propinaNeta * (1 - porcentajeAdmin)))}, administración {pesos(Math.round(propinaNeta * porcentajeAdmin))}</span>{/if}
+		</div>
+	</section>
+
+	<section class="tres" class:dos={!esAdmin}>
+		{#if esAdmin}
+			<div class="panel">
+				<div class="t-cab"><h2>Últimos 30 días</h2><span>Promedio {pesos(promedio30)}</span></div>
+				{#if historial.length === 0}
+					<p class="vacio">Cargando…</p>
+				{:else}
 			<div class="grafica" role="img" aria-label="Ingresos por día de los últimos 30 días">
 				<div class="g-ejes">
 					{#each ejeY as v}
@@ -523,172 +555,54 @@
 					{/each}
 				</div>
 			</div>
-			<p class="g-nota">Toca una barra para ver la caja de ese día.</p>
+				{/if}
+			</div>
 		{/if}
-	</details>
-	{/if}
 
-	<!-- ── Pestañas por persona ── -->
-	{#if personas().length > 0}
-		<div class="tabs-persona">
-			<button class="tab-persona" class:tab-on={filtroUsuario === 'todos'} onclick={() => (filtroUsuario = 'todos')}>Todos</button>
-			{#each personas() as p}
-				<button class="tab-persona" class:tab-on={filtroUsuario === p} onclick={() => (filtroUsuario = p)}>{p}</button>
-			{/each}
-		</div>
-	{/if}
-	{#if esAdminReal}
-		<div class="ver-como-grupo">
-			{#if verComo}
-				<span class="ver-como-label">Viendo como <strong>{verComo}</strong></span>
-				<button class="btn-ver-como activo" onclick={() => (verComo = null)}>Salir</button>
+		<div class="panel">
+			<div class="t-cab"><h2>Propinas</h2></div>
+			{#each propinasPorPersona() as pp}
+				<details class="prop">
+					<summary><span>{pp.nombre}</span><strong class="verde">{pesos(Math.round(pp.neto * factorEmpleado))}</strong></summary>
+					{#each pp.pedidos as ped}
+						<div class="prop-fila"><span>{ped.etiqueta}{#if ped.metodo} ({ped.metodo}){/if}</span><span>{pesos(Math.round(ped.propina * (1 - comisionTerminal) * factorEmpleado))}</span></div>
+					{/each}
+					<div class="prop-fila"><span>Sin descontar {esAdmin ? 'terminal' : 'terminal ni administración'}</span><span>{pesos(pp.bruto)}</span></div>
+				</details>
 			{:else}
-				<span class="ver-como-label">Ver como:</span>
-				{#each nombresUsuarios.filter(n => n !== 'Admin' && n !== miNombre) as nombre}
-					<button class="btn-ver-como" onclick={() => { verComo = nombre; filtroUsuario = nombre; }}>{nombre}</button>
-				{/each}
+				<p class="k-sub">Sin propinas con tarjeta.</p>
+			{/each}
+			{#if esAdmin && ventasEfectivo > 0}
+				<details class="prop">
+					<summary><span>En efectivo (estimado)</span><strong>~{pesos(Math.round(ventasEfectivo * 0.05))}</strong></summary>
+					<div class="prop-fila"><span>Si la mitad deja 10%</span><span>{pesos(Math.round(ventasEfectivo * 0.05))}</span></div>
+					<div class="prop-fila"><span>Empleados (80%)</span><span>{pesos(Math.round(ventasEfectivo * 0.05 * 0.8))}</span></div>
+					<div class="prop-fila"><span>Supervisor (20%)</span><span>{pesos(Math.round(ventasEfectivo * 0.05 * 0.2))}</span></div>
+				</details>
 			{/if}
 		</div>
-	{/if}
 
-	<!-- ── Fila principal: resumen + top productos ── -->
-	<div class="fila-principal">
-
-		<!-- Izquierda: tarjetas resumen -->
-		<div class="col-resumen">
-			<div class="grid-tarjetas">
-				{#if esAdmin}
-					<div class="tarjeta">
-						<span class="etiqueta">Total ingresos</span>
-						<span class="valor verde">+{pesos(ventas)}</span>
-						<span class="detalle">{numEfectivo + numTarjeta} pedidos</span>
-						<div class="desglose-ingresos">
-							<span>Efectivo: {pesos(ventasEfectivo)}</span>
-							<span>Tarjeta: {pesos(ventasTarjeta)}</span>
-						</div>
-					</div>
-					<div class="tarjeta tarjeta-salidas">
-						<span class="etiqueta">Salidas</span>
-						<span class="valor rojo">-{pesos(salidas)}</span>
-						{#if detalleSalidas.length > 0}
-							<div class="tooltip-salidas">
-								{#each detalleSalidas as s}
-									<div class="ts-fila">
-										<span>{s.concepto}{s.usuario ? ` (${s.usuario})` : ''}</span>
-										<strong>-{pesos(s.monto)}</strong>
-									</div>
-								{/each}
-							</div>
-						{/if}
-					</div>
-				{:else}
-					<div class="tarjeta">
-						<span class="etiqueta">Pedidos</span>
-						<span class="valor">{numEfectivo + numTarjeta}</span>
-					</div>
+		<div class="panel">
+			<div class="t-cab">
+				<h2>Más vendidos</h2>
+				{#if topProductos().length > 5}
+					<button class="btn-texto" onclick={() => (verTodosProductos = !verTodosProductos)}>{verTodosProductos ? 'Ver menos' : `Ver los ${topProductos().length}`}</button>
 				{/if}
 			</div>
-
-			<!-- Saldo y propinas -->
-			<div class="grid-tarjetas sub-row">
-				<div class="tarjeta saldo-card">
-					<span class="etiqueta">Saldo en caja</span>
-					<span class="valor saldo-num">{pesos(saldo)}</span>
-				</div>
-			</div>
-
-			<div class="propinas-desglose">
-				<h3>Propinas del d&iacute;a</h3>
-				{#if propinasPorPersona().length > 0}
-					<div class="propinas-personas">
-						{#each propinasPorPersona() as pp}
-							{@const netoFinal = Math.round(pp.neto * factorEmpleado)}
-							<div class="propina-persona panel">
-								<div class="pp-cabecera">
-									<span class="pp-nombre">{pp.nombre}</span>
-									<span class="pp-neto verde">{pesos(netoFinal)}</span>
-								</div>
-								<div class="pp-detalle">
-									{#if esAdmin}
-										<span>Bruto: {pesos(pp.bruto)}</span>
-										<span>- 2.5% terminal: -{pesos(pp.bruto - pp.neto)}</span>
-									{:else}
-										<span>Bruto: {pesos(pp.bruto)} - terminal - admin</span>
-									{/if}
-								</div>
-								<div class="pp-pedidos">
-									{#each pp.pedidos as ped}
-										{@const pedNeto = Math.round(ped.propina * (1 - comisionTerminal) * factorEmpleado)}
-										<div class="pp-pedido">
-											<span>{ped.etiqueta} {#if ped.metodo}<span class="pp-metodo">({ped.metodo})</span>{/if}</span>
-											<span class="verde">{pesos(pedNeto)}</span>
-										</div>
-									{/each}
-								</div>
-							</div>
-						{/each}
-					</div>
-				{/if}
-				<div class="propina-total">
-					<span>Total propinas {esAdmin ? 'netas' : '(tu parte)'}</span>
-					<strong class="verde">{pesos(Math.round(propinaNeta * factorEmpleado))}</strong>
-				</div>
-					{#if esAdmin}
-					<div class="propina-desglose-final">
-						<div class="pf-fila">
-							<span>20% administraci&oacute;n</span>
-							<strong>{pesos(Math.round(propinaNeta * porcentajeAdmin))}</strong>
-						</div>
-						<div class="pf-fila">
-							<span>Propinas empleados (80%)</span>
-							<strong class="verde">{pesos(Math.round(propinaNeta * (1 - porcentajeAdmin)))}</strong>
-						</div>
-					</div>
-					{/if}
-
-					{#if esAdmin && ventasEfectivo > 0}
-						<div class="propina-desglose-final" style="margin-top:var(--sp-3)">
-							<p class="pf-titulo">Estimado propinas efectivo</p>
-							<div class="pf-fila">
-								<span>~50% clientes dejan ~10%</span>
-								<strong>{pesos(Math.round(ventasEfectivo * 0.05))}</strong>
-							</div>
-							<div class="pf-fila">
-								<span>80% empleados</span>
-								<strong class="verde">{pesos(Math.round(ventasEfectivo * 0.05 * 0.8))}</strong>
-							</div>
-							<div class="pf-fila">
-								<span>20% supervisor</span>
-								<strong>{pesos(Math.round(ventasEfectivo * 0.05 * 0.2))}</strong>
-							</div>
-						</div>
-					{/if}
-				</div>
+			{#each topProductos().slice(0, verTodosProductos ? undefined : 5) as [nombre, cantidad]}
+				<div class="top-fila"><span>{nombre}</span><strong>{cantidad}</strong></div>
+			{:else}
+				<p class="k-sub">Sin ventas todavía.</p>
+			{/each}
 		</div>
-
-		<!-- Derecha: top productos -->
-		{#if topProductos().length > 0}
-			<div class="col-top panel">
-				<h2>Top productos</h2>
-				<div class="top-lista">
-					{#each topProductos() as [nombre, cantidad], i}
-						<div class="top-fila" class:es-top={i < 3}>
-							<span class="top-num">{i + 1}</span>
-							<span class="top-nombre">{nombre}</span>
-							<span class="top-cant">{cantidad}</span>
-						</div>
-					{/each}
-				</div>
-			</div>
-		{/if}
-	</div>
+	</section>
 
 	<!-- ── Registrar movimiento (solo hoy) ── -->
 	{#if esHoy}
-	<div class="panel">
-		<h2>Registrar movimiento</h2>
+	<div class="panel registrar">
 		<div class="form-mov">
-			<select bind:value={tipo}>
+			<h2>Registrar</h2>
+			<select aria-label="Tipo de movimiento" bind:value={tipo}>
 				{#each TIPOS() as t}<option value={t.id}>{t.signo} {t.nombre}</option>{/each}
 			</select>
 			<input type="number" bind:value={monto} placeholder="Monto $" min="1" />
@@ -702,24 +616,22 @@
 	<div class="caja-grid">
 	<!-- ── Corte del día ── -->
 	<div class="caja-col-corte">
-	{#if corteDia().personas.length > 0 && (filtroUsuario === 'todos' || verComo)}
+	{#if corteDia().personas.length > 0 && filtroUsuario === 'todos'}
 		{@const personasCorte = corteDia().personas}
 		{@const totalTarjeta = personasCorte.reduce((s, p) => s + p.ventasTj, 0)}
 		<div class="panel">
-			<h2>{verComo ? `Corte de ${verComo}` : 'Corte del día'}</h2>
+			<h2>Corte del día</h2>
 
 			<p class="cp-seccion-titulo">EFECTIVO (lo que hay en la caja)</p>
 			<div class="corte-flujo">
 				{#each personasCorte as p, idx}
-					{@const esVerComo = verComo && p.nombre === verComo}
-					{@const esOtro = verComo && p.nombre !== verComo}
-					<div class="corte-persona" class:cp-resaltado={esVerComo} class:cp-opaco={esOtro}>
+					<div class="corte-persona">
 						<div class="cp-header">
 							<strong>{p.nombre}</strong>
 							{#if idx === 0}<span class="cp-badge">Abrió turno</span>{/if}
 							{#if idx === personasCorte.length - 1}<span class="cp-badge cp-badge-activo">En turno</span>{/if}
 						</div>
-						{#if !esOtro}
+						
 							<div class="cp-caja-row">
 								<div class="cp-lineas">
 									<div class="cp-linea"><span>{idx === 0 ? 'Fondo inicial' : 'Recibió en caja'}</span><span class="cp-monto">{pesos(p.saldoInicial)}</span></div>
@@ -742,11 +654,6 @@
 									</div>
 								{/if}
 							</div>
-						{:else}
-							<div class="cp-lineas">
-								<div class="cp-linea"><span>Dejó en caja</span><span class="cp-monto">{pesos(p.saldoFinal)}</span></div>
-							</div>
-						{/if}
 					</div>
 					{#if idx < personasCorte.length - 1}
 						<div class="cp-flecha">&#8595;</div>
@@ -926,24 +833,65 @@
 {/if}
 
 <style>
-	/* ── Título + fecha ── */
-	.titulo-fecha { display: flex; align-items: center; gap: var(--sp-4); flex-wrap: wrap; margin-bottom: var(--sp-2); }
-	.titulo-fecha h1 { margin: 0; }
-	.fecha-controles { display: flex; align-items: center; gap: var(--sp-2); }
-	/* ── Gráfica 30 días ── */
-	.grafica-panel { margin-bottom: var(--sp-4); }
-	.grafica-panel summary { display: flex; align-items: center; gap: var(--sp-4); flex-wrap: wrap; cursor: pointer; list-style: none; }
-	.grafica-panel summary::-webkit-details-marker { display: none; }
-	.gp-titulo { font: 700 var(--fs-18, 18px) var(--f-titulo); }
-	.gp-resumen { display: flex; gap: var(--sp-4); flex-wrap: wrap; font-size: var(--fs-13, 13px); color: var(--c-texto-suave); }
-	.gp-resumen strong { color: var(--c-texto); }
-	.gp-flecha { margin-left: auto; font-size: 22px; line-height: 1; color: var(--c-hoja); transition: transform 0.2s; }
-	.grafica-panel[open] .gp-flecha { transform: rotate(90deg); }
-	.grafica { position: relative; margin-top: var(--sp-4); padding-left: 44px; }
+	.caja { gap: var(--sp-3); padding-block: var(--sp-4); }
+	.caja > * { min-width: 0; }
+	.caja .panel { padding: var(--sp-3) var(--sp-4); }
+	h2 { font-size: var(--fs-16); }
+
+	/* Encabezado */
+	.cab { display: flex; align-items: center; gap: var(--sp-2) var(--sp-3); flex-wrap: wrap; }
+	.cab h1 { font-size: var(--fs-24); }
+	.turno { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-14); color: var(--c-texto-suave); }
+	.bt-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c-listo); }
+	.fecha-controles { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+	.cab select, .cab input { min-height: 36px; padding: 0 var(--sp-2); font-size: var(--fs-14); }
+	.a { font-size: var(--fs-14); color: var(--c-texto-suave); }
+	.btn-fecha { width: 36px; height: 36px; display: grid; place-items: center; font-size: 18px; font-weight: 700; color: inherit; background: none; border: 0; border-radius: var(--r-sm); cursor: pointer; }
+	.btn-fecha:hover:enabled { background: var(--c-arena); }
+	.btn-fecha:disabled, .btn-texto:disabled { opacity: .35; cursor: default; }
+	.btn-texto { min-height: 32px; padding: 0 4px; border: 0; background: none; color: var(--c-hoja); font: 600 var(--fs-14) var(--f-titulo); cursor: pointer; }
+	.btn-texto:hover:enabled { text-decoration: underline; }
+
+	/* Números del día */
+	.kpis { display: flex; gap: var(--sp-5); }
+	.kpis > div { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+	.kpis > div + div { border-left: 1px solid var(--c-linea); padding-left: var(--sp-5); }
+	.kpis strong { font: 700 1.75rem / 1.2 var(--f-titulo); }
+	.kpis .ts-fila strong { font: 600 var(--fs-12) var(--f-texto); }
+	.k-etq { font-size: var(--fs-14); font-weight: 600; color: var(--c-texto-suave); }
+	.k-sub { margin: 0; font-size: var(--fs-12); color: var(--c-texto-suave); }
+	.verde { color: var(--c-listo); }
+	.rojo { color: var(--c-cancelado); }
+	.tarjeta-salidas { position: relative; }
+	.tooltip-salidas {
+		display: none;
+		position: absolute;
+		top: 100%;
+		left: 0;
+		background: var(--c-papel);
+		border: 1.5px solid var(--c-linea-fuerte);
+		border-radius: var(--r-md);
+		padding: var(--sp-2) var(--sp-3);
+		box-shadow: var(--sh-3);
+		z-index: 10;
+		min-width: 220px;
+		margin-top: 6px;
+	}
+	.tarjeta-salidas:hover .tooltip-salidas, .tarjeta-salidas:focus .tooltip-salidas { display: block; }
+	.ts-fila { display: flex; justify-content: space-between; gap: var(--sp-3); padding: 3px 0; font-size: var(--fs-12); border-bottom: 1px solid var(--c-linea); white-space: nowrap; }
+	.ts-fila:last-child { border-bottom: none; }
+	.ts-fila strong { color: var(--c-cancelado); }
+
+	/* Gráfica, propinas y más vendidos */
+	.tres { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-3); }
+	.tres.dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.t-cab { display: flex; justify-content: space-between; align-items: center; min-height: 32px; margin-bottom: var(--sp-1); font-size: var(--fs-14); color: var(--c-texto-suave); }
+	.t-cab h2 { margin: 0; color: var(--c-texto); }
+	.grafica { position: relative; padding-left: 44px; }
 	.g-ejes { position: absolute; inset: 0 0 22px 44px; pointer-events: none; }
 	.g-linea { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--c-linea); }
 	.g-linea span { position: absolute; right: calc(100% + 8px); top: -8px; font-size: 11px; color: var(--c-hoja); white-space: nowrap; }
-	.g-barras { display: flex; align-items: flex-end; gap: 2px; height: 180px; border-bottom: 1px solid var(--c-linea-fuerte); }
+	.g-barras { display: flex; align-items: flex-end; gap: 2px; height: 130px; border-bottom: 1px solid var(--c-linea-fuerte); }
 	.g-col { flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; position: relative; background: none; border: 0; padding: 0; cursor: pointer; border-radius: 4px 4px 0 0; }
 	.g-col:hover { background: var(--c-arena); }
 	.g-barra { width: 70%; max-width: 22px; background: var(--c-hoja); border-radius: 4px 4px 0 0; transition: background 0.15s; }
@@ -958,44 +906,15 @@
 	.g-col:nth-last-child(-n+4) .g-tip { left: auto; right: 0; transform: none; }
 	.g-fechas { display: flex; gap: 2px; height: 22px; padding-top: 4px; }
 	.g-fechas span { flex: 1; font-size: 11px; color: var(--c-hoja); white-space: nowrap; overflow: visible; }
-	.g-nota { margin: var(--sp-2) 0 0; font-size: var(--fs-12); color: var(--c-hoja); }
-	.fecha-controles input[type="date"] {
-		padding: 4px 10px; border-radius: var(--r-md); border: 1.5px solid var(--c-linea-fuerte);
-		font-size: var(--fs-14); font-family: inherit; background: var(--c-papel); color: inherit;
-	}
-	.btn-fecha {
-		border: 1.5px solid var(--c-linea-fuerte); background: var(--c-papel); border-radius: var(--r-md);
-		width: 32px; height: 32px; font-size: 18px; cursor: pointer; display: grid; place-items: center;
-		color: inherit; font-weight: 700;
-	}
-	.btn-fecha:hover { background: var(--c-arena); }
+	.prop, .top-fila { border-bottom: 1px solid var(--c-linea); }
+	.prop:last-child, .top-fila:last-child { border-bottom: 0; }
+	.prop summary, .top-fila { display: flex; justify-content: space-between; gap: var(--sp-2); padding: 4px 0; font-size: var(--fs-14); }
+	.prop summary { cursor: pointer; }
+	.prop summary span::before { content: '›'; display: inline-block; width: 14px; color: var(--c-hoja); }
+	.prop[open] summary span::before { transform: rotate(90deg) translateX(-2px); }
+	.prop-fila { display: flex; justify-content: space-between; gap: var(--sp-2); padding: 2px 0 2px 14px; font-size: var(--fs-12); color: var(--c-texto-suave); }
 
-	/* ── Pestañas por persona ── */
-	.tabs-persona { display: flex; gap: var(--sp-2); margin-bottom: var(--sp-3); }
-	.tab-persona {
-		border: 1.5px solid var(--c-linea-fuerte);
-		background: var(--c-papel);
-		color: var(--c-texto);
-		font: 600 var(--fs-14) var(--f-titulo);
-		padding: var(--sp-2) var(--sp-4);
-		border-radius: var(--r-pill);
-		cursor: pointer;
-		transition: background 0.15s, color 0.15s;
-	}
-	.tab-persona:hover { background: var(--c-arena); }
-	.tab-on { background: var(--c-bosque); color: #fff; border-color: var(--c-bosque); }
-	.tab-on:hover { background: var(--c-hoja-fuerte); }
 	.filtro-activo { color: var(--c-bosque); font-weight: 700; }
-	.ver-como-grupo { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-2); flex-wrap: wrap; }
-	.ver-como-label { font-size: var(--fs-12); color: var(--c-hoja); font-weight: 600; }
-	.btn-ver-como { border: 1.5px dashed var(--c-hoja); background: var(--c-papel); color: var(--c-hoja); font: 600 var(--fs-12) var(--f-titulo); padding: 4px 12px; border-radius: var(--r-pill); cursor: pointer; }
-	.btn-ver-como:hover { background: var(--c-arena); }
-	.btn-ver-como.activo { background: var(--c-cancelado); color: #fff; border-color: var(--c-cancelado); border-style: solid; }
-
-	/* Banner turno */
-	.banner-turno { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-4); background: var(--c-salvia-claro); border: 1.5px solid var(--c-hoja); border-radius: var(--r-pill); margin-bottom: var(--sp-3); font-size: var(--fs-14); }
-	.bt-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c-listo); animation: pulso 2s infinite; }
-	@keyframes pulso { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
 	.panel-cierre { border: 2px solid var(--c-hoja); background: var(--c-arena); }
 	.cp-badge-activo { background: var(--c-listo); }
 	.cp-sub { padding-left: var(--sp-4); font-size: var(--fs-12); color: var(--c-texto-suave); }
@@ -1014,97 +933,11 @@
 	.cp-tarjeta-aside { display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); background: rgba(66,165,245,0.08); border: 1.5px solid rgba(66,165,245,0.25); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); min-width: 80px; }
 	.cp-tj-label { font: 600 var(--fs-12) var(--f-titulo); color: var(--c-nuevo, #42a5f5); text-transform: uppercase; letter-spacing: 0.5px; }
 	.cp-tj-monto { font: 700 var(--fs-18) var(--f-titulo); color: var(--c-nuevo, #42a5f5); }
-	.cp-resaltado { border: 2px solid var(--c-bosque); background: var(--c-salvia-claro); }
-	.cp-opaco { opacity: 0.5; padding: var(--sp-2); }
-	/* Rango de fechas */
-	.fecha-rango-label { display: flex; align-items: center; gap: 4px; font-size: var(--fs-12); font-weight: 600; color: var(--c-hoja); }
-	.fecha-rango-label input[type="date"] { padding: 4px 8px; border-radius: var(--r-md); border: 1.5px solid var(--c-linea-fuerte); font-size: var(--fs-14); font-family: inherit; background: var(--c-papel); color: inherit; }
 	/* Filtros movimientos */
 	.filtros-mov { display: flex; gap: var(--sp-1); }
 	.filtro-btn { border: 1px solid var(--c-linea-fuerte); background: var(--c-papel); color: var(--c-texto); font: 600 var(--fs-12) var(--f-titulo); padding: 4px 12px; border-radius: var(--r-pill); cursor: pointer; }
 	.filtro-btn:hover { background: var(--c-arena); }
 	.filtro-on { background: var(--c-bosque); color: #fff; border-color: var(--c-bosque); }
-
-	/* ── Fila principal: resumen + top ── */
-	.fila-principal { display: grid; grid-template-columns: 1fr 320px; gap: var(--sp-4); align-items: start; }
-
-	/* Tarjetas resumen */
-	.grid-tarjetas { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-3); }
-	.sub-row { grid-template-columns: repeat(2, 1fr); margin-top: var(--sp-3); }
-	.tarjeta {
-		display: flex; flex-direction: column; align-items: center; gap: var(--sp-1);
-		padding: var(--sp-3) var(--sp-2);
-		background: var(--c-papel); border: 1.5px solid var(--c-linea); border-radius: var(--r-lg);
-		text-align: center;
-	}
-	.etiqueta { font-size: var(--fs-12); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--c-hoja); }
-	.valor { font: 700 var(--fs-24) var(--f-titulo); }
-	.detalle { font-size: var(--fs-12); color: var(--c-hoja); }
-	.desglose-ingresos { display: flex; gap: var(--sp-3); font-size: var(--fs-12); color: var(--c-texto-suave); font-weight: 600; margin-top: 2px; }
-	.verde { color: var(--c-listo); }
-	.rojo { color: var(--c-cancelado); }
-	.saldo-num { color: var(--c-bosque); font-size: var(--fs-28, 28px); }
-	/* Tooltip salidas */
-	.tarjeta-salidas { position: relative; cursor: pointer; }
-	.tooltip-salidas {
-		display: none;
-		position: absolute;
-		top: 100%;
-		left: 50%;
-		transform: translateX(-50%);
-		background: var(--c-papel);
-		border: 1.5px solid var(--c-linea-fuerte);
-		border-radius: var(--r-md);
-		padding: var(--sp-2) var(--sp-3);
-		box-shadow: var(--sh-3);
-		z-index: 10;
-		min-width: 220px;
-		margin-top: 6px;
-	}
-	.tarjeta-salidas:hover .tooltip-salidas { display: block; }
-	.ts-fila { display: flex; justify-content: space-between; gap: var(--sp-3); padding: 3px 0; font-size: var(--fs-12); border-bottom: 1px solid var(--c-linea); white-space: nowrap; }
-	.ts-fila:last-child { border-bottom: none; }
-	.ts-fila strong { color: var(--c-cancelado); }
-	.saldo-card { border-color: var(--c-bosque); background: var(--c-arena); }
-
-	/* Propinas desglose */
-	.propinas-desglose { margin-top: var(--sp-3); }
-	.propinas-desglose h3 { font-size: var(--fs-16); margin-bottom: var(--sp-2); }
-	.propinas-personas { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--sp-3); }
-	.propina-persona { padding: var(--sp-3) !important; }
-	.pp-cabecera { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--sp-2); }
-	.pp-nombre { font-weight: 700; font-size: var(--fs-16); }
-	.pp-neto { font: 700 var(--fs-24) var(--f-titulo); }
-	.pp-detalle { font-size: var(--fs-12); color: var(--c-hoja); display: flex; gap: var(--sp-3); margin-bottom: var(--sp-2); }
-	.pp-pedidos { font-size: var(--fs-13, 13px); border-top: 1px solid var(--c-linea); padding-top: var(--sp-2); }
-	.pp-pedido { display: flex; justify-content: space-between; padding: 2px 0; }
-	.pp-metodo { font-size: var(--fs-12); color: var(--c-texto-suave); }
-	.propina-total { display: flex; justify-content: space-between; align-items: center; margin-top: var(--sp-3); padding: var(--sp-2) var(--sp-3); background: var(--c-arena); border-radius: var(--r-md); font-size: var(--fs-16); }
-	.propina-desglose-final { margin-top: var(--sp-2); padding: var(--sp-2) var(--sp-3); background: var(--c-arena); border-radius: var(--r-md); font-size: var(--fs-14); }
-	.pf-fila { display: flex; justify-content: space-between; padding: 2px 0; }
-	.pf-titulo { font: 700 var(--fs-12) var(--f-titulo); text-transform: uppercase; color: var(--c-hoja); margin: 0 0 var(--sp-1); }
-
-	/* Top productos */
-	.col-top { max-height: 340px; overflow-y: auto; }
-	.col-top h2 { margin-bottom: var(--sp-2); }
-	.top-lista { display: grid; gap: 2px; }
-	.top-fila {
-		display: flex; align-items: center; gap: var(--sp-2);
-		padding: var(--sp-1) var(--sp-2); border-radius: var(--r-sm);
-		font-size: var(--fs-14);
-	}
-	.es-top { background: var(--c-arena); font-weight: 600; }
-	.top-num { width: 20px; text-align: center; font-weight: 700; color: var(--c-hoja); font-size: var(--fs-12); }
-	.es-top .top-num { color: var(--c-bosque); }
-	.top-nombre { flex: 1; }
-	.top-cant { font-weight: 700; color: var(--c-bosque); min-width: 28px; text-align: right; }
-
-	/* Gastos e ingresos */
-	.gi-resumen-cards { display: flex; gap: var(--sp-3); margin-bottom: var(--sp-3); flex-wrap: wrap; }
-	.gi-card { display: flex; flex-direction: column; gap: 2px; padding: var(--sp-2) var(--sp-4); background: var(--c-arena); border-radius: var(--r-md); min-width: 140px; }
-	.gi-label { font-size: var(--fs-12); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--c-hoja); }
-	.gi-card strong { font: 700 var(--fs-20) var(--f-titulo); }
-	.gi-tabla { width: 100%; }
 
 	/* Corte del día */
 	.corte-flujo { display: flex; flex-direction: column; gap: var(--sp-2); }
@@ -1118,7 +951,6 @@
 	.verde-t .cp-monto { color: var(--c-listo); }
 	.rojo-t .cp-monto { color: var(--c-cancelado); }
 	.cp-total { border-top: 2px solid var(--c-bosque); padding-top: var(--sp-1); margin-top: var(--sp-1); font-weight: 700; font-size: var(--fs-16); }
-	.cp-tarjeta { margin-top: var(--sp-1); font-size: var(--fs-12); color: var(--c-texto-suave); }
 	.cp-flecha { text-align: center; font-size: 20px; color: var(--c-hoja); line-height: 1; }
 	.corte-final { display: flex; justify-content: space-between; padding: var(--sp-3); background: var(--c-salvia-claro); border-radius: var(--r-lg); border: 2px solid var(--c-hoja); font-size: var(--fs-18); }
 	.corte-final strong { font: 700 var(--fs-24) var(--f-titulo); color: var(--c-bosque); }
@@ -1128,15 +960,15 @@
 	.corte-final-tj strong { color: var(--c-nuevo, #42a5f5); }
 
 	/* Form movimiento */
-	.form-mov { display: flex; gap: var(--sp-3); flex-wrap: wrap; align-items: center; margin-top: var(--sp-3); }
+	.form-mov { display: flex; gap: var(--sp-3); flex-wrap: wrap; align-items: center; }
+	.form-mov h2 { margin: 0; }
 	.form-mov select, .form-mov input { flex: 1; min-width: 140px; }
 	.form-mov .btn { flex: none; }
 
 	/* Movimientos */
 	h2 { margin-bottom: var(--sp-2); }
-	.auto-txt { font-size: var(--fs-14); color: var(--c-hoja); font-weight: 400; }
+	.auto-txt { margin-left: 6px; font-size: var(--fs-14); color: var(--c-hoja); font-weight: 400; }
 	.mov-header { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
-	.filtro-persona { padding: 4px 10px; border-radius: var(--r-md); border: 1.5px solid var(--c-linea-fuerte); font-size: var(--fs-14); }
 	.col-quien { font-weight: 600; font-size: var(--fs-13, 13px); color: var(--c-hoja-fuerte); }
 	.btn-del { border: 0; background: none; color: var(--c-cancelado); font-size: var(--fs-14); cursor: pointer; opacity: 0.5; padding: 2px 6px; }
 	.btn-del:hover { opacity: 1; }
@@ -1160,19 +992,19 @@
 	.nueva { background: var(--c-listo-bg); }
 
 	/* Responsive */
-	@media (max-width: 900px) {
-		.fila-principal { grid-template-columns: 1fr; }
-		.col-top { max-height: none; }
+	@media (max-width: 1000px) {
+		.tres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		.tres:not(.dos) > :first-child { grid-column: 1 / -1; }
 	}
-	@media (max-width: 600px) {
-		.grid-tarjetas { grid-template-columns: repeat(2, 1fr); gap: var(--sp-2); }
-		.sub-row { grid-template-columns: 1fr; }
-		.valor { font-size: var(--fs-20); }
-		.saldo-num { font-size: var(--fs-24); }
-		.form-mov { flex-direction: column; gap: var(--sp-2); }
+	@media (max-width: 700px) {
+		.fecha-controles { margin-left: 0; flex-wrap: wrap; }
+		.kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+		.kpis > div + div { border-left: 0; padding-left: 0; }
+		.kpis strong { font-size: var(--fs-24); }
+		.tres, .tres.dos { grid-template-columns: minmax(0, 1fr); }
+		.form-mov { flex-direction: column; align-items: stretch; gap: var(--sp-2); }
 		.form-mov select, .form-mov input { min-width: 0; width: 100%; }
-		.form-mov .btn { width: 100%; }
-		.panel { overflow-x: auto; }
-		table { min-width: 520px; font-size: var(--fs-13, 13px); }
+		.caja-grid .panel { overflow-x: auto; }
+		table { min-width: 520px; font-size: var(--fs-14); }
 	}
 </style>
