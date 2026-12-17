@@ -198,6 +198,58 @@
 		} catch (e) { error = (e as Error).message; }
 	}
 
+	// ── Gráfica por día ──
+	const fmtDia = (f: string, opts: Intl.DateTimeFormatOptions) =>
+		new Date(f + 'T12:00:00').toLocaleDateString('es-MX', opts).replace('.', '');
+	const fechaCorta = (f: string) => fmtDia(f, { day: 'numeric', month: 'short' });
+	const fechaLarga = (f: string) => `${fmtDia(f, { weekday: 'long' })}, ${fmtDia(f, { day: 'numeric' })} de ${fmtDia(f, { month: 'short' })}`;
+
+	function sumarDias(f: string, n: number) {
+		const d = new Date(f + 'T12:00:00');
+		d.setDate(d.getDate() + n);
+		return d.toLocaleDateString('sv-SE');
+	}
+
+	// ── Historial 30 días ──
+	type Dia = { fecha: string; ingresos: number; salidas: number; pedidos: number; finde: boolean };
+	let historial = $state<Dia[]>([]);
+	let graficaAbierta = $state(true);
+
+	async function cargarHistorial() {
+		if (!esAdmin) return;
+		try {
+			const hasta = hoyStr();
+			const desde = sumarDias(hasta, -29);
+			const movs = await api.movimientosCaja(undefined, { desde, hasta });
+			const dias = new Map<string, Dia>();
+			for (let i = 0; i < 30; i++) {
+				const f = sumarDias(desde, i);
+				const dow = new Date(f + 'T12:00:00').getDay();
+				dias.set(f, { fecha: f, ingresos: 0, salidas: 0, pedidos: 0, finde: dow === 0 || dow === 6 });
+			}
+			for (const m of movs) {
+				const d = dias.get(m.fecha);
+				if (!d) continue;
+				if (m.tipo === 'venta_efectivo' || m.tipo === 'venta_tarjeta') { d.ingresos += m.monto; d.pedidos++; }
+				else if (!esEntrada(m.tipo)) d.salidas += m.monto;
+			}
+			historial = [...dias.values()];
+		} catch { /* la gráfica es secundaria: si falla, no bloquea la caja */ }
+	}
+
+	const maxIngreso = $derived(Math.max(1000, ...historial.map(d => d.ingresos)) * 1.08);
+	const ejeY = $derived.by(() => {
+		const crudo = maxIngreso / 3;
+		const mag = 10 ** Math.floor(Math.log10(crudo));
+		const paso = Math.ceil(crudo / mag) * mag;
+		return [paso, paso * 2, paso * 3].filter(v => v < maxIngreso);
+	});
+	const total30 = $derived(historial.reduce((s, d) => s + d.ingresos, 0));
+	const diasConVenta = $derived(historial.filter(d => d.ingresos > 0).length);
+	const promedio30 = $derived(diasConVenta ? Math.round(total30 / diasConVenta) : 0);
+	const mejorDia = $derived(historial.reduce<Dia | null>((m, d) => (d.ingresos > (m?.ingresos ?? 0) ? d : m), null));
+	const pesosCorto = (v: number) => (v >= 1000 ? `$${+(v / 1000).toFixed(1)}k` : `$${v}`);
+
 	function cambiarFechas(desde: string, hasta: string) {
 		fechaDesde = desde;
 		fechaHasta = hasta;
@@ -215,6 +267,7 @@
 			monto = '';
 			concepto = '';
 			await cargar();
+			cargarHistorial();
 		} catch (e) { error = (e as Error).message; }
 		enviando = false;
 	}
@@ -336,9 +389,15 @@
 	});
 
 	onMount(() => {
+		graficaAbierta = localStorage.getItem('caja-grafica-abierta') !== '0';
 		cargar();
 		cargarTurno();
-		intervalo = setInterval(() => { if (esHoy) { cargar(); cargarTurno(); } }, 10_000);
+		cargarHistorial();
+		let vueltas = 0;
+		intervalo = setInterval(() => {
+			if (esHoy) { cargar(); cargarTurno(); }
+			if (++vueltas % 6 === 0) cargarHistorial(); // cada minuto
+		}, 10_000);
 		return () => clearInterval(intervalo);
 	});
 </script>
@@ -414,6 +473,59 @@
 				</div>
 			</div>
 		</div>
+	{/if}
+
+	<!-- ── Gráfica últimos 30 días (desplegable) ── -->
+	{#if esAdmin}
+	<details class="panel grafica-panel" bind:open={graficaAbierta} ontoggle={(e) => localStorage.setItem('caja-grafica-abierta', e.currentTarget.open ? '1' : '0')}>
+		<summary>
+			<span class="gp-titulo">Últimos 30 días</span>
+			{#if historial.length > 0}
+				<span class="gp-resumen">
+					<span>Total <strong>{pesos(total30)}</strong></span>
+					<span>Promedio por día <strong>{pesos(promedio30)}</strong></span>
+					{#if mejorDia}<span>Mejor día <strong>{fechaCorta(mejorDia.fecha)} · {pesos(mejorDia.ingresos)}</strong></span>{/if}
+				</span>
+			{/if}
+			<span class="gp-flecha" aria-hidden="true">&#8250;</span>
+		</summary>
+		{#if historial.length === 0}
+			<p class="vacio">Cargando…</p>
+		{:else}
+			<div class="grafica" role="img" aria-label="Ingresos por día de los últimos 30 días">
+				<div class="g-ejes">
+					{#each ejeY as v}
+						<div class="g-linea" style="bottom:{(v / maxIngreso) * 100}%"><span>{pesosCorto(v)}</span></div>
+					{/each}
+				</div>
+				<div class="g-barras">
+					{#each historial as d (d.fecha)}
+						<button
+							class="g-col"
+							class:g-sel={d.fecha >= fechaDesde && d.fecha <= fechaHasta}
+							class:g-finde={d.finde}
+							onclick={() => cambiarFechas(d.fecha, d.fecha)}
+							aria-label="{fechaCorta(d.fecha)}: ingresos {pesos(d.ingresos)}"
+						>
+							<span class="g-barra" style="height:{d.ingresos > 0 ? Math.max((d.ingresos / maxIngreso) * 100, 1.5) : 0}%"></span>
+							<span class="g-tip">
+								<strong>{fechaLarga(d.fecha)}</strong>
+								<span class="g-tip-fila"><span>Ingresos</span><b>{pesos(d.ingresos)}</b></span>
+								<span class="g-tip-fila"><span>Salidas</span><b>-{pesos(d.salidas)}</b></span>
+								<span class="g-tip-fila"><span>Pedidos</span><b>{d.pedidos}</b></span>
+							</span>
+						</button>
+					{/each}
+				</div>
+				<div class="g-fechas">
+					{#each historial as d, i (d.fecha)}
+						<span>{i % 5 === 0 || i === historial.length - 1 ? fechaCorta(d.fecha) : ''}</span>
+					{/each}
+				</div>
+			</div>
+			<p class="g-nota">Toca una barra para ver la caja de ese día.</p>
+		{/if}
+	</details>
 	{/if}
 
 	<!-- ── Pestañas por persona ── -->
@@ -818,6 +930,35 @@
 	.titulo-fecha { display: flex; align-items: center; gap: var(--sp-4); flex-wrap: wrap; margin-bottom: var(--sp-2); }
 	.titulo-fecha h1 { margin: 0; }
 	.fecha-controles { display: flex; align-items: center; gap: var(--sp-2); }
+	/* ── Gráfica 30 días ── */
+	.grafica-panel { margin-bottom: var(--sp-4); }
+	.grafica-panel summary { display: flex; align-items: center; gap: var(--sp-4); flex-wrap: wrap; cursor: pointer; list-style: none; }
+	.grafica-panel summary::-webkit-details-marker { display: none; }
+	.gp-titulo { font: 700 var(--fs-18, 18px) var(--f-titulo); }
+	.gp-resumen { display: flex; gap: var(--sp-4); flex-wrap: wrap; font-size: var(--fs-13, 13px); color: var(--c-texto-suave); }
+	.gp-resumen strong { color: var(--c-texto); }
+	.gp-flecha { margin-left: auto; font-size: 22px; line-height: 1; color: var(--c-hoja); transition: transform 0.2s; }
+	.grafica-panel[open] .gp-flecha { transform: rotate(90deg); }
+	.grafica { position: relative; margin-top: var(--sp-4); padding-left: 44px; }
+	.g-ejes { position: absolute; inset: 0 0 22px 44px; pointer-events: none; }
+	.g-linea { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--c-linea); }
+	.g-linea span { position: absolute; right: calc(100% + 8px); top: -8px; font-size: 11px; color: var(--c-hoja); white-space: nowrap; }
+	.g-barras { display: flex; align-items: flex-end; gap: 2px; height: 180px; border-bottom: 1px solid var(--c-linea-fuerte); }
+	.g-col { flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; position: relative; background: none; border: 0; padding: 0; cursor: pointer; border-radius: 4px 4px 0 0; }
+	.g-col:hover { background: var(--c-arena); }
+	.g-barra { width: 70%; max-width: 22px; background: var(--c-hoja); border-radius: 4px 4px 0 0; transition: background 0.15s; }
+	.g-finde .g-barra { background: color-mix(in srgb, var(--c-hoja) 70%, var(--c-bosque)); }
+	.g-col:hover .g-barra, .g-sel .g-barra { background: var(--c-bosque); }
+	.g-tip { display: none; position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 5; min-width: 170px; text-align: left; background: var(--c-papel); border: 1.5px solid var(--c-linea-fuerte); border-radius: var(--r-md); box-shadow: var(--sh-3); padding: var(--sp-2) var(--sp-3); font-size: var(--fs-12); color: var(--c-texto); }
+	.g-tip strong { display: block; margin-bottom: 4px; font-size: var(--fs-13, 13px); }
+	.g-tip strong::first-letter { text-transform: uppercase; }
+	.g-tip-fila { display: flex; justify-content: space-between; gap: var(--sp-3); padding: 1px 0; }
+	.g-col:hover .g-tip, .g-col:focus-visible .g-tip { display: block; }
+	.g-col:nth-child(-n+4) .g-tip { left: 0; transform: none; }
+	.g-col:nth-last-child(-n+4) .g-tip { left: auto; right: 0; transform: none; }
+	.g-fechas { display: flex; gap: 2px; height: 22px; padding-top: 4px; }
+	.g-fechas span { flex: 1; font-size: 11px; color: var(--c-hoja); white-space: nowrap; overflow: visible; }
+	.g-nota { margin: var(--sp-2) 0 0; font-size: var(--fs-12); color: var(--c-hoja); }
 	.fecha-controles input[type="date"] {
 		padding: 4px 10px; border-radius: var(--r-md); border: 1.5px solid var(--c-linea-fuerte);
 		font-size: var(--fs-14); font-family: inherit; background: var(--c-papel); color: inherit;
