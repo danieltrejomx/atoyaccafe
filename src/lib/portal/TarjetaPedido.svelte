@@ -6,7 +6,7 @@
 		pedido: Pedido;
 		ahora: number;
 		puedeCobrar: boolean;
-		accion: (tipo: 'avanzar' | 'cancelar' | 'cobrar', p: Pedido) => void;
+		accion: (tipo: 'avanzar' | 'cancelar' | 'cobrar', p: Pedido, metodo?: 'efectivo' | 'tarjeta') => void;
 		onagregar?: (p: Pedido) => void;
 	} = $props();
 
@@ -39,7 +39,7 @@
 				if (!r.ok) { const d = await r.json(); alert(d.error); cobrando = false; return; }
 				alert('Enviado a la terminal. Espera a que el cliente pase su tarjeta.');
 			}
-			accion('cobrar', pedido);
+			accion('cobrar', pedido, metodo);
 			mostrarCobro = false;
 			propinaMonto = '';
 		} catch (e) { alert((e as Error).message); }

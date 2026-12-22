@@ -68,8 +68,9 @@
 			{ id: 'tarjeta' as PagoMetodo, nombre: 'Tarjeta', icono: 'tarjeta' as NombreIcono }
 		]
 		: [
-			{ id: 'tarjeta' as PagoMetodo, nombre: 'Tarjeta / Apple Pay', icono: 'tarjeta' as NombreIcono },
-			{ id: 'transferencia' as PagoMetodo, nombre: 'Transferencia', icono: 'efectivo' as NombreIcono }
+			{ id: 'tarjeta' as PagoMetodo, nombre: 'Pagar ahora con tarjeta', icono: 'tarjeta' as NombreIcono },
+			// Se guarda como efectivo; en caja se anota si al final pagó con tarjeta.
+			{ id: 'efectivo' as PagoMetodo, nombre: 'Pagar en caja', icono: 'efectivo' as NombreIcono }
 		]
 	);
 
@@ -203,6 +204,9 @@
 					</button>
 				{/each}
 			</div>
+			{#if !tablet && metodoSeleccionado === 'efectivo'}
+				<p class="nota-caja">Pagas al recoger tu pedido, en efectivo o con tarjeta de crédito o débito.</p>
+			{/if}
 
 			<!-- Propina (solo tarjeta) -->
 			{#if metodoSeleccionado === 'tarjeta'}
@@ -475,6 +479,7 @@
 	.notas-input { font-size: var(--fs-16) !important; border: 1.5px solid var(--c-linea-fuerte); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); font-family: var(--f-texto); background: var(--c-blanco); resize: vertical; }
 	.notas-input::placeholder { color: var(--c-texto-suave); font-size: var(--fs-14); }
 	.notas-input:focus-visible { outline: none; box-shadow: var(--foco); }
+	.nota-caja { margin: 0; max-width: 400px; text-align: center; font-size: var(--fs-14); color: var(--c-texto-suave); }
 	/* Código de descuento */
 	.link-cupon { border: 0; background: none; color: var(--c-texto-suave); font: 400 var(--fs-14) var(--f-texto); text-decoration: underline; cursor: pointer; }
 	.cupon-zona { display: flex; flex-direction: column; gap: var(--sp-2); width: 100%; max-width: 400px; }

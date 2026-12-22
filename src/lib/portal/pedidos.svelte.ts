@@ -31,13 +31,13 @@ export function pedidosVivos(alNuevo?: (p: Pedido) => void) {
 		{ alAbrir: recargar }
 	);
 
-	async function accion(tipo: 'avanzar' | 'cancelar' | 'cobrar', p: Pedido) {
+	async function accion(tipo: 'avanzar' | 'cancelar' | 'cobrar', p: Pedido, metodo?: 'efectivo' | 'tarjeta') {
 		error = '';
 		try {
 			if (tipo === 'cancelar') {
 				if (!confirm(`¿Cancelar el turno ${p.turno}?`)) return;
 				poner(await api.cambiarEstado(p.id, 'cancelado'));
-			} else if (tipo === 'cobrar') poner(await api.confirmarPago(p.id));
+			} else if (tipo === 'cobrar') poner(await api.confirmarPago(p.id, metodo));
 			else poner(await api.cambiarEstado(p.id, SIGUIENTE[p.estado]!.estado));
 		} catch (e) {
 			error = (e as Error).message;

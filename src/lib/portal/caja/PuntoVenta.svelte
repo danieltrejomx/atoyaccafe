@@ -104,8 +104,8 @@
 			enviando = false;
 		}
 	}
-	async function cobrarPendiente(p: Pedido) {
-		await pv.accion('cobrar', p);
+	async function cobrarPendiente(p: Pedido, metodo: 'efectivo' | 'tarjeta') {
+		await pv.accion('cobrar', p, metodo);
 	}
 </script>
 
@@ -230,7 +230,10 @@
 						<small>{p.items.map((i) => `${i.cantidad}× ${i.nombre}`).join(', ')}</small>
 					</div>
 					<strong>{pesos(p.total)}</strong>
-					<button class="cobrar" onclick={() => cobrarPendiente(p)}>Cobrar</button>
+					<span class="cobrar-con">
+						<button class="cobrar" onclick={() => cobrarPendiente(p, 'efectivo')}>Efectivo</button>
+						<button class="cobrar" onclick={() => cobrarPendiente(p, 'tarjeta')}>Tarjeta</button>
+					</span>
 				</div>
 			{:else}
 				<p class="aviso">No hay pagos pendientes.</p>
@@ -309,6 +312,8 @@
 	.pendientes { overflow-y: auto; display: grid; gap: var(--sp-3); align-content: start; }
 	.pen { display: grid; grid-template-columns: 1fr auto 220px; gap: var(--sp-4); align-items: center; background: var(--c-blanco); border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4); font-size: var(--fs-20); }
 	.pen > div { display: grid; }
+	.cobrar-con { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+	.cobrar-con .cobrar { min-height: 64px; padding: 0 var(--sp-2); font-size: var(--fs-20); }
 	.pen small { color: var(--c-texto-suave); font-size: var(--fs-16); }
 	.tn { font: 700 var(--fs-32) var(--f-titulo); }
 	.pen strong { font: 700 var(--fs-40) var(--f-titulo); }
