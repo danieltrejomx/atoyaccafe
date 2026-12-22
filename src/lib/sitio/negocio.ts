@@ -3,12 +3,10 @@ export const NEGOCIO = {
 	nombre: 'Atoyac Café',
 	direccion: 'Av. Popocatépetl 289, Local A, Santa Cruz Atoyac',
 	zona: 'Eje 8 Sur, entre Av. México-Coyoacán y Uxmal. Benito Juárez, CDMX',
-	horario: 'Lun a sáb, 7:00 a 21:00',
+	horario: 'Lun a vie 7:00 a 20:00 · Sáb 7:00 a 19:00',
 	telefono: '56 5912 2497',
 	waNumero: '525659122497',
 	mapa: 'https://maps.app.goo.gl/biiHHiyGjfyJQpZx9',
-	// Sábado 5 de diciembre de 2026, 9:00, hora CDMX (UTC-6, sin horario de verano)
-	inauguracion: '2026-12-05T09:00:00-06:00',
 	didi: 'https://oia.didiglobal.com/dlp/e4eYqR',
 	rappi: 'https://www.rappi.com.mx/restaurantes/delivery/718571-atoyac-healthy-kitchen-coffee',
 	uber: '',  // próximamente

@@ -16,7 +16,7 @@
 			{NEGOCIO.direccion}
 		</a>
 	</p>
-	<p class="horario">Lun – Sáb · 7:30 am a 7:30 pm</p>
+	<p class="horario">{NEGOCIO.horario}</p>
 
 	<!-- Links principales -->
 	<div class="links">

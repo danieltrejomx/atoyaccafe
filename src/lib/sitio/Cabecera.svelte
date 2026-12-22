@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import Icono from './Icono.svelte';
-	import { NEGOCIO, enlaceWa } from './negocio';
+	import { NEGOCIO } from './negocio';
 
-	const waFactura = enlaceWa('Hola, solicito factura. Adjunto foto de mi ticket.');
 	const ENLACES = [
 		['/', 'Inicio'],
-		['/#menu', 'Menú'],
-		['/#pedir', 'Pedir en línea'],
-		['/nosotros', 'Nosotros']
+		['/menu', 'Menú'],
+		['/kiosco', 'Pedir en línea'],
+		['/nosotros', 'Nosotros'],
+		['/facturacion', 'Facturación']
 	];
 	let abierto = $state(false);
 	const activo = (r: string) => (r === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(r));
@@ -27,7 +27,6 @@
 			{#each ENLACES as [r, t]}
 				<a href={r} aria-current={activo(r) ? 'page' : undefined}>{t}</a>
 			{/each}
-			<a href={waFactura} target="_blank" rel="noopener">Facturación</a>
 			<a class="btn" href={NEGOCIO.didi} target="_blank" rel="noopener"><Icono nombre="moto" />Pedir en DiDi</a>
 		</nav>
 	</div>
