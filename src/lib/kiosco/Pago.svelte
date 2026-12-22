@@ -99,6 +99,7 @@
 	const totalConPropina = $derived(totalConDescuento + propinaCalculada);
 
 	let dondeElegido = $state(false);
+	let faltaDonde = $state(false);
 	let avisoTelMostrado = $state(false);
 
 	function handleMetodo(id: PagoMetodo) {
@@ -112,6 +113,7 @@
 	function elegirDonde(llevar: boolean) {
 		paraLlevar = llevar;
 		dondeElegido = true;
+		faltaDonde = false;
 	}
 </script>
 
@@ -155,16 +157,18 @@
 		<!-- Contenido central -->
 		<div class="centro">
 			<!-- Comer aquí / Para llevar -->
-			<div class="donde" class:donde-pulso={!dondeElegido} role="radiogroup" aria-label="Dónde lo comes">
-				<button role="radio" aria-checked={!paraLlevar} class:on={!paraLlevar && dondeElegido} onclick={() => elegirDonde(false)}>
+			<p class="donde-titulo" id="donde-titulo">¿Comer aquí o para llevar? <span class="obligatorio">*obligatorio</span></p>
+			<div class="donde" class:donde-pulso={!dondeElegido} class:donde-falta={faltaDonde} role="radiogroup" aria-labelledby="donde-titulo">
+				<button role="radio" aria-checked={!paraLlevar && dondeElegido} class:on={!paraLlevar && dondeElegido} onclick={() => elegirDonde(false)}>
 					<span class="donde-icono">🍽️</span>
 					<span>Comer aquí</span>
 				</button>
-				<button role="radio" aria-checked={paraLlevar} class:on={paraLlevar && dondeElegido} onclick={() => elegirDonde(true)}>
+				<button role="radio" aria-checked={paraLlevar && dondeElegido} class:on={paraLlevar && dondeElegido} onclick={() => elegirDonde(true)}>
 					<span class="donde-icono">🛍️</span>
 					<span>Para llevar</span>
 				</button>
 			</div>
+			{#if faltaDonde}<p class="error" role="alert">Elige si es para comer aquí o para llevar.</p>{/if}
 
 			<!-- Nombre -->
 			<label class="nombre-label">
@@ -205,7 +209,7 @@
 				{/each}
 			</div>
 			{#if !tablet && metodoSeleccionado === 'efectivo'}
-				<p class="nota-caja">Pagas al recoger tu pedido, en efectivo o con tarjeta de crédito o débito.</p>
+				<p class="nota-caja">Pagas en caja al recoger tu pedido, en efectivo o con tarjeta de crédito o débito.</p>
 			{/if}
 
 			<!-- Propina (solo tarjeta) -->
@@ -288,6 +292,7 @@
 	<!-- Botón fijo abajo -->
 	{#if metodoSeleccionado}
 		<button class="pagar-ahora" disabled={ocupado} onclick={() => {
+			if (!dondeElegido) { faltaDonde = true; document.getElementById('donde-titulo')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
 			if (!telefono.trim() && !avisoTelMostrado) { avisoTelMostrado = true; return; }
 			onpagar(metodoSeleccionado!, cliente.trim(), paraLlevar, telefono.trim(), cuponEstado === 'valido' ? cupon.trim() : undefined, metodoSeleccionado === 'tarjeta' ? propinaCalculada : 0, notasEspeciales.trim() || undefined);
 		}}>
@@ -373,6 +378,9 @@
 	}
 
 	/* Botón fijo pagar ahora */
+	.donde-titulo { margin: 0; font: 700 var(--fs-18) var(--f-titulo); text-align: center; }
+	.obligatorio { font: 600 var(--fs-14) var(--f-texto); color: var(--c-barro, #b4532a); }
+	.donde-falta button { outline: 3px solid var(--c-barro, #b4532a); outline-offset: 2px; }
 	.pagar-ahora {
 		flex-shrink: 0;
 		width: 100%;

@@ -30,7 +30,7 @@
 		</a>
 
 		<a class="link link-pedir" href="/kiosco">
-			📱 Pedir y pagar desde mi cel
+			📱 Pedir y pagar en línea
 		</a>
 
 		<a class="link link-factura" href="/facturacion">

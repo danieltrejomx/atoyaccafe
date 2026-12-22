@@ -302,7 +302,7 @@
 	{/if}
 	<header>
 		<span class="etiqueta canal">{ETIQUETA_CANAL[pedido.canal]}</span>
-		{#if pedido.origen}<span class="etiqueta origen {pedido.origen}">{pedido.origen === 'celular' ? '📱 CELULAR' : 'SUCURSAL'}</span>{/if}
+		{#if pedido.origen}<span class="etiqueta origen {pedido.origen}">{pedido.origen === 'celular' ? '🌐 EN LÍNEA' : 'SUCURSAL'}</span>{/if}
 		{#if pedido.notas?.includes('Para llevar')}<span class="etiqueta llevar">🛍 LLEVAR</span>
 		{:else if pedido.notas?.includes('Comer aquí')}<span class="etiqueta comer-aqui">🍽 AQUÍ</span>
 		{/if}
