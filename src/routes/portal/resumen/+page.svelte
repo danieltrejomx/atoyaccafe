@@ -28,6 +28,7 @@
 	}
 
 	// ── Gráfica ventas por día ───────────────────────────────────────────
+	const horaCorta = (ts: number) => new Date(ts).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Mexico_City' });
 	const maxVentaDia = $derived(Math.max(1, ...data.resumenVentas.map((r) => r.totalVentas)));
 
 	// ── Horas pico: calcular barra máxima ───────────────────────────────
@@ -253,6 +254,42 @@
 			<div class="gd-leyenda">
 				<span class="gd-ley-item"><span class="gd-dot gd-dot-ef"></span> Efectivo</span>
 				<span class="gd-ley-item"><span class="gd-dot gd-dot-tj"></span> Tarjeta</span>
+			</div>
+		</div>
+	{/if}
+
+	<!-- ── Turnos de caja, cada uno por separado ─────────────────────────── -->
+	{#if data.turnosDetalle.length > 0}
+		<div class="panel">
+			<p class="etiqueta" style="margin-bottom: var(--sp-3)">Cierres de turno</p>
+			<div class="tabla-scroll">
+				<table>
+					<thead>
+						<tr>
+							<th>Fecha</th><th>Quién</th><th>Horario</th>
+							<th class="num">Efectivo</th><th class="num">Tarjeta</th><th class="num">Propinas</th>
+							<th class="num">Debía haber</th><th class="num">Contó</th><th class="num">Sobra / falta</th><th>Entregó</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each data.turnosDetalle as t (t.id)}
+							<tr>
+								<td>{t.fecha}</td>
+								<td><strong>{t.nombre}</strong></td>
+								<td>{horaCorta(t.abiertoEn)} – {t.cerradoEn ? horaCorta(t.cerradoEn) : 'abierto'}</td>
+								<td class="num">{pesos(t.efectivo)}</td>
+								<td class="num">{pesos(t.tarjeta)}</td>
+								<td class="num">{pesos(t.propinas)}</td>
+								<td class="num">{pesos(t.esperado)}</td>
+								<td class="num">{t.efectivoContado != null ? pesos(t.efectivoContado) : '—'}</td>
+								<td class="num" style:color={t.sobrante == null || t.sobrante === 0 ? undefined : t.sobrante > 0 ? '#7a5300' : '#9b2c1f'}>
+									{t.sobrante == null ? (t.tipoCierre === 'parcial' ? 'parcial' : '—') : t.sobrante === 0 ? 'Cuadra' : t.sobrante > 0 ? `+${pesos(t.sobrante)}` : `−${pesos(-t.sobrante)}`}
+								</td>
+								<td>{t.montoEntrega ? `${pesos(t.montoEntrega)} · ${t.entregaA === 'Bolsa' ? '👜 Bolsa' : t.entregaA}` : '—'}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
 			</div>
 		</div>
 	{/if}

@@ -99,6 +99,13 @@
       "when": 1797477158000,
       "tag": "0013_whatsapp_oficial",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1797994000000,
+      "tag": "0014_cierre_turno",
+      "breakpoints": true
     }
   ]
 }

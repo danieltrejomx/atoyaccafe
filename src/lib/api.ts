@@ -43,6 +43,8 @@ export interface AvisosResp {
 	usuarios: { id: number; nombre: string }[];
 }
 
+import type { CierreTurno, ResumenTurno } from '$lib/portal/cierre';
+
 export interface ChecklistItem {
 	id: number;
 	fecha: string;
@@ -122,8 +124,9 @@ export function crearApi(f?: typeof fetch) {
 		// Turno de caja
 		turnoActivo: () => pedir<{ turno: TurnoCaja | null }>('/api/turno-caja'),
 		abrirTurno: (cajaInicial: number) => pedir<{ turno: TurnoCaja }>('/api/turno-caja', 'POST', { cajaInicial }),
-		cerrarTurno: (p: { cajaCierre: number; tipoCierre: 'parcial' | 'total'; propinas?: number; entregaA?: string; montoEntrega?: number }) =>
-			pedir<{ ok: true; turno: TurnoCaja }>('/api/turno-caja', 'PATCH', p),
+		resumenTurnoAbierto: () => pedir<ResumenTurno>('/api/turno-caja/resumen'),
+		cerrarTurno: (p: { efectivoContado: number; entregaA: string } | { olvidado: true }) =>
+			pedir<{ ok: true; cierre?: CierreTurno }>('/api/turno-caja', 'PATCH', p),
 		// Caja
 		movimientosCaja: (fecha?: string, rango?: { desde: string; hasta: string }) =>
 			pedir<CajaMov[]>(`/api/caja${rango ? `?desde=${rango.desde}&hasta=${rango.hasta}` : fecha ? `?fecha=${fecha}` : ''}`),

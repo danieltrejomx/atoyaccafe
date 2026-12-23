@@ -1,6 +1,7 @@
-import { and, eq, gte, lte, like } from 'drizzle-orm';
+import { and, desc, eq, gte, lte, like } from 'drizzle-orm';
 import { getDb, schema } from '$lib/server/db';
 import { env } from '$lib/server/env';
+import { resumenTurno } from '$lib/server/cierre-turno';
 import type { PageServerLoad } from './$types';
 
 const { pedidos, pedidoItems, usuarios, turnosCaja, asistencia, checklist, movimientosCaja } = schema;
@@ -384,7 +385,24 @@ export const load: PageServerLoad = ({ url }) => {
 		};
 	}).sort((a, b) => b.totalVentas - a.totalVentas);
 
+	// Cada turno de caja por separado, con su cierre.
+	const turnosCaja_ = db
+		.select({ id: turnosCaja.id, fecha: turnosCaja.fecha, nombre: usuarios.nombre, cerradoEn: turnosCaja.cerradoEn, tipoCierre: turnosCaja.tipoCierre,
+			efectivoContado: turnosCaja.efectivoContado, sobrante: turnosCaja.sobrante, entregaA: turnosCaja.entregaA, montoEntrega: turnosCaja.montoEntrega, cajaCierre: turnosCaja.cajaCierre })
+		.from(turnosCaja)
+		.innerJoin(usuarios, eq(usuarios.id, turnosCaja.usuarioId))
+		.where(and(gte(turnosCaja.fecha, fechaInicio), lte(turnosCaja.fecha, fechaFin)))
+		.orderBy(desc(turnosCaja.id))
+		.all();
+	const turnosDetalle = turnosCaja_.map((t) => {
+		try {
+			const r = resumenTurno(t.id);
+			return { ...t, abiertoEn: r.abiertoEn, efectivo: r.efectivo, tarjeta: r.tarjeta, propinas: r.propinasNetas, esperado: r.esperado };
+		} catch { return null; }
+	}).filter((t): t is NonNullable<typeof t> => !!t);
+
 	return {
+		turnosDetalle,
 		pedidosCupon,
 		resumenVentas,
 		totalesRango,

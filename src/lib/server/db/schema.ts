@@ -177,6 +177,14 @@ export const turnosCaja = sqliteTable(
 		cajaInicial: integer('caja_inicial').notNull(),
 		cajaCierre: integer('caja_cierre'),
 		tipoCierre: text('tipo_cierre', { enum: ['parcial', 'total'] }),
+		/** Cierre: efectivo que contó quien cerró, lo que debía haber y la diferencia (+ sobra, − falta). */
+		efectivoContado: integer('efectivo_contado'),
+		esperado: integer('esperado'),
+		sobrante: integer('sobrante'),
+		/** A quién se entregó lo que pasa de $400: Aldo, Oscar, Jen o Bolsa. */
+		entregaA: text('entrega_a'),
+		montoEntrega: integer('monto_entrega'),
+		propinas: integer('propinas'),
 		abiertoEn: integer('abierto_en').notNull().$defaultFn(ahora),
 		cerradoEn: integer('cerrado_en')
 	},
