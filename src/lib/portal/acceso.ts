@@ -4,8 +4,7 @@ export const NAV: { href: string; texto: string; roles: Rol[] }[] = [
 	{ href: '/portal', texto: 'Monitor', roles: ['admin', 'caja', 'cocina'] },
 	{ href: '/portal/mesas', texto: 'Mesas', roles: ['admin', 'caja'] },
 	{ href: '/portal/caja', texto: 'Caja', roles: ['admin', 'caja'] },
-	{ href: '/portal/horarios', texto: 'Horarios', roles: ['admin', 'caja', 'cocina'] },
-	{ href: '/portal/tareas', texto: 'Tareas', roles: ['admin', 'caja', 'cocina'] },
+	{ href: '/portal/tareas', texto: 'Tareas y horarios', roles: ['admin', 'caja', 'cocina'] },
 	// { href: '/portal/avisos', texto: 'Avisos', roles: ['admin', 'caja', 'cocina'] },
 	{ href: '/portal/revision', texto: 'Insumos', roles: ['admin', 'caja'] },
 	{ href: '/portal/whatsapp', texto: 'WhatsApp', roles: ['admin', 'caja'] },
@@ -16,7 +15,8 @@ export const NAV: { href: string; texto: string; roles: Rol[] }[] = [
 /** Páginas que no salen en el menú pero siguen existiendo. */
 const OCULTAS: { href: string; roles: Rol[] }[] = [
 	{ href: '/portal/insumos', roles: ['admin', 'caja', 'cocina'] },
-	{ href: '/portal/login', roles: ['admin', 'caja', 'cocina'] }
+	{ href: '/portal/login', roles: ['admin', 'caja', 'cocina'] },
+	{ href: '/portal/horarios', roles: ['admin', 'caja', 'cocina'] }
 ];
 
 /** Cerrado por defecto: una ruta del portal que no esté declarada es solo de admin. */

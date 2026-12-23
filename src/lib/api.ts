@@ -53,6 +53,8 @@ export interface ChecklistItem {
 	usuarioId: number | null;
 	completadoEn: number;
 	retardo?: boolean;
+	/** Nombre de quien la marcó. */
+	usuario?: string | null;
 }
 
 export interface HorarioCelda {
@@ -150,7 +152,7 @@ export function crearApi(f?: typeof fetch) {
 		abrirMesa: (numero: number) => pedir<Mesa>('/api/mesas', 'POST', { numero }),
 		cerrarMesa: (id: number) => pedir<Mesa>(`/api/mesas/${id}`, 'PATCH', { accion: 'cerrar' }),
 		// Checklist
-		checklist: () => pedir<ChecklistItem[]>('/api/checklist'),
+		checklist: (fecha?: string) => pedir<ChecklistItem[]>(`/api/checklist${fecha ? `?fecha=${fecha}` : ''}`),
 		completarTarea: async (tarea: string, ronda: number, foto?: File, nota?: string) => {
 			const form = new FormData();
 			form.append('tarea', tarea);
