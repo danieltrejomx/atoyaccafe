@@ -29,18 +29,14 @@
 	let filtroUsuario = $state<string>('todos');
 	let filtroTipoMov = $state<string>('todos');
 	let verDetalle = $state<number | null>(null);
-	let mostrarCierre = $state(false);
 
 	import { page } from '$app/state';
-	let { data: pageData } = $props() as { data: { nombres: string[] } };
 	const esAdmin = $derived((page.data as any)?.usuario?.rol === 'admin');
 	const miNombre = $derived((page.data as any)?.usuario?.nombre as string);
-	let nombresUsuarios = $state<string[]>(pageData?.nombres ?? []);
 	const personas = $derived(() => {
 		if (!esAdmin) return []; // caja no ve pestañas de otros
-		const deMov = movimientos.map(m => m.usuario).filter(Boolean) as string[];
-		const todos = [...new Set([...nombresUsuarios, ...deMov])];
-		return todos.sort();
+		// Solo quienes tuvieron turno en esas fechas (abrieron caja).
+		return [...new Set(movimientos.filter(m => m.tipo === 'fondo_inicial' && m.usuario).map(m => m.usuario!))].sort();
 	});
 	const movsFiltrados = $derived(() => {
 		// Caja solo ve sus propios movimientos
@@ -112,7 +108,6 @@
 	});
 
 	const comisionTerminal = 0.025;
-	const porcentajeAdmin = 0.20;
 
 	// Mapear pedidoId → resumen de items para tooltip
 	const pedidoResumen = $derived(() => {
@@ -149,7 +144,6 @@
 	});
 	const propinasFiltradas = $derived(pedidosFiltrados().reduce((s, p) => s + (p.propina ?? 0), 0));
 	const propinaNeta = $derived(Math.round(propinasFiltradas * (1 - comisionTerminal)));
-	const factorEmpleado = $derived(esAdmin ? 1 : (1 - porcentajeAdmin));
 
 	// Propinas desglosadas por persona
 	const propinasPorPersona = $derived(() => {
@@ -311,7 +305,7 @@
 
 	// Corte del día por persona (solo quienes manejaron la caja)
 	const corteDia = $derived(() => {
-		const personas: { nombre: string; fondo: number; ventasEf: number; ventasTj: number; gastos: number; propinas: number; propinaTarjeta: number; jenRetirado: number; detalleGastos: { concepto: string; monto: number }[]; saldoInicial: number; saldoFinal: number }[] = [];
+		const personas: { nombre: string; desde: number; clave: string; fondo: number; ventasEf: number; ventasTj: number; gastos: number; propinas: number; propinaTarjeta: number; entregado: number; detalleGastos: { concepto: string; monto: number }[]; saldoInicial: number; saldoFinal: number }[] = [];
 		const ordenPersonas: string[] = [];
 		const porPersona = new Map<string, typeof personas[0]>();
 
@@ -322,9 +316,10 @@
 		).reverse();
 
 		for (const m of movsCaja) {
-			const nombre = m.usuario || 'Sin asignar';
+			// Un bloque por turno (si alguien abre dos turnos el mismo día, salen separados).
+			const nombre = m.turnoId ? `t${m.turnoId}` : (m.usuario || 'Sin asignar');
 			if (!porPersona.has(nombre)) {
-				const p = { nombre, fondo: 0, ventasEf: 0, ventasTj: 0, gastos: 0, propinas: 0, propinaTarjeta: 0, jenRetirado: 0, detalleGastos: [] as { concepto: string; monto: number }[], saldoInicial: 0, saldoFinal: 0 };
+				const p = { nombre: m.usuario || 'Sin asignar', desde: m.creadoEn, clave: nombre, fondo: 0, ventasEf: 0, ventasTj: 0, gastos: 0, propinas: 0, propinaTarjeta: 0, entregado: 0, detalleGastos: [] as { concepto: string; monto: number }[], saldoInicial: 0, saldoFinal: 0 };
 				porPersona.set(nombre, p);
 				ordenPersonas.push(nombre);
 			}
@@ -334,6 +329,7 @@
 			else if (m.tipo === 'venta_tarjeta') p.ventasTj += m.monto;
 			else if (m.tipo === 'retiro') {
 				if (m.concepto?.toLowerCase().includes('propina')) p.propinas += m.monto;
+				else if (/^(entrega a |bolsa de cierre)/i.test(m.concepto ?? '')) p.entregado += m.monto;
 				else { p.gastos += m.monto; p.detalleGastos.push({ concepto: m.concepto || 'Retiro', monto: m.monto }); }
 			}
 			else if (m.tipo === 'gasto') { p.gastos += m.monto; p.detalleGastos.push({ concepto: m.concepto || 'Gasto', monto: m.monto }); }
@@ -348,13 +344,9 @@
 		let saldoAcumulado = 0;
 		for (const nombre of personasCaja) {
 			const p = porPersona.get(nombre)!;
-			if (personas.length === 0) {
-				p.saldoInicial = p.fondo;
-			} else {
-				p.saldoInicial = saldoAcumulado;
-			}
+			p.saldoInicial = p.fondo;
 			p.saldoFinal = p.saldoInicial + p.ventasEf - p.gastos - p.propinas;
-			saldoAcumulado = p.saldoFinal;
+			saldoAcumulado += p.saldoFinal - p.entregado;
 			personas.push(p);
 		}
 
@@ -367,27 +359,35 @@
 				if (p) p.propinaTarjeta += ped.propina;
 			}
 		}
-		// Detectar retiros de Jen (concepto contiene "jen" o "admin" + "propina")
-		const retirosJen = [...movimientos].filter(m =>
-			m.tipo === 'retiro' && m.concepto?.toLowerCase().includes('propina') &&
-			(m.concepto?.toLowerCase().includes('jen') || m.concepto?.toLowerCase().includes('admin'))
-		);
-		const totalJenRetirado = retirosJen.reduce((s, m) => s + m.monto, 0);
-
 		const totalEntroEf = personas.reduce((s, p) => s + p.ventasEf, 0);
 		const totalGastosDia = personas.reduce((s, p) => s + p.gastos, 0);
 		const totalPropinasDia = personas.reduce((s, p) => s + p.propinas, 0);
 		const netoEfectivo = totalEntroEf - totalGastosDia - totalPropinasDia;
 
-		const totalPropinaTarjeta = personas.reduce((s, p) => s + p.propinaTarjeta, 0);
-		const jenDebeSacar = Math.round(totalPropinaTarjeta * (1 - comisionTerminal) * porcentajeAdmin);
-		const jenFalta = Math.max(0, jenDebeSacar - totalJenRetirado);
+		return { personas, totalCaja: saldoAcumulado, totalEntroEf, totalGastosDia, totalPropinasDia, netoEfectivo };
+	});
 
-		const estPropEfectivo = Math.round(totalEntroEf * 0.05);
-		const jenEstEfectivo = Math.round(estPropEfectivo * porcentajeAdmin);
-		const jenTotalEstimado = jenDebeSacar + jenEstEfectivo;
-
-		return { personas, totalCaja: saldoAcumulado, totalEntroEf, totalGastosDia, totalPropinasDia, netoEfectivo, jenDebeSacar, totalJenRetirado, jenFalta, estPropEfectivo, jenEstEfectivo, jenTotalEstimado };
+	const PLATAFORMAS = ['didi', 'rappi', 'uber'] as const;
+	const NOMBRE_PLAT: Record<string, string> = { didi: 'DiDi', rappi: 'Rappi', uber: 'Uber Eats' };
+	/** Resumen del día para socios y supervisora: efectivo, tarjeta, plataformas y propinas. */
+	const resumenDia = $derived.by(() => {
+		const pagados = pedidosDia.filter(p => p.pagoEstado === 'pagado' && p.estado !== 'cancelado');
+		// Efectivo y tarjeta: lo que de verdad se cobró en caja.
+		const movEf = movimientos.filter(m => m.tipo === 'venta_efectivo');
+		const movTj = movimientos.filter(m => m.tipo === 'venta_tarjeta');
+		const sum = (l: Pedido[]) => l.reduce((s, p) => s + p.total, 0);
+		const plataformas = PLATAFORMAS.map(c => {
+			const l = pagados.filter(p => p.canal === c);
+			return { nombre: NOMBRE_PLAT[c], pedidos: l.length, total: sum(l) };
+		});
+		const propBruto = pagados.reduce((s, p) => s + (p.propina ?? 0), 0);
+		return {
+			efectivo: { pedidos: movEf.length, total: movEf.reduce((s, m) => s + m.monto, 0) },
+			tarjeta: { pedidos: movTj.length, total: movTj.reduce((s, m) => s + m.monto, 0) },
+			plataformas,
+			totalPlataformas: plataformas.reduce((s, x) => s + x.total, 0),
+			propinas: { bruto: propBruto, neto: Math.round(propBruto * (1 - comisionTerminal)) }
+		};
 	});
 
 	onMount(() => {
@@ -408,9 +408,6 @@
 		<h1>Caja</h1>
 		{#if esHoy && enTurno()}
 			<span class="turno"><span class="bt-dot"></span>{enTurno()} en turno</span>
-			{#if esAdmin}
-				<button class="btn-texto" onclick={() => (mostrarCierre = !mostrarCierre)}>{mostrarCierre ? 'Ocultar cierre' : 'Simular cierre'}</button>
-			{/if}
 		{/if}
 		<div class="fecha-controles">
 			{#if personas().length > 0}
@@ -427,53 +424,6 @@
 			<button class="btn-texto" disabled={esHoy} onclick={() => cambiarFechas(hoyStr(), hoyStr())}>Hoy</button>
 		</div>
 	</header>
-
-	{#if mostrarCierre && esAdmin}
-		<div class="panel panel-cierre">
-			<h2>Simulaci&oacute;n de cierre</h2>
-			<p class="sub">As&iacute; quedar&iacute;a el corte si se cierra ahorita.</p>
-			<div class="corte-flujo">
-				{#each corteDia().personas as p, idx}
-					<div class="corte-persona">
-						<div class="cp-header">
-							<strong>{p.nombre}</strong>
-							{#if idx === 0}<span class="cp-badge">Abri&oacute; turno</span>{/if}
-							{#if idx === corteDia().personas.length - 1}<span class="cp-badge cp-badge-activo">En turno</span>{/if}
-						</div>
-						<div class="cp-caja-row">
-							<div class="cp-lineas">
-								<div class="cp-linea"><span>{idx === 0 ? 'Fondo inicial' : 'Recibi&oacute; en caja'}</span><span class="cp-monto">{pesos(p.saldoInicial)}</span></div>
-								<div class="cp-linea verde-t"><span>+ Ventas efectivo</span><span class="cp-monto">+{pesos(p.ventasEf)}</span></div>
-								{#if p.gastos > 0}
-									<div class="cp-linea rojo-t"><span>- Gastos/retiros</span><span class="cp-monto">-{pesos(p.gastos)}</span></div>
-									{#each p.detalleGastos as g}
-										<div class="cp-linea cp-sub"><span>{g.concepto}</span><span class="cp-monto">-{pesos(g.monto)}</span></div>
-									{/each}
-								{/if}
-								{#if p.propinas > 0}
-									<div class="cp-linea rojo-t"><span>- Propinas</span><span class="cp-monto">-{pesos(p.propinas)}</span></div>
-								{/if}
-								<div class="cp-linea cp-total"><span>= Deja en caja</span><span class="cp-monto">{pesos(p.saldoFinal)}</span></div>
-							</div>
-							{#if p.ventasTj > 0}
-								<div class="cp-tarjeta-aside">
-									<span class="cp-tj-label">Tarjeta</span>
-									<span class="cp-tj-monto">{pesos(p.ventasTj)}</span>
-								</div>
-							{/if}
-						</div>
-					</div>
-					{#if idx < corteDia().personas.length - 1}
-						<div class="cp-flecha">&#8595;</div>
-					{/if}
-				{/each}
-				<div class="corte-final">
-					<span>Debe haber en caja</span>
-					<strong>{pesos(corteDia().totalCaja)}</strong>
-				</div>
-			</div>
-		</div>
-	{/if}
 
 	<!-- ── Números del día ── -->
 	<section class="panel kpis">
@@ -511,9 +461,9 @@
 			<span class="k-sub">Efectivo físico</span>
 		</div>
 		<div>
-			<span class="k-etq">{esAdmin ? 'Propinas netas' : 'Propinas (tu parte)'}</span>
-			<strong>{pesos(Math.round(propinaNeta * factorEmpleado))}</strong>
-			{#if esAdmin}<span class="k-sub">Empleados {pesos(Math.round(propinaNeta * (1 - porcentajeAdmin)))}, administración {pesos(Math.round(propinaNeta * porcentajeAdmin))}</span>{/if}
+			<span class="k-etq">Propinas del día</span>
+			<strong>{pesos(propinaNeta)}</strong>
+			<span class="k-sub">Ya sin 2.5% de terminal</span>
 		</div>
 	</section>
 
@@ -563,22 +513,18 @@
 			<div class="t-cab"><h2>Propinas</h2></div>
 			{#each propinasPorPersona() as pp}
 				<details class="prop">
-					<summary><span>{pp.nombre}</span><strong class="verde">{pesos(Math.round(pp.neto * factorEmpleado))}</strong></summary>
+					<summary><span>{pp.nombre}</span><strong class="verde">{pesos(pp.neto)}</strong></summary>
 					{#each pp.pedidos as ped}
-						<div class="prop-fila"><span>{ped.etiqueta}{#if ped.metodo} ({ped.metodo}){/if}</span><span>{pesos(Math.round(ped.propina * (1 - comisionTerminal) * factorEmpleado))}</span></div>
+						<div class="prop-fila"><span>{ped.etiqueta}{#if ped.metodo} ({ped.metodo}){/if}</span><span>{pesos(Math.round(ped.propina * (1 - comisionTerminal)))}</span></div>
 					{/each}
-					<div class="prop-fila"><span>Sin descontar {esAdmin ? 'terminal' : 'terminal ni administración'}</span><span>{pesos(pp.bruto)}</span></div>
+					<div class="prop-fila prop-bruto"><span>Bruto (antes de 2.5% terminal)</span><span>{pesos(pp.bruto)}</span></div>
 				</details>
 			{:else}
 				<p class="k-sub">Sin propinas con tarjeta.</p>
 			{/each}
-			{#if esAdmin && ventasEfectivo > 0}
-				<details class="prop">
-					<summary><span>En efectivo (estimado)</span><strong>~{pesos(Math.round(ventasEfectivo * 0.05))}</strong></summary>
-					<div class="prop-fila"><span>Si la mitad deja 10%</span><span>{pesos(Math.round(ventasEfectivo * 0.05))}</span></div>
-					<div class="prop-fila"><span>Empleados (80%)</span><span>{pesos(Math.round(ventasEfectivo * 0.05 * 0.8))}</span></div>
-					<div class="prop-fila"><span>Supervisor (20%)</span><span>{pesos(Math.round(ventasEfectivo * 0.05 * 0.2))}</span></div>
-				</details>
+			{#if propinasPorPersona().length > 0}
+				<div class="prop-total"><span>Total propinas</span><strong>{pesos(propinaNeta)}</strong></div>
+				<div class="prop-fila prop-bruto"><span>Bruto (antes de 2.5% terminal)</span><span>{pesos(propinasFiltradas)}</span></div>
 			{/if}
 		</div>
 
@@ -618,23 +564,20 @@
 	<div class="caja-col-corte">
 	{#if corteDia().personas.length > 0 && filtroUsuario === 'todos'}
 		{@const personasCorte = corteDia().personas}
-		{@const totalTarjeta = personasCorte.reduce((s, p) => s + p.ventasTj, 0)}
 		<div class="panel">
 			<h2>Corte del día</h2>
 
-			<p class="cp-seccion-titulo">EFECTIVO (lo que hay en la caja)</p>
 			<div class="corte-flujo">
 				{#each personasCorte as p, idx}
 					<div class="corte-persona">
 						<div class="cp-header">
-							<strong>{p.nombre}</strong>
-							{#if idx === 0}<span class="cp-badge">Abrió turno</span>{/if}
-							{#if idx === personasCorte.length - 1}<span class="cp-badge cp-badge-activo">En turno</span>{/if}
+							<strong>{p.nombre}</strong> <span class="k-sub">desde {hora(p.desde)}</span>
+							{#if enTurno() === p.nombre && esHoy}<span class="cp-badge cp-badge-activo">En turno</span>{/if}
 						</div>
 						
 							<div class="cp-caja-row">
 								<div class="cp-lineas">
-									<div class="cp-linea"><span>{idx === 0 ? 'Fondo inicial' : 'Recibió en caja'}</span><span class="cp-monto">{pesos(p.saldoInicial)}</span></div>
+									<div class="cp-linea"><span>Fondo inicial</span><span class="cp-monto">{pesos(p.saldoInicial)}</span></div>
 									<div class="cp-linea verde-t"><span>+ Ventas efectivo</span><span class="cp-monto">+{pesos(p.ventasEf)}</span></div>
 									{#if p.gastos > 0}
 										<div class="cp-linea rojo-t"><span>- Gastos/retiros</span><span class="cp-monto">-{pesos(p.gastos)}</span></div>
@@ -645,7 +588,11 @@
 									{#if p.propinas > 0}
 										<div class="cp-linea rojo-t"><span>- Propinas</span><span class="cp-monto">-{pesos(p.propinas)}</span></div>
 									{/if}
-									<div class="cp-linea cp-total"><span>= Dejó en caja</span><span class="cp-monto">{pesos(p.saldoFinal)}</span></div>
+									<div class="cp-linea cp-total"><span>= Debe tener</span><span class="cp-monto">{pesos(p.saldoFinal)}</span></div>
+									{#if p.entregado > 0}
+										<div class="cp-linea rojo-t"><span>- Entregó / bolsa al cerrar</span><span class="cp-monto">-{pesos(p.entregado)}</span></div>
+										<div class="cp-linea cp-total"><span>= Quedó en caja</span><span class="cp-monto">{pesos(p.saldoFinal - p.entregado)}</span></div>
+									{/if}
 								</div>
 								{#if p.ventasTj > 0}
 									<div class="cp-tarjeta-aside">
@@ -655,115 +602,25 @@
 								{/if}
 							</div>
 					</div>
-					{#if idx < personasCorte.length - 1}
-						<div class="cp-flecha">&#8595;</div>
-					{/if}
 				{/each}
-				<div class="corte-final">
-					<span>Debe haber en caja (efectivo)</span>
-					<strong>{pesos(corteDia().totalCaja)}</strong>
-				</div>
-
-				<div class="jen-bloque">
-					<div class="jen-header">
-						<strong>Jen · 20% propinas</strong>
-						{#if corteDia().jenDebeSacar > 0}
-							{#if corteDia().jenFalta === 0}
-								<span class="jen-ok">Tarjeta retirado</span>
-							{:else}
-								<span class="jen-pendiente">Pendiente</span>
-							{/if}
-						{/if}
-					</div>
-					{#if corteDia().jenDebeSacar > 0}
-						<div class="jen-detalle">
-							<span>Tarjeta (20% neto)</span>
-							<strong>{pesos(corteDia().jenDebeSacar)}</strong>
-						</div>
-						{#if corteDia().totalJenRetirado > 0}
-							<div class="jen-detalle">
-								<span>Ya retiró</span>
-								<span>-{pesos(corteDia().totalJenRetirado)}</span>
-							</div>
-						{/if}
-						{#if corteDia().jenFalta > 0}
-							<div class="jen-detalle jen-falta">
-								<span>Falta que retire</span>
-								<strong>{pesos(corteDia().jenFalta)}</strong>
-							</div>
-						{/if}
-					{:else}
-						<div class="jen-detalle" style="color:var(--c-texto-suave)">
-							<span>Tarjeta</span>
-							<span>$0</span>
-						</div>
-					{/if}
-					<div class="jen-detalle" style="color:var(--c-texto-suave);font-style:italic">
-						<span>Efectivo aprox (~50% dejan ~10%)</span>
-						<span>~{pesos(corteDia().estPropEfectivo)}</span>
-					</div>
-					<div class="jen-detalle" style="font-style:italic">
-						<span>20% Jen (efectivo aprox)</span>
-						<span>~{pesos(corteDia().jenEstEfectivo)}</span>
-					</div>
-					<div class="jen-detalle" style="border-top:1px solid #ffe082;padding-top:var(--sp-1);margin-top:var(--sp-1);font-weight:700">
-						<span>Total estimado Jen</span>
-						<strong>~{pesos(corteDia().jenTotalEstimado)}</strong>
-					</div>
-				</div>
 			</div>
 
-			<p class="cp-seccion-titulo" style="margin-top:var(--sp-4)">RESUMEN DEL DIA (sin fondo de $400)</p>
-			<div class="corte-flujo">
-				<div class="corte-persona">
-					<div class="cp-lineas">
-						<div class="cp-linea verde-t"><span>Total entro en efectivo</span><span class="cp-monto">+{pesos(corteDia().totalEntroEf)}</span></div>
-						{#if corteDia().totalGastosDia > 0}
-							<div class="cp-linea rojo-t"><span>Total gastos/retiros</span><span class="cp-monto">-{pesos(corteDia().totalGastosDia)}</span></div>
-						{/if}
-						{#if corteDia().totalPropinasDia > 0}
-							<div class="cp-linea rojo-t"><span>Total propinas retiradas</span><span class="cp-monto">-{pesos(corteDia().totalPropinasDia)}</span></div>
-						{/if}
-						<div class="cp-linea cp-total"><span>Neto efectivo del dia</span><span class="cp-monto">{pesos(corteDia().netoEfectivo)}</span></div>
+			{#if esAdmin}
+				{@const rd = resumenDia}
+				<h2 style="margin-top:var(--sp-5)">Resumen del día</h2>
+				<div class="rd-grid">
+					<div class="rd"><span class="k-etq">💵 Efectivo</span><strong>{pesos(rd.efectivo.total)}</strong><span class="k-sub">{rd.efectivo.pedidos} pedidos</span></div>
+					<div class="rd"><span class="k-etq">💳 Tarjeta</span><strong>{pesos(rd.tarjeta.total)}</strong><span class="k-sub">{rd.tarjeta.pedidos} pedidos · cotejar con terminal</span></div>
+					<div class="rd"><span class="k-etq">🛵 Plataformas</span><strong>{pesos(rd.totalPlataformas)}</strong>
+						{#each rd.plataformas as pl}<span class="k-sub">{pl.nombre}: {pesos(pl.total)} ({pl.pedidos})</span>{/each}
 					</div>
+					<div class="rd"><span class="k-etq">🤝 Propinas</span><strong>{pesos(rd.propinas.neto)}</strong><span class="k-sub">Bruto {pesos(rd.propinas.bruto)} − 2.5% terminal</span></div>
 				</div>
-				<div class="corte-final">
-					<span>En caja: $400 fondo + {pesos(corteDia().netoEfectivo)} neto</span>
-					<strong>{pesos(corteDia().totalCaja)}</strong>
-				</div>
-			</div>
-
-			{#if totalTarjeta > 0}
-				<p class="cp-seccion-titulo" style="margin-top:var(--sp-4)">TARJETA (cotejar con terminal)</p>
-				<div class="corte-flujo">
-					{#each personasCorte.filter(p => p.ventasTj > 0) as p}
-						<div class="corte-persona cp-tarjeta-card">
-							<div class="cp-header"><strong>{p.nombre}</strong></div>
-							<div class="cp-lineas">
-								<div class="cp-linea"><span>Ventas tarjeta</span><span class="cp-monto cp-tj">{pesos(p.ventasTj)}</span></div>
-							</div>
-						</div>
-					{/each}
-					<div class="corte-final corte-final-tj">
-						<span>Total tarjeta (debe coincidir con terminal)</span>
-						<strong>{pesos(totalTarjeta)}</strong>
-					</div>
+				<div class="corte-final" style="background:var(--c-bosque);border-color:var(--c-bosque);margin-top:var(--sp-3)">
+					<span style="color:#fff">Total vendido</span>
+					<strong style="color:#fff">{pesos(rd.efectivo.total + rd.tarjeta.total + rd.totalPlataformas)}</strong>
 				</div>
 			{/if}
-
-			<p class="cp-seccion-titulo" style="margin-top:var(--sp-4)">LO QUE GENERO EL DIA</p>
-			<div class="corte-flujo">
-				<div class="corte-persona">
-					<div class="cp-lineas">
-						<div class="cp-linea verde-t"><span>Efectivo neto</span><span class="cp-monto">+{pesos(corteDia().netoEfectivo)}</span></div>
-						<div class="cp-linea" style="color:var(--c-nuevo,#42a5f5)"><span>Tarjeta</span><span class="cp-monto">+{pesos(totalTarjeta)}</span></div>
-					</div>
-				</div>
-				<div class="corte-final" style="background:var(--c-bosque);border-color:var(--c-bosque)">
-					<span style="color:#fff">Total neto del dia</span>
-					<strong style="color:#fff">{pesos(corteDia().netoEfectivo + totalTarjeta)}</strong>
-				</div>
-			</div>
 		</div>
 	{/if}
 
@@ -921,12 +778,6 @@
 	.caja-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); align-items: start; }
 	.caja-col-corte, .caja-col-movs { min-width: 0; }
 	@media (max-width: 1100px) { .caja-grid { grid-template-columns: 1fr; } }
-	.jen-bloque { margin-top: var(--sp-3); padding: var(--sp-3); background: #fff8e1; border: 1.5px solid #ffe082; border-radius: var(--r-lg); }
-	.jen-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--sp-2); }
-	.jen-ok { font: 600 var(--fs-12) var(--f-titulo); color: var(--c-listo); background: var(--c-listo-bg); padding: 2px 10px; border-radius: var(--r-pill); }
-	.jen-pendiente { font: 600 var(--fs-12) var(--f-titulo); color: #e65100; background: #fff3e0; padding: 2px 10px; border-radius: var(--r-pill); }
-	.jen-detalle { display: flex; justify-content: space-between; font-size: var(--fs-14); padding: 2px 0; }
-	.jen-falta { font-weight: 700; color: #e65100; }
 	.cp-tj { color: var(--c-nuevo, #42a5f5); }
 	.cp-caja-row { display: flex; gap: var(--sp-3); align-items: flex-start; }
 	.cp-caja-row .cp-lineas { flex: 1; }
@@ -991,6 +842,11 @@
 	.chip-tipo.salida { background: var(--c-cancelado-bg); color: var(--c-cancelado); }
 	.nueva { background: var(--c-listo-bg); }
 
+	.prop-total { display: flex; justify-content: space-between; margin-top: var(--sp-3); padding-top: var(--sp-2); border-top: 1px solid var(--c-linea); font-weight: 700; }
+	.prop-bruto { color: var(--c-texto-suave); }
+	.rd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--sp-3); margin-top: var(--sp-2); }
+	.rd { display: flex; flex-direction: column; gap: 2px; padding: var(--sp-3); border: 1px solid var(--c-linea); border-radius: var(--r-md); }
+	.rd strong { font: 700 1.35rem / 1.2 var(--f-titulo); }
 	/* Responsive */
 	@media (max-width: 1000px) {
 		.tres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -998,7 +854,8 @@
 	}
 	@media (max-width: 700px) {
 		.fecha-controles { margin-left: 0; flex-wrap: wrap; }
-		.kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+		.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); }
+		.kpis > div:last-child { grid-column: 1 / -1; }
 		.kpis > div + div { border-left: 0; padding-left: 0; }
 		.kpis strong { font-size: var(--fs-24); }
 		.tres, .tres.dos { grid-template-columns: minmax(0, 1fr); }

@@ -34,6 +34,7 @@ export const GET: RequestHandler = ({ locals, url }) =>
 				concepto: schema.movimientosCaja.concepto,
 				usuarioId: schema.movimientosCaja.usuarioId,
 				pedidoId: schema.movimientosCaja.pedidoId,
+				turnoId: schema.movimientosCaja.turnoId,
 				creadoEn: schema.movimientosCaja.creadoEn,
 				usuario: schema.usuarios.nombre
 			})

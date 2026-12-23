@@ -32,6 +32,7 @@ export interface CajaMov {
 	concepto: string | null;
 	usuarioId: number | null;
 	pedidoId: number | null;
+	turnoId?: number | null;
 	creadoEn: number;
 	usuario: string | null;
 }
