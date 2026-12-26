@@ -267,7 +267,7 @@
 		'Espresso': '/img/dishes/espresso.jpg',
 		'Latte': '/img/dishes/latte.jpg',
 		'Cappuccino': '/img/dishes/cappuccino.jpg',
-		'Tisana 500 ml': '/img/dishes/tisana.jpg',
+		'Tisana 500 ml': '/img/dishes/tizana.png',
 		'Agua de horchata 500 ml': '/img/dishes/horchata.jpg',
 		'Agua de jamaica 500 ml': '/img/dishes/jamaica.jpg',
 		'Coca-Cola 355 ml': '/img/dishes/coca-cola.png',
