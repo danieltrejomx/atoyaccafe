@@ -120,6 +120,13 @@
       "when": 1798320000000,
       "tag": "0016_menu_2027",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1798325000000,
+      "tag": "0017_lechitas",
+      "breakpoints": true
     }
   ]
 }
