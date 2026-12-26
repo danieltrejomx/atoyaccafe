@@ -19,7 +19,8 @@
 		'Ensaladas': ['Lechuga', 'Espinaca', 'Tomate cherry', 'Zanahoria', 'Pepino', 'Aguacate', 'Panela', 'Crotones', 'Semilla de girasol'],
 		'Chilaquiles': ['Totopos', 'Salsa verde', 'Crema', 'Queso', 'Cebolla', 'Aguacate', 'Cilantro'],
 		'Molletes': ['Bolillo', 'Frijoles', 'Queso manchego', 'Pico de gallo'],
-		'Chapatas': ['Pan', 'Panela', 'Queso manchego', 'Lechuga', 'Tomate', 'Mayonesa'],
+		'Sándwiches': ['Panela', 'Queso manchego', 'Lechuga', 'Jitomate', 'Mayonesa', 'Aguacate'],
+		'Quesadillas': ['Lechuga', 'Crema', 'Salsa'],
 		'Fruta': ['Manzana', 'Plátano', 'Yogurt', 'Granola', 'Miel'],
 	};
 

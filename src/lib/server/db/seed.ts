@@ -181,17 +181,17 @@ const PRODUCTOS: Prod[] = [
 	// ── CHAPATAS ──
 	{
 		n: 'Chapata Jamón de pavo', d: 'Jamón de pavo (80 g), panela, queso manchego, lechuga, jitomate, cebolla y mayonesa.',
-		c: 'Chapatas', p: 80, f: '/img/dishes/chapata-jamon.jpg',
+		c: 'Sándwiches', p: 80, f: '/img/dishes/chapata-jamon.jpg',
 		rec: [...R_CHAPATA_BASE, ['Jamón de pavo', 1], ['Cebolla', 1], ...empaque], ops: [...acompChapata, ...panChapata]
 	},
 	{
 		n: 'Chapata de Pollo', d: 'Pollo a la plancha (120 g), panela, queso manchego, lechuga, jitomate y mayonesa.',
-		c: 'Chapatas', p: 95, f: '/img/dishes/chapata-pollo.jpg',
+		c: 'Sándwiches', p: 95, f: '/img/dishes/chapata-pollo.jpg',
 		rec: [...R_CHAPATA_BASE, ['Pechuga de pollo', 1], ...empaque], ops: [...acompChapata, ...panChapata]
 	},
 	{
 		n: 'Chapata Fajitas de res', d: 'Fajitas de res (120 g), panela, queso manchego, lechuga, jitomate y mayonesa.',
-		c: 'Chapatas', p: 105, f: '/img/dishes/chapata-res.jpg',
+		c: 'Sándwiches', p: 105, f: '/img/dishes/chapata-res.jpg',
 		rec: [...R_CHAPATA_BASE, ['Fajitas de res', 1], ...empaque], ops: [...acompChapata, ...panChapata]
 	},
 

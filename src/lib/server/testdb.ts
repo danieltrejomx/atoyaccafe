@@ -17,7 +17,7 @@ export async function fixture() {
 	const croissant = ins('Croissant', 3);
 	const panini = db
 		.insert(schema.productos)
-		.values({ nombre: 'Panini Jamón', categoria: 'Chapatas', precio: 65 })
+		.values({ nombre: 'Panini Jamón', categoria: 'Sándwiches', precio: 65 })
 		.returning()
 		.get();
 	const jugo = db
