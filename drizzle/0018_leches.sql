@@ -1,0 +1,13 @@
+UPDATE `opciones` SET `nombre`='Almendra' WHERE `grupo`='Leche' AND `nombre`='Almendra (+$10)' AND `producto_id` IN (SELECT `id` FROM `productos` WHERE `nombre` IN ('Latte','Cappuccino','Matcha latte','Matcha latte frío','Latte frío','2 Cappuccinos + Pastel'));
+--> statement-breakpoint
+UPDATE `opciones` SET `nombre`='Deslactosada', `precio_extra`=5 WHERE `grupo`='Leche' AND `nombre`='Deslactosada' AND `producto_id` IN (SELECT `id` FROM `productos` WHERE `nombre` IN ('Latte','Cappuccino','Matcha latte','Matcha latte frío','Latte frío','2 Cappuccinos + Pastel'));
+--> statement-breakpoint
+UPDATE `opciones` SET `nombre`='Almendra', `precio_extra`=10 WHERE `grupo`='Leche' AND `nombre`='Almendra' AND `producto_id` IN (SELECT `id` FROM `productos` WHERE `nombre` IN ('Latte','Cappuccino','Matcha latte','Matcha latte frío','Latte frío','2 Cappuccinos + Pastel'));
+--> statement-breakpoint
+INSERT INTO `opciones` (`producto_id`,`grupo`,`nombre`,`precio_extra`,`tipo`,`por_defecto`) SELECT p.`id`,'Leche','Entera',0,'unica',1 FROM `productos` p WHERE p.`nombre` IN ('Latte','Cappuccino','Matcha latte','Matcha latte frío','Latte frío','2 Cappuccinos + Pastel') AND p.`activo`=1 AND NOT EXISTS (SELECT 1 FROM `opciones` o WHERE o.`producto_id`=p.`id` AND o.`grupo`='Leche' AND o.`nombre`='Entera');
+--> statement-breakpoint
+INSERT INTO `opciones` (`producto_id`,`grupo`,`nombre`,`precio_extra`,`tipo`,`por_defecto`) SELECT p.`id`,'Leche','Deslactosada',5,'unica',0 FROM `productos` p WHERE p.`nombre` IN ('Latte','Cappuccino','Matcha latte','Matcha latte frío','Latte frío','2 Cappuccinos + Pastel') AND p.`activo`=1 AND NOT EXISTS (SELECT 1 FROM `opciones` o WHERE o.`producto_id`=p.`id` AND o.`grupo`='Leche' AND o.`nombre`='Deslactosada');
+--> statement-breakpoint
+INSERT INTO `opciones` (`producto_id`,`grupo`,`nombre`,`precio_extra`,`tipo`,`por_defecto`) SELECT p.`id`,'Leche','Almendra',10,'unica',0 FROM `productos` p WHERE p.`nombre` IN ('Latte','Cappuccino','Matcha latte','Matcha latte frío','Latte frío','2 Cappuccinos + Pastel') AND p.`activo`=1 AND NOT EXISTS (SELECT 1 FROM `opciones` o WHERE o.`producto_id`=p.`id` AND o.`grupo`='Leche' AND o.`nombre`='Almendra');
+--> statement-breakpoint
+INSERT INTO `opciones` (`producto_id`,`grupo`,`nombre`,`precio_extra`,`tipo`,`por_defecto`) SELECT p.`id`,'Leche','Soya',10,'unica',0 FROM `productos` p WHERE p.`nombre` IN ('Latte','Cappuccino','Matcha latte','Matcha latte frío','Latte frío','2 Cappuccinos + Pastel') AND p.`activo`=1 AND NOT EXISTS (SELECT 1 FROM `opciones` o WHERE o.`producto_id`=p.`id` AND o.`grupo`='Leche' AND o.`nombre`='Soya');
