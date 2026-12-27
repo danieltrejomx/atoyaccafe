@@ -3,7 +3,7 @@
 	import { NEGOCIO } from '$lib/sitio/negocio';
 </script>
 
-<Seo titulo="Pedir a domicilio" descripcion="Pide Atoyac a domicilio por DiDi Food, Rappi o Uber Eats. Ensaladas, chilaquiles, chapatas y café de grano." />
+<Seo titulo="Pedir a domicilio" descripcion="Pide Atoyac a domicilio por DiDi Food, Rappi o Uber Eats. Chilaquiles, quesadillas, sándwiches, ensaladas y café de grano." />
 
 <section class="seccion">
 	<div class="contenedor centro">

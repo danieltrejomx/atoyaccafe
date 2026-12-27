@@ -4,7 +4,7 @@
 	import { NEGOCIO, enlaceWa } from '$lib/sitio/negocio';
 </script>
 
-<Seo titulo="Inicio" descripcion="Ensaladas, chilaquiles, chapatas y café de grano en Santa Cruz Atoyac. Av. Popocatépetl 289, CDMX." />
+<Seo titulo="Inicio" descripcion="Chilaquiles, quesadillas, sándwiches, ensaladas y café de grano en Santa Cruz Atoyac. Av. Popocatépetl 289, CDMX." />
 
 <div class="linktree">
 	<img src="/img/logo.svg" alt="Atoyac Café" class="logo" />
