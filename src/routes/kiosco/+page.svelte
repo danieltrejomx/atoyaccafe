@@ -37,7 +37,16 @@
 	// Sin eso es el celular del cliente (QR de las mesas): Checkout Pro y el turno se queda en pantalla.
 	let tablet = $state(false);
 
-	const visibles = $derived(data.productos.filter((p) => p.categoria === categoria));
+	// Desayunos solo antes de las 12:00 (hora CDMX); se revisa cada minuto
+	let horaMx = $state(0);
+	function leerHora() {
+		const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Mexico_City' }));
+		horaMx = d.getHours();
+	}
+	leerHora();
+	$effect(() => { const t = setInterval(leerHora, 60_000); return () => clearInterval(t); });
+	const esDesayuno = (p: Producto) => p.nombre.startsWith('Desayuno ');
+	const visibles = $derived(data.productos.filter((p) => p.categoria === categoria && !(horaMx >= 12 && esDesayuno(p))));
 
 	// Horario de atención: 7:30am a 7:30pm
 	let fueraDeHorario = $state(false);
