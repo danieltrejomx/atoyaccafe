@@ -156,7 +156,7 @@
 		<div class="panel balance-card balance-mp">
 			<p class="etiqueta">Fondo en MercadoPago</p>
 			<p class="balance-num azul">{pesos(data.fondoMP)}</p>
-			<p class="balance-detalle">Ventas con tarjeta acumuladas (sin tocar)</p>
+			<p class="balance-detalle">Tarjeta{data.totalRetirosMP > 0 ? ` − Retiros ${pesos(data.totalRetirosMP)}` : ''} − Gastos MP</p>
 		</div>
 	</div>
 

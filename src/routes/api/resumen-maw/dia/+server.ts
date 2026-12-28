@@ -77,7 +77,7 @@ export const GET: RequestHandler = ({ url }) => {
 			} else {
 				p.retiros += m.monto;
 			}
-		} else if (m.tipo === 'gasto' || m.tipo === 'gasto_mp' || m.tipo === 'gasto_personal') {
+		} else if (m.tipo === 'gasto' || m.tipo === 'gasto_mp' || m.tipo === 'gasto_personal' || m.tipo === 'retiro_mp') {
 			p.gastos += m.monto;
 		}
 	}

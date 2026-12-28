@@ -339,10 +339,11 @@ export const load: PageServerLoad = ({ url }) => {
 	const esEntradaCaja = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'venta_tarjeta' || t === 'ajuste' || t === 'ingreso';
 	type DetalleMov = { concepto: string; monto: number };
 	let totalGastosMP = 0;
-	const cajaPersonas = new Map<string, { ventasEfectivo: number; ventasTarjeta: number; numPedidos: number; retiros: number; gastos: number; gastosMP: number; gastosPersonales: number; propinas: number; detalleRetiros: DetalleMov[]; detalleGastos: DetalleMov[]; detallePropinas: DetalleMov[] }>();
+	let totalRetirosMP = 0;
+	const cajaPersonas = new Map<string, { ventasEfectivo: number; ventasTarjeta: number; numPedidos: number; retiros: number; gastos: number; gastosMP: number; retirosMP: number; gastosPersonales: number; propinas: number; detalleRetiros: DetalleMov[]; detalleGastos: DetalleMov[]; detalleRetirosMP: DetalleMov[]; detallePropinas: DetalleMov[] }>();
 	for (const m of movsCajaRango) {
 		const nombre = m.usuario || 'Sin asignar';
-		const p = cajaPersonas.get(nombre) ?? { ventasEfectivo: 0, ventasTarjeta: 0, numPedidos: 0, retiros: 0, gastos: 0, gastosMP: 0, gastosPersonales: 0, propinas: 0, detalleRetiros: [] as DetalleMov[], detalleGastos: [] as DetalleMov[], detallePropinas: [] as DetalleMov[] };
+		const p = cajaPersonas.get(nombre) ?? { ventasEfectivo: 0, ventasTarjeta: 0, numPedidos: 0, retiros: 0, gastos: 0, gastosMP: 0, retirosMP: 0, gastosPersonales: 0, propinas: 0, detalleRetiros: [] as DetalleMov[], detalleGastos: [] as DetalleMov[], detalleRetirosMP: [] as DetalleMov[], detallePropinas: [] as DetalleMov[] };
 		if (m.tipo === 'venta_efectivo') { p.ventasEfectivo += m.monto; p.numPedidos += 1; }
 		else if (m.tipo === 'venta_tarjeta') { p.ventasTarjeta += m.monto; p.numPedidos += 1; }
 		else if (m.tipo === 'retiro') {
@@ -363,6 +364,11 @@ export const load: PageServerLoad = ({ url }) => {
 			totalGastosMP += m.monto;
 			p.detalleGastos.push({ concepto: `[MP] ${m.concepto || 'Gasto MP'}`, monto: m.monto });
 		}
+		else if (m.tipo === 'retiro_mp') {
+			p.retirosMP += m.monto;
+			totalRetirosMP += m.monto;
+			p.detalleRetirosMP.push({ concepto: m.concepto || 'Retiro MP', monto: m.monto });
+		}
 		else if (m.tipo === 'gasto_personal') {
 			p.gastosPersonales += m.monto;
 			p.detalleGastos.push({ concepto: `[Ahorros] ${m.concepto || 'Gasto personal'}`, monto: m.monto });
@@ -370,7 +376,7 @@ export const load: PageServerLoad = ({ url }) => {
 		cajaPersonas.set(nombre, p);
 	}
 	// Asegurar que todos los usuarios aparezcan aunque no tengan movimientos
-	const vacio = { ventasEfectivo: 0, ventasTarjeta: 0, numPedidos: 0, retiros: 0, gastos: 0, gastosMP: 0, gastosPersonales: 0, propinas: 0, detalleRetiros: [] as DetalleMov[], detalleGastos: [] as DetalleMov[], detallePropinas: [] as DetalleMov[] };
+	const vacio = { ventasEfectivo: 0, ventasTarjeta: 0, numPedidos: 0, retiros: 0, gastos: 0, gastosMP: 0, retirosMP: 0, gastosPersonales: 0, propinas: 0, detalleRetiros: [] as DetalleMov[], detalleGastos: [] as DetalleMov[], detalleRetirosMP: [] as DetalleMov[], detallePropinas: [] as DetalleMov[] };
 	for (const u of todosUsuarios) {
 		if (!cajaPersonas.has(u.nombre)) cajaPersonas.set(u.nombre, { ...vacio });
 	}
@@ -412,6 +418,7 @@ export const load: PageServerLoad = ({ url }) => {
 		horasPico,
 		horasEmpleados,
 		resumenCajaPersonas,
-		fondoMP: resumenCajaPersonas.reduce((s, p) => s + p.ventasTarjeta, 0) - totalGastosMP
+		fondoMP: resumenCajaPersonas.reduce((s, p) => s + p.ventasTarjeta, 0) - totalGastosMP - totalRetirosMP,
+		totalRetirosMP
 	};
 };

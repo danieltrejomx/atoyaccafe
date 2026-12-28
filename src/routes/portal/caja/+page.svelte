@@ -57,13 +57,14 @@
 		];
 		if (esAdmin) {
 			base.splice(3, 0, { id: 'gasto_mp', nombre: 'Gasto (MercadoPago)', signo: '-' });
-			base.splice(4, 0, { id: 'gasto_personal', nombre: 'Gasto (de mis ahorros)', signo: '-' });
+			base.splice(4, 0, { id: 'retiro_mp', nombre: 'Retiro (MercadoPago)', signo: '-' });
+			base.splice(5, 0, { id: 'gasto_personal', nombre: 'Gasto (de mis ahorros)', signo: '-' });
 		}
 		return base;
 	});
 
 	const esEntrada = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'venta_tarjeta' || t === 'ajuste' || t === 'ingreso';
-	const noAfectaCaja = (t: string) => t === 'venta_tarjeta' || t === 'gasto_mp' || t === 'gasto_personal';
+	const noAfectaCaja = (t: string) => t === 'venta_tarjeta' || t === 'gasto_mp' || t === 'retiro_mp' || t === 'gasto_personal';
 	/** Saldo en caja = solo efectivo físico desde el fondo inicial de esa persona. */
 	const esEfectivoCaja = (t: string) => t === 'fondo_inicial' || t === 'venta_efectivo' || t === 'ajuste' || t === 'ingreso';
 	// Saldo siempre se calcula sobre movimientos filtrados por usuario (sin filtro de tipo)
@@ -272,7 +273,7 @@
 		return new Date(ts).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Mexico_City' });
 	}
 
-	const nombreTipo = (t: string) => TIPOS().find(x => x.id === t)?.nombre ?? (t === 'fondo_inicial' ? 'Fondo inicial' : t === 'venta_tarjeta' ? 'Venta tarjeta' : t === 'gasto_mp' ? 'Gasto MP' : t === 'gasto_personal' ? 'Gasto (ahorros)' : t);
+	const nombreTipo = (t: string) => TIPOS().find(x => x.id === t)?.nombre ?? (t === 'fondo_inicial' ? 'Fondo inicial' : t === 'venta_tarjeta' ? 'Venta tarjeta' : t === 'gasto_mp' ? 'Gasto MP' : t === 'retiro_mp' ? 'Retiro MP' : t === 'gasto_personal' ? 'Gasto (ahorros)' : t);
 
 	async function eliminarMov() {
 		if (!eliminandoId || pinAdmin.length < 4) return;
