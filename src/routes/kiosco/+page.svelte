@@ -11,6 +11,10 @@
 	import HojaProducto from '$lib/kiosco/HojaProducto.svelte';
 	import Pago from '$lib/kiosco/Pago.svelte';
 	import Turno from '$lib/kiosco/Turno.svelte';
+	import Bienvenida from '$lib/kiosco/Bienvenida.svelte';
+	import MenuCelular from '$lib/kiosco/MenuCelular.svelte';
+	import PagoPasos from '$lib/kiosco/PagoPasos.svelte';
+	import Cactus from '$lib/kiosco/Cactus.svelte';
 	import Boton from '$lib/ui/Boton.svelte';
 	import CajonCarrito from '$lib/ui/CajonCarrito.svelte';
 	import Icono from '$lib/ui/Icono.svelte';
@@ -36,6 +40,13 @@
 	// Tablet del local (/kiosco?tablet=1, se recuerda): terminal Point, Cobro libre y reinicio solo.
 	// Sin eso es el celular del cliente (QR de las mesas): Checkout Pro y el turno se queda en pantalla.
 	let tablet = $state(false);
+	let listo = $state(false); // ya se sabe si es tablet o celular
+	let bienvenida = $state(false);
+	let inicioCat = $state('');
+	let aviso = $state<string | null>(null); // "¡Perfecto, …!" del cactus al agregar
+	let avisoTimer: ReturnType<typeof setTimeout>;
+	let verPedido = $state(false);
+	const disponiblesCel = $derived(data.productos.filter((p) => !(horaMx >= 12 && esDesayuno(p))));
 
 	// Desayunos solo antes de las 12:00 (hora CDMX); se revisa cada minuto
 	let horaMx = $state(0);
@@ -63,6 +74,8 @@
 		const u = new URL(location.href);
 		if (u.searchParams.has('tablet')) localStorage.setItem('kiosco-tablet', u.searchParams.get('tablet') === '0' ? '' : '1');
 		tablet = !!localStorage.getItem('kiosco-tablet');
+		bienvenida = !tablet && !u.searchParams.has('pedido');
+		listo = true;
 		if (u.searchParams.has('pedido')) volverDeCheckout(u);
 		const h = setInterval(verificarHorario, 60_000);
 		const t = setInterval(() => {
@@ -91,6 +104,17 @@
 
 	function agregar(p: Producto, o: Opcion[], n: number, notas: string) {
 		carrito.agregar(p, o, n, notas);
+		if (!tablet) {
+			aviso = (n > 1 ? `${n} ` : '') + p.nombre;
+			clearTimeout(avisoTimer);
+			avisoTimer = setTimeout(() => (aviso = null), 7000);
+		}
+	}
+	function irAPagar() {
+		error = '';
+		aviso = null;
+		verPedido = false;
+		paso = 'pago';
 	}
 
 	let telefonoCliente = '';
@@ -234,6 +258,61 @@
 			<p>Nuestro horario de atención es de <strong>7:30 am</strong> a <strong>7:30 pm</strong></p>
 			<p class="cerrado-sub">Lunes a Sábado</p>
 		</div>
+	{:else if !listo}
+		<div class="espera"></div>
+	{:else if !tablet && paso === 'menu'}
+		<MenuCelular productos={disponiblesCel} categorias={CATEGORIAS} inicio={inicioCat} onelegir={(x) => (elegido = x)} />
+		{#if aviso}
+			<div class="aviso-cactus" role="status">
+				<div class="ac-cactus"><Cactus tam={64} /></div>
+				<div class="ac-globo">
+					<strong>¡Perfecto! {aviso}</strong>
+					<span>¿Algo más o prefieres pagar?</span>
+					<div class="ac-botones">
+						<button onclick={() => (aviso = null)}>Seguir pidiendo</button>
+						<button class="ac-pagar" onclick={irAPagar}>Pagar</button>
+					</div>
+				</div>
+			</div>
+		{/if}
+		{#if carrito.cantidad}
+			<div class="barra-cel" class:abierta={verPedido}>
+				{#if verPedido}
+					<div class="bc-cabeza">
+						<strong>Tu pedido</strong>
+						<button class="bc-vaciar" onclick={() => (carrito.vaciar(), (verPedido = false))}>Vaciar</button>
+					</div>
+					<ul class="bc-lista">
+						{#each carrito.lineas as l (l.clave)}
+							<li>
+								<span class="flot-img">{#if l.producto.foto}<img src={l.producto.foto} alt="" />{:else}<Icono nombre="cubiertos" tam={18} />{/if}</span>
+								<span class="bc-info">
+									<span class="bc-nombre">{l.producto.nombre}</span>
+									{#if l.opciones.length || l.notas}<span class="bc-det">{[...l.opciones.map((o) => o.nombre), l.notas].filter(Boolean).join(' · ')}</span>{/if}
+									<span class="bc-precio">${precioUnit(l) * l.cantidad}</span>
+								</span>
+								<span class="flot-controles">
+									<button class="flot-ctrl" onclick={() => carrito.cambiar(l.clave, -1)} aria-label="Quitar uno">−</button>
+									<span class="flot-cant">{l.cantidad}</span>
+									<button class="flot-ctrl" onclick={() => carrito.cambiar(l.clave, 1)} aria-label="Agregar uno">+</button>
+								</span>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				<div class="bc-pie">
+					<button class="bc-ver" onclick={() => (verPedido = !verPedido)}>
+						<span class="bc-bolsa">🛍️<b>{carrito.cantidad}</b></span>
+						<span>{verPedido ? 'Ocultar' : 'Ver pedido'}</span>
+					</button>
+					<button class="bc-pagar" onclick={irAPagar}>Pagar · ${carrito.total} →</button>
+				</div>
+			</div>
+		{/if}
+		<HojaProducto producto={elegido} onagregar={agregar} oncerrar={() => (elegido = null)} />
+		{#if bienvenida}
+			<Bienvenida manana={horaMx < 12} onir={(c) => ((inicioCat = c), (bienvenida = false))} />
+		{/if}
 	{:else if paso === 'menu' || paso === 'cobro-libre'}
 		<div class="menu">
 			<nav>
@@ -297,6 +376,8 @@
 		{#if paso === 'cobro-libre'}
 			<CobroLibre oncobrar={pagarLibre} oncerrar={() => (paso = 'menu')} />
 		{/if}
+	{:else if paso === 'pago' && !tablet}
+		<PagoPasos {error} {ocupado} onpagar={pagar} onvolver={() => (paso = 'menu')} />
 	{:else if paso === 'pago'}
 		<Pago {error} {ocupado} {tablet} onpagar={pagar} onvolver={() => (paso = 'menu')} />
 	{:else if paso === 'tarjeta' && tablet}
@@ -559,5 +640,31 @@
 		[role='alertdialog'] p { font-size: var(--fs-18); }
 		[role='alertdialog'] div { flex-direction: column; gap: var(--sp-3); }
 	}
-	@media (prefers-reduced-motion: reduce) { .entra, .flotante { animation: none; } }
+	/* ── Celular: aviso del cactus y barra de pedido ── */
+	.aviso-cactus { position: fixed; left: 10px; right: 10px; bottom: 92px; z-index: 30; display: flex; align-items: flex-end; gap: 4px; animation: avisoIn 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) both; pointer-events: none; }
+	@keyframes avisoIn { from { opacity: 0; transform: translateY(30px); } }
+	.ac-cactus { flex: none; animation: avisoCactus 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+	@keyframes avisoCactus { from { transform: translateX(-70px); } }
+	.ac-globo { flex: 1; background: #fff; border-radius: 20px; border-bottom-left-radius: 6px; padding: 14px 16px; box-shadow: 0 10px 34px rgba(37, 51, 31, 0.22); display: flex; flex-direction: column; gap: 4px; margin-bottom: 30px; pointer-events: auto; }
+	.ac-globo strong { font: 700 17px var(--f-titulo); color: #3f4f24; }
+	.ac-globo span { font-size: 15px; color: #5b6650; }
+	.ac-botones { display: flex; gap: 8px; margin-top: 8px; }
+	.ac-botones button { flex: 1; border: 1.5px solid #3f4f24; background: #fff; color: #3f4f24; font: 600 15px var(--f-titulo); padding: 10px; border-radius: 999px; cursor: pointer; }
+	.ac-botones .ac-pagar { background: #3f4f24; color: #fff; }
+	.barra-cel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; background: #fff; border-radius: 24px 24px 0 0; box-shadow: 0 -6px 30px rgba(37, 51, 31, 0.16); padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); animation: sube 0.3s ease-out; }
+	.bc-cabeza { display: flex; justify-content: space-between; align-items: center; padding: 4px 4px 10px; }
+	.bc-cabeza strong { font: 700 20px var(--f-titulo); color: #25331f; }
+	.bc-vaciar { border: 0; background: none; color: #a4493d; font: 600 14px var(--f-titulo); text-decoration: underline; cursor: pointer; }
+	.bc-lista { list-style: none; margin: 0 0 10px; padding: 0; max-height: 45dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+	.bc-lista li { display: flex; align-items: center; gap: 10px; }
+	.bc-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+	.bc-nombre { font: 600 15px var(--f-titulo); }
+	.bc-det { font-size: 12px; color: #6b7462; }
+	.bc-precio { font: 700 14px var(--f-titulo); color: #3f4f24; }
+	.bc-pie { display: flex; gap: 10px; }
+	.bc-ver { display: flex; align-items: center; gap: 8px; border: 0; background: #f1eee5; color: #25331f; font: 600 15px var(--f-titulo); padding: 0 16px; border-radius: 16px; cursor: pointer; }
+	.bc-bolsa { position: relative; font-size: 22px; }
+	.bc-bolsa b { position: absolute; top: -6px; right: -10px; background: #3f4f24; color: #fff; font: 700 11px var(--f-titulo); min-width: 18px; height: 18px; border-radius: 9px; display: grid; place-items: center; }
+	.bc-pagar { flex: 1; border: 0; background: #3f4f24; color: #fff; font: 700 18px var(--f-titulo); padding: 17px; border-radius: 16px; cursor: pointer; box-shadow: 0 8px 20px rgba(63, 79, 36, 0.3); }
+	@media (prefers-reduced-motion: reduce) { .entra, .flotante, .aviso-cactus, .ac-cactus { animation: none; } }
 </style>

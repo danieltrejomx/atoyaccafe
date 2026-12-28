@@ -16,12 +16,21 @@
 
 	/** Ingredientes principales por categoría */
 	const INGREDIENTES: Record<string, string[]> = {
-		'Ensaladas': ['Lechuga', 'Espinaca', 'Tomate cherry', 'Zanahoria', 'Pepino', 'Aguacate', 'Panela', 'Crotones', 'Semilla de girasol'],
-		'Chilaquiles': ['Totopos', 'Salsa verde', 'Crema', 'Queso', 'Cebolla', 'Aguacate', 'Cilantro'],
+		'Ensaladas': ['Lechuga', 'Espinaca', 'Zanahoria', 'Pepino', 'Jitomate cherry', 'Arándanos', 'Nuez', 'Crutones', 'Parmesano', 'Semillas de girasol'],
+		'Chilaquiles': ['Totopos', 'Salsa verde', 'Crema', 'Queso', 'Cebolla', 'Aguacate'],
 		'Molletes': ['Bolillo', 'Frijoles', 'Queso manchego', 'Pico de gallo'],
-		'Sándwiches': ['Panela', 'Queso manchego', 'Lechuga', 'Jitomate', 'Mayonesa', 'Aguacate'],
-		'Quesadillas': ['Lechuga', 'Crema', 'Salsa'],
-		'Fruta': ['Manzana', 'Plátano', 'Yogurt', 'Granola', 'Miel'],
+		'Sándwiches': ['Mayonesa', 'Lechuga', 'Pepino', 'Jitomate', 'Aros de cebolla', 'Queso manchego', 'Panela', 'Aguacate', 'Jalapeños aparte'],
+		'Quesadillas': ['Tortilla de maíz', 'Queso Oaxaca', 'Ensalada al lado'],
+		'Asados': ['Frijoles', 'Lechuga', 'Jitomate', 'Tortillas'],
+		'Huevos': ['Frijoles', 'Pico de gallo'],
+		'Fruta': ['Fruta de temporada', 'Yogur', 'Granola', 'Blueberries', 'Miel'],
+	};
+	const EMOJI: Record<string, string> = {
+		'Lechuga': '🥬', 'Espinaca': '🌿', 'Zanahoria': '🥕', 'Pepino': '🥒', 'Jitomate cherry': '🍅', 'Jitomate': '🍅', 'Arándanos': '🫐', 'Nuez': '🌰',
+		'Crutones': '🍞', 'Parmesano': '🧀', 'Semillas de girasol': '🌻', 'Totopos': '🌽', 'Salsa verde': '🌶️', 'Crema': '🥛', 'Queso': '🧀',
+		'Cebolla': '🧅', 'Aros de cebolla': '🧅', 'Aguacate': '🥑', 'Bolillo': '🥖', 'Frijoles': '🫘', 'Queso manchego': '🧀', 'Pico de gallo': '🍅',
+		'Mayonesa': '🥚', 'Panela': '🧀', 'Jalapeños aparte': '🌶️', 'Tortilla de maíz': '🫓', 'Queso Oaxaca': '🧀', 'Ensalada al lado': '🥗',
+		'Tortillas': '🫓', 'Fruta de temporada': '🍎', 'Yogur': '🥣', 'Granola': '🥣', 'Blueberries': '🫐', 'Miel': '🍯'
 	};
 
 	const ingredientes = $derived(INGREDIENTES[producto?.categoria ?? ''] ?? []);
@@ -63,7 +72,7 @@
 			</div>
 			<div class="datos">
 				<h2>{producto.nombre}</h2>
-				<p>{producto.descripcion}</p>
+				{#if !ingredientes.length || producto.categoria === 'Paquetes'}<p>{producto.descripcion}</p>{/if}
 				{#each grupos as [grupo, ops] (grupo)}
 					<fieldset>
 						<legend>{grupo}</legend>
@@ -88,21 +97,18 @@
 				{/each}
 				{#if ingredientes.length}
 					<fieldset>
-						<legend>Ingredientes <small>(desmarca lo que no quieras)</small></legend>
-						<div class="ingredientes">
+						<legend>Lleva <small>(toca para quitar)</small></legend>
+						<ul class="ingredientes">
 							{#each ingredientes as ing (ing)}
-								<button
-									role="checkbox"
-									aria-checked={!quitados.includes(ing)}
-									class="ing-pill"
-									class:quitado={quitados.includes(ing)}
-									onclick={() => toggleIngrediente(ing)}
-								>
-									{#if quitados.includes(ing)}✕{:else}✓{/if}
-									{ing}
-								</button>
+								<li>
+									<button role="checkbox" aria-checked={!quitados.includes(ing)} class="ing" class:quitado={quitados.includes(ing)} onclick={() => toggleIngrediente(ing)}>
+										<span class="ing-e">{EMOJI[ing] ?? '•'}</span>
+										<span class="ing-n">{ing}</span>
+										<span class="ing-x">{quitados.includes(ing) ? 'Sin' : '✓'}</span>
+									</button>
+								</li>
 							{/each}
-						</div>
+						</ul>
 					</fieldset>
 				{/if}
 			</div>
@@ -113,7 +119,7 @@
 				<output>{cantidad}</output>
 				<button aria-label="Más" onclick={() => (cantidad = Math.min(50, cantidad + 1))}><Icono nombre="mas" /></button>
 			</div>
-			<Boton tamano="xl" onclick={() => (onagregar(producto, extras, cantidad, notasTexto), oncerrar())}>Agregar al pedido · ${total}</Boton>
+			<Boton tamano="xl" onclick={() => (onagregar(producto, extras, cantidad, notasTexto), oncerrar())}><span class="ag-largo">Agregar al pedido</span><span class="ag-corto">Agregar</span> · ${total}</Boton>
 		</footer>
 	{/if}
 </dialog>
@@ -153,15 +159,24 @@
 	.caja.on { background: var(--c-hoja-fuerte); border-color: var(--c-hoja-fuerte); color: #fff; }
 	.px { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
 	legend small { font-weight: 400; color: var(--c-texto-suave); text-transform: none; letter-spacing: 0; }
-	.ingredientes { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-	.ing-pill { min-height: 40px; padding: 0 14px; border-radius: var(--r-pill); border: 1.5px solid var(--c-hoja-fuerte); background: var(--c-hoja-fuerte); color: #fff; font: 600 var(--fs-14) var(--f-texto); display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s; }
-	.ing-pill.quitado { background: var(--c-blanco); color: var(--c-cancelado); border-color: var(--c-cancelado); text-decoration: line-through; opacity: 0.7; }
+	.ingredientes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+	.ing { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 14px; border-radius: 14px; background: var(--c-arena); font: 500 var(--fs-16) var(--f-texto); text-align: left; transition: opacity 0.15s; }
+	.ing-e { font-size: 22px; width: 28px; text-align: center; }
+	.ing-n { flex: 1; }
+	.ing-x { font: 700 var(--fs-14) var(--f-titulo); color: var(--c-hoja-fuerte); }
+	.ing.quitado { opacity: 0.55; }
+	.ing.quitado .ing-n { text-decoration: line-through; }
+	.ing.quitado .ing-x { color: var(--c-cancelado); }
 	footer { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-4) var(--sp-6); border-top: 1px solid var(--c-linea); }
 	.cont { display: flex; align-items: center; gap: var(--sp-2); }
 	.cont button { width: var(--toque-kiosco); height: var(--toque-kiosco); border-radius: 50%; background: var(--c-arena); display: grid; place-items: center; }
 	.cont button:disabled { opacity: 0.45; }
 	output { min-width: 32px; text-align: center; font: 600 var(--fs-24) var(--f-titulo); font-variant-numeric: tabular-nums; }
+	.ag-corto { display: none; }
 	@media (max-width: 600px) {
+		.ag-largo { display: none; }
+		.ag-corto { display: inline; }
+		footer :global(button:last-child) { flex: 1; white-space: nowrap; }
 		dialog {
 			width: 100%;
 			max-width: 100%;
@@ -174,12 +189,18 @@
 			gap: var(--sp-3);
 			padding: var(--sp-4) var(--sp-4) var(--sp-2);
 		}
+		.cuerpo { padding: 0 0 var(--sp-2); }
 		.foto {
-			width: 100px;
-			height: 100px;
-			margin: 0 auto;
+			width: 100%;
+			height: 46dvh;
+			border-radius: 0;
+			box-shadow: none;
+			background: linear-gradient(180deg, #fbfaf6, #efebe1);
 		}
-		h2 { font-size: var(--fs-22); margin-right: var(--sp-7); }
+		.foto img { width: 40dvh; height: 40dvh; max-width: 88vw; max-height: 88vw; border-radius: 50%; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.18); }
+		.datos { padding: 0 var(--sp-4); }
+		.cerrar { background: rgba(255, 255, 255, 0.9); box-shadow: var(--sh-1); }
+		h2 { font-size: var(--fs-28, 28px); margin: var(--sp-2) 0 var(--sp-3); }
 		p { font-size: var(--fs-14); margin-bottom: var(--sp-2); }
 		.pildoras button { min-height: 40px; font-size: var(--fs-14); padding: 0 14px; }
 		.fila { font-size: var(--fs-14); min-height: 40px; }
