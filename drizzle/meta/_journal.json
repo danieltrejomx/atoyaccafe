@@ -148,6 +148,13 @@
       "when": 1798400000000,
       "tag": "0020_agua_fotos",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1798480000000,
+      "tag": "0021_menu_carta_2027",
+      "breakpoints": true
     }
   ]
 }

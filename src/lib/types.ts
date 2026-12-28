@@ -6,7 +6,7 @@ export const PAGO_METODOS = ['efectivo', 'tarjeta', 'transferencia'] as const;
 export const PAGO_ESTADOS = ['pendiente', 'pagado'] as const;
 export const ESTADOS = ['nuevo', 'preparando', 'listo', 'entregado', 'cancelado'] as const;
 export const ROLES = ['admin', 'caja', 'cocina'] as const;
-export const CATEGORIAS = ['Paquetes', 'Chilaquiles', 'Molletes', 'Quesadillas', 'Huevos', 'Sándwiches', 'Ensaladas', 'Fruta', 'Postres', 'Café caliente', 'Bebidas frías', 'Promos'] as const;
+export const CATEGORIAS = ['Paquetes', 'Chilaquiles', 'Molletes', 'Quesadillas', 'Asados', 'Huevos', 'Sándwiches', 'Ensaladas', 'Fruta', 'Postres', 'Café caliente', 'Bebidas frías', 'Promos'] as const;
 export const esBebida = (categoria: string) => categoria === 'Café caliente' || categoria === 'Bebidas frías';
 export const MOVIMIENTO_TIPOS = ['consumo', 'reversa', 'ajuste', 'merma', 'compra'] as const;
 
