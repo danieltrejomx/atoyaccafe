@@ -12,8 +12,8 @@
 		onvolver
 	}: { error: string; ocupado: boolean; onpagar: (m: PagoMetodo, cliente: string, paraLlevar: boolean, telefono: string, cupon?: string, propina?: number, notas?: string) => void; onvolver: () => void } = $props();
 
-	type Paso = 'donde' | 'nombre' | 'recibo' | 'notas' | 'pago';
-	const ORDEN: Paso[] = ['donde', 'nombre', 'recibo', 'notas', 'pago'];
+	type Paso = 'donde' | 'nombre' | 'recibo' | 'notas' | 'pago' | 'propina';
+	const ORDEN: Paso[] = ['donde', 'nombre', 'recibo', 'notas', 'pago', 'propina'];
 	let paso = $state<Paso>('donde');
 	let dir = $state(1);
 	let escrito = $state(false);
@@ -36,11 +36,15 @@
 		nombre: '¿Cuál es tu nombre?',
 		recibo: `${nombreCorto ? '¡Perfecto, ' + nombreCorto + '! ' : '¡Perfecto! '}¿Quieres tu recibo o factura? Te lo mandamos a tu WhatsApp.`,
 		notas: '¿Quieres algo especial en tu pedido?',
-		pago: '¿Cómo quieres pagar?'
+		pago: '¿Cómo quieres pagar?',
+		propina: 'Ehh… ¿deseas dejar propina? 😅 Es para el equipo que preparó tu pedido.'
 	});
 
 	const descuento = $derived(cuponEstado === 'valido' && cuponPorcentaje < 100 ? Math.round((carrito.total * cuponPorcentaje) / 100) : 0);
 	const total = $derived(carrito.total - descuento);
+	let opProp = $state<'0' | '10' | '15' | 'libre'>('0');
+	let libre = $state('');
+	const propina = $derived(opProp === 'libre' ? Math.max(0, parseInt(libre, 10) || 0) : Math.round((total * Number(opProp)) / 100));
 	const telOk = $derived(/^\d{10}$/.test(telefono.trim()));
 
 	function ir(p: Paso) {
@@ -74,7 +78,7 @@
 	function pagar() {
 		if (!metodo) return;
 		const conCupon = cuponEstado === 'valido' ? cupon.trim() : undefined;
-		onpagar(cuponPorcentaje === 100 && conCupon ? 'efectivo' : metodo, cliente.trim(), paraLlevar, quiereRecibo && telOk ? telefono.trim() : '', conCupon, 0, notas.trim() || undefined);
+		onpagar(cuponPorcentaje === 100 && conCupon ? 'efectivo' : metodo, cliente.trim(), paraLlevar, quiereRecibo && telOk ? telefono.trim() : '', conCupon, metodo === 'tarjeta' ? propina : 0, notas.trim() || undefined);
 	}
 </script>
 
@@ -82,7 +86,7 @@
 	<header>
 		<button class="atras" onclick={atras} aria-label="Regresar">← {paso === 'donde' ? 'Mi pedido' : 'Regresar'}</button>
 		<div class="puntos" aria-hidden="true">
-			{#each ORDEN as p, i (p)}<span class:on={ORDEN.indexOf(paso) >= i}></span>{/each}
+			{#each ORDEN.slice(0, metodo === 'tarjeta' ? 6 : 5) as p, i (p)}<span class:on={ORDEN.indexOf(paso) >= i}></span>{/each}
 		</div>
 		<strong>${total}</strong>
 	</header>
@@ -90,7 +94,7 @@
 	{#key paso}
 		<div class="escena" style:--dir={dir}>
 			<div class="habla">
-				<div class="cactus"><Cactus tam={92} saluda={paso === 'donde'} /></div>
+				<div class="cactus"><Cactus tam={92} saluda={paso === 'donde'} apenado={paso === 'propina'} /></div>
 				<p class="globo"><Escribe texto={preguntas[paso]} vel={22} alTerminar={() => (escrito = true)} /></p>
 			</div>
 
@@ -118,7 +122,7 @@
 				{:else if paso === 'notas'}
 					<textarea class="campo" bind:value={notas} rows="3" maxlength="300" placeholder="Sin cebolla, soy alérgico a…, sin aderezo…"></textarea>
 					<button class="seguir" onclick={siguiente}>{notas.trim() ? 'Siguiente →' : 'No, así está bien →'}</button>
-				{:else}
+				{:else if paso === 'pago'}
 					<div class="dos">
 						<button class="grande" class:on={metodo === 'tarjeta'} disabled={ocupado} onclick={() => (metodo = 'tarjeta')}><span>💳</span>Pagar con tarjeta</button>
 						<!-- Se guarda como efectivo; en caja se anota si al final pagó con tarjeta. -->
@@ -139,9 +143,32 @@
 					{/if}
 
 					{#if error}<p class="err" role="alert">{error}</p>{/if}
-					<button class="pagar" disabled={!metodo || ocupado} onclick={pagar}>
-						{ocupado ? 'Enviando…' : metodo === 'efectivo' ? `Hacer mi pedido · $${total}` : `Pagar · $${total}`}
-					</button>
+					{#if metodo === 'tarjeta' && cuponPorcentaje !== 100}
+						<button class="pagar" disabled={ocupado} onclick={siguiente}>Siguiente →</button>
+					{:else}
+						<button class="pagar" disabled={!metodo || ocupado} onclick={pagar}>
+							{ocupado ? 'Enviando…' : `Hacer mi pedido · $${total}`}
+						</button>
+					{/if}
+				{:else}
+					<div class="props">
+						{#each [['0', 'Sin propina'], ['10', '10%'], ['15', '15%'], ['libre', 'Libre']] as [v, t] (v)}
+							<button class="prop" class:on={opProp === v} onclick={() => (opProp = v as typeof opProp)}>
+								<b>{t}</b>{#if v === '10' || v === '15'}<small>${Math.round((total * Number(v)) / 100)}</small>{/if}
+							</button>
+						{/each}
+					</div>
+					{#if opProp === 'libre'}
+						<input class="campo" bind:value={libre} inputmode="numeric" maxlength="5" placeholder="¿Cuánto? $" />
+					{/if}
+					<div class="cuenta">
+						<span>Tu pedido</span><span>${total}</span>
+						<span>Propina</span><span>${propina}</span>
+						<strong>Total a pagar</strong><strong>${total + propina}</strong>
+					</div>
+					{#if error}<p class="err" role="alert">{error}</p>{/if}
+					<button class="pagar" disabled={ocupado} onclick={pagar}>{ocupado ? 'Enviando…' : `Pagar con tarjeta · $${total + propina}`}</button>
+					{#if propina > 0}<p class="chico">¡Gracias! 💚 Todo el equipo te lo agradece.</p>{/if}
 				{/if}
 			</div>
 		</div>
@@ -181,5 +208,12 @@
 	.aplicar:disabled { opacity: 0.45; }
 	.cupon-ok { margin: 0; color: #2f6b3a; font-weight: 600; text-align: center; }
 	.err { margin: 0; color: #a4493d; font-weight: 600; text-align: center; }
+	.props { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+	.prop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 76px; border: 2px solid transparent; background: #fff; border-radius: 18px; color: #25331f; cursor: pointer; box-shadow: 0 4px 14px rgba(37, 51, 31, 0.08); touch-action: manipulation; }
+	.prop b { font: 700 16px var(--f-titulo); }
+	.prop small { font-size: 13px; color: #6b7462; }
+	.prop.on { border-color: #3f4f24; background: #eef3e6; }
+	.cuenta { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; background: #fff; border-radius: 18px; padding: 14px 18px; font-size: 16px; color: #5b6650; }
+	.cuenta strong { font: 700 19px var(--f-titulo); color: #25331f; padding-top: 6px; border-top: 1px solid #e6e3da; }
 	@media (prefers-reduced-motion: reduce) { .escena, .cactus { animation: none; } }
 </style>
