@@ -81,7 +81,7 @@
 
 	// ── Ciclo de videos: menú + clips con audio cada ~25 min ──
 	const CLIPS = ['/video/clip1.mp4', '/video/clip2.mp4', '/video/clip3.mp4', '/video/clip4.mp4'];
-	const MENU = '/video/menu.mp4';
+	const MENU = '/video/menu.mp4?v=28dic';
 	const VUELTAS_ENTRE_CLIPS = 16; // 16 vueltas del menú ≈ 25 min
 	let vueltas = $state(0);
 	let clipIdx = $state(0);
@@ -197,15 +197,7 @@
 	<main class="tv">
 		<!-- Video fullscreen con ciclo menú + clips -->
 		<!-- svelte-ignore a11y_media_has_caption -->
-		<video bind:this={bgVideoEl} src="/video/menu.mp4" autoplay playsinline onended={onBgEnded}></video>
-
-		<!-- QR para pedir -->
-		{#if !llamado}
-			<div class="qr-banner">
-				<img src="/img/qr-kiosco.svg" alt="QR" class="qr-img" />
-				<span class="qr-texto">Escanea y pide desde tu celular</span>
-			</div>
-		{/if}
+		<video bind:this={bgVideoEl} src="/video/menu.mp4?v=28dic" autoplay playsinline onended={onBgEnded}></video>
 
 		<!-- Badge último turno listo -->
 		{#if ultimoListo && !llamado}
@@ -253,7 +245,6 @@
 
 		{#if !stream.conectado}<span class="chip">Reconectando…</span>{/if}
 		{#if !sonidoActivo}<button class="btn-sonido" onclick={activarSonido}>Activar sonido</button>{/if}
-		<span class="version-tv">v16-dic-2026 · {new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Mexico_City' })}</span>
 	</main>
 </div>
 
@@ -271,28 +262,6 @@
 		background: #000;
 		font-family: var(--f-texto);
 		color: var(--c-texto);
-	}
-
-	/* === QR BANNER === */
-	.qr-banner {
-		position: absolute;
-		top: 20px;
-		left: 20px;
-		display: flex;
-		align-items: center;
-		gap: 16px;
-		padding: 12px 20px;
-		background: rgba(255, 255, 255, 0.92);
-		border-radius: 16px;
-		z-index: 3;
-		box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-	}
-	.qr-img { width: 80px; height: 80px; }
-	.qr-texto {
-		font: 600 18px var(--f-titulo);
-		color: var(--c-bosque, #1f2d24);
-		max-width: 140px;
-		line-height: 1.3;
 	}
 
 	/* === VIDEO FULLSCREEN === */
@@ -460,14 +429,6 @@
 		animation: parpadeo 1.5s ease-in-out infinite alternate;
 	}
 
-	.version-tv {
-		position: absolute;
-		bottom: 6px;
-		right: 10px;
-		font: 400 10px var(--f-titulo);
-		color: rgba(255,255,255,0.3);
-		z-index: 1;
-	}
 	@keyframes parpadeo { from { opacity: 1; } to { opacity: 0.4; } }
 	@media (prefers-reduced-motion: reduce) { .ft-num, .overlay-turno, .franja-turno, .lower-third { animation: none; } }
 </style>
